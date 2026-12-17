@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import postgres from "postgres";
 import { z } from "zod";
 
@@ -21,12 +22,14 @@ export async function saveShared(report: z.infer<typeof ReportShape>, lang: stri
   const sql = connect();
   try {
     return await sql.begin(async (tx) => {
-      const [row] = await tx`INSERT INTO shared_report (report, lang) VALUES (${tx.json(report)}, ${lang}) RETURNING id`;
+      const token = randomBytes(24).toString("base64url");
+      const [row] = await tx`
+        INSERT INTO shared_report (report, lang, delete_token) VALUES (${tx.json(report)}, ${lang}, ${token}) RETURNING id`;
       for (const file of files) {
         await tx`INSERT INTO shared_file (report_id, kind, filename, content)
                  VALUES (${row.id}, ${file.kind}, ${file.name}, ${Buffer.from(file.data, "base64")})`;
       }
-      return row.id as string;
+      return { id: row.id as string, token };
     });
   } finally {
     await sql.end({ timeout: 5 });
@@ -40,6 +43,18 @@ export async function loadShared(id: string) {
     const [row] = await sql`SELECT report, lang FROM shared_report WHERE id = ${id}`;
     const report = row && ReportShape.safeParse(row.report);
     return report?.success ? { report: report.data, lang: row.lang as string } : null;
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
+
+// Deletes a shared report and its files. Only the browser that created it knows the token.
+export async function deleteShared(id: string, token: string) {
+  if (!z.uuid().safeParse(id).success) return false;
+  const sql = connect();
+  try {
+    const rows = await sql`DELETE FROM shared_report WHERE id = ${id} AND delete_token = ${token} RETURNING id`;
+    return rows.length > 0;
   } finally {
     await sql.end({ timeout: 5 });
   }

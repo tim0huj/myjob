@@ -45,6 +45,12 @@ const text = {
         failed: "It did not work. Please try again.",
       },
       result: "Your report",
+      erase: {
+        note: "If you go back or the page closes suddenly, your data cannot be deleted for you. Press this button whenever you want to delete it.",
+        button: "Delete my data",
+        done: "Your data was deleted.",
+        failed: "Some of it could not be deleted. Please try again.",
+      },
       restored: {
         title: "Files from your last visit are still here.",
         keep: "Keep using them",
@@ -116,6 +122,12 @@ const text = {
         failed: "처리하지 못했습니다. 다시 시도해 주세요.",
       },
       result: "분석 결과",
+      erase: {
+        note: "뒤로 가거나 갑자기 종료하면 자동으로 지울 수 없습니다. 원하시면 이 버튼을 눌러 언제든 지울 수 있습니다.",
+        button: "내 정보 삭제",
+        done: "내 정보를 삭제했습니다.",
+        failed: "일부를 삭제하지 못했습니다. 다시 시도해 주세요.",
+      },
       restored: {
         title: "지난번에 올린 파일이 남아 있습니다.",
         keep: "계속 사용",

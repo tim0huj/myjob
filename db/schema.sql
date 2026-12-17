@@ -147,3 +147,6 @@ ALTER TABLE pin ENABLE ROW LEVEL SECURITY;
 ALTER TABLE contribution ENABLE ROW LEVEL SECURITY;
 ALTER TABLE shared_report ENABLE ROW LEVEL SECURITY;
 ALTER TABLE shared_file ENABLE ROW LEVEL SECURITY;
+
+-- Lets the browser that created a shared report delete it later ("delete my data").
+ALTER TABLE shared_report ADD COLUMN IF NOT EXISTS delete_token TEXT;

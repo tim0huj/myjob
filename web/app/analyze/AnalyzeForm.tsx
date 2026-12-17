@@ -16,6 +16,17 @@ const MAX_BYTES = 3_000_000;
 const ACCEPT = ".pdf,.docx,.txt,.md";
 const SLOTS: Slot[] = ["resume", "job_description"];
 
+// Share links made in this browser, with the token that lets it delete them.
+const SHARED_KEY = "myjob-shared";
+type SharedRecord = { id: string; token: string };
+const readShared = (): SharedRecord[] => {
+  try {
+    return JSON.parse(localStorage.getItem(SHARED_KEY) ?? "[]");
+  } catch {
+    return [];
+  }
+};
+
 const payload = (files: Files) =>
   Promise.all(
     SLOTS.filter((slot) => files[slot]).map(async (slot) => ({
@@ -40,6 +51,7 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
   const [sharing, setSharing] = useState(false);
   const [shared, setShared] = useState<{ url: string; kept: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [erased, setErased] = useState<"done" | "failed" | null>(null);
   const hasFiles = Object.keys(files).length > 0;
 
   // Files left from an earlier visit: show them and ask what to do.
@@ -79,6 +91,7 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
   async function choose(slot: Slot, file: File | undefined) {
     setError(null);
     setRestored(false);
+    setErased(null);
     if (!file) return;
     const others = SLOTS.filter((s) => s !== slot).reduce((sum, s) => sum + (files[s]?.size ?? 0), 0);
     if (file.size + others > MAX_BYTES) return setError("too_long");
@@ -96,6 +109,31 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
     setFiles({});
     setRestored(false);
     await clearTemp().catch(() => {});
+  }
+
+  // "Delete my data": the files kept in this browser, what is on screen, and
+  // every report (with its files) this browser stored for sharing.
+  async function eraseAll() {
+    setErased(null);
+    await clearTemp().catch(() => {});
+    setFiles({});
+    setRestored(false);
+    setReport(null);
+    setShared(null);
+    setCode("");
+    setError(null);
+    const left: SharedRecord[] = [];
+    for (const record of readShared()) {
+      const ok = await fetch("/api/share", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(record),
+      }).then((response) => response.ok, () => false);
+      if (!ok) left.push(record);
+    }
+    if (left.length > 0) localStorage.setItem(SHARED_KEY, JSON.stringify(left));
+    else localStorage.removeItem(SHARED_KEY);
+    setErased(left.length > 0 ? "failed" : "done");
   }
 
   async function leave(deleteFiles: boolean) {
@@ -166,6 +204,7 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok || !body.id) return setError(body.error in text.errors ? body.error : "failed");
+      localStorage.setItem(SHARED_KEY, JSON.stringify([...readShared(), { id: body.id, token: body.token }]));
       // Stored with the report or not, the temporary copies in the browser go now.
       await clearTemp().catch(() => {});
       setFiles({});
@@ -179,6 +218,13 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
 
   return (
     <>
+      <div className="erase">
+        <p className="muted">{erased ? text.erase[erased] : text.erase.note}</p>
+        <button type="button" className="quiet" disabled={busy || sharing} onClick={eraseAll}>
+          {text.erase.button}
+        </button>
+      </div>
+
       <section className="intro">
         <h1>{text.title}</h1>
         <p className="muted">{text.intro}</p>
