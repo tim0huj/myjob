@@ -1,0 +1,6 @@
+Role: Senior Data Analyst, Retail Banking Analytics
+- Own the reporting and dashboards used by retail banking leadership.
+- Work with product managers to define metrics and evaluate experiments.
+- Ensure data quality in the analytics warehouse together with data engineering.
+- Mentor junior analysts.
+Requirements: strong SQL, a BI tool such as Tableau or Power BI, Python or R, clear communication with business stakeholders.
