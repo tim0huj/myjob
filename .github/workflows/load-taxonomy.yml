@@ -26,6 +26,41 @@ jobs:
             echo "::error::The repository secret DATABASE_URL is not set."
             exit 1
           fi
+      - name: Check DATABASE_URL shape
+        run: |
+          python3 - <<'PY'
+          import os, sys
+          from urllib.parse import urlsplit
+
+          # Reports only the shape of the connection string, never its contents.
+          url = os.environ["DATABASE_URL"].strip()
+          problems = []
+          try:
+              parts = urlsplit(url)
+              password = parts.password or ""
+              user = parts.username or ""
+          except ValueError:
+              if "[" in url or "]" in url:
+                  print("::error::DATABASE_URL contains square brackets. Remove the [ ] around the password.")
+              else:
+                  print("::error::DATABASE_URL is not a valid URL (often a special character in the password).")
+              sys.exit(1)
+          if url != os.environ["DATABASE_URL"]:
+              problems.append("it has spaces or a line break at the start or end")
+          if parts.scheme not in ("postgres", "postgresql"):
+              problems.append("it does not start with postgresql://")
+          if "YOUR-PASSWORD" in url:
+              problems.append("the [YOUR-PASSWORD] placeholder was not replaced")
+          elif password.startswith("[") or password.endswith("]"):
+              problems.append("the password still has square brackets around it")
+          if not password:
+              problems.append("it has no password")
+          if "pooler.supabase.com" in (parts.hostname or "") and "." not in user:
+              problems.append("the user is not in the form postgres.<project-ref>")
+          for problem in problems:
+              print(f"::error::DATABASE_URL: {problem}.")
+          sys.exit(1 if problems else 0)
+          PY
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
