@@ -24,8 +24,12 @@ TABLES: dict[str, tuple[str, ...]] = {
     "occupation_skills": ("occupation_id", "skill_id", "weight", "relation", "source"),
     "skill_merges": ("source", "source_code", "name", "skill_id", "method", "score"),
     "edges": ("kind", "from_id", "to_id", "weight", "sources"),
+    "positions": ("id", "x", "y"),
 }
-_NUMBERS = {"weight", "score"}
+# Tables added after the first snapshots were made. A snapshot without one is still
+# valid: the table reads as empty, and an empty one leaves the content hash as it was.
+OPTIONAL = {"positions"}
+_NUMBERS = {"weight", "score", "x", "y"}
 
 
 @dataclass
@@ -47,6 +51,8 @@ def _encode(table: str, rows: list[tuple]) -> bytes:
 def content_hash(tables: dict[str, list[tuple]]) -> str:
     digest = hashlib.sha256()
     for table in TABLES:
+        if table in OPTIONAL and not tables.get(table):
+            continue
         digest.update(table.encode())
         digest.update(hashlib.sha256(_encode(table, tables[table])).digest())
     return digest.hexdigest()
@@ -55,6 +61,7 @@ def content_hash(tables: dict[str, list[tuple]]) -> str:
 def write(snapshot: Snapshot, directory: Path) -> dict:
     """Writes the snapshot and returns its manifest (with content_hash and counts filled in)."""
     directory.mkdir(parents=True, exist_ok=True)
+    snapshot.tables = {**{table: [] for table in OPTIONAL}, **snapshot.tables}
     for table in TABLES:
         with (directory / f"{table}.csv.gz").open("wb") as raw:
             # mtime=0 keeps the compressed bytes the same from run to run.
@@ -76,6 +83,9 @@ def read(directory: Path) -> Snapshot:
         raise ValueError(f"snapshot format {manifest.get('format')!r} is not supported (expected {FORMAT})")
     tables: dict[str, list[tuple]] = {}
     for table, columns in TABLES.items():
+        if table in OPTIONAL and not (directory / f"{table}.csv.gz").exists():
+            tables[table] = []
+            continue
         with gzip.open(directory / f"{table}.csv.gz", "rt", encoding="utf-8", newline="") as f:
             reader = csv.reader(f)
             if tuple(next(reader)) != columns:

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { PinMe, PINS_KEY } from "@/components/PinMe";
 import { ReportView } from "@/components/ReportView";
 import type { Report } from "../report";
 import { t, type Lang } from "../text";
@@ -147,6 +148,7 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
     for (const [key, url] of [
       [SHARED_KEY, "/api/share"],
       [LOGS_KEY, "/api/analyze"],
+      [PINS_KEY, "/api/pins"],
     ]) {
       const left: SharedRecord[] = [];
       for (const record of readShared(key)) {
@@ -408,6 +410,7 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
       {view === "result" && report && (
         <>
           <ReportView report={report} lang={lang} tag={text.result} />
+          <PinMe report={report} lang={lang} />
           <section className="card form">
             <h2>{text.share.title}</h2>
             {shared ? (
