@@ -68,6 +68,39 @@ const text = {
     evidence: "Evidence",
     analyzeLink: "Analyse my documents",
     samplesLink: "Samples",
+    homeLink: "Home",
+    home: {
+      kicker: "The world's occupations and skills on one map",
+      title: "Which occupations is your work really made of?",
+      lead: (occupations: string, skills: string) =>
+        `Put your resume in the middle. It is compared with ${occupations} occupations and ${skills} skills from official classifications, and you see the mix that is your job.`,
+      drop: {
+        title: "Drop your resume here",
+        choose: "Choose a file",
+        release: "Let go to start",
+        starting: "Starting…",
+        privacy: "Used only for the analysis. Kept only if you agree.",
+      },
+      stats: {
+        occupations: "Occupations",
+        skills: "Skills, knowledge and tools",
+        aliases: "Names they go by",
+        links: "Occupation to skill links",
+      },
+      sourcesTitle: "Built from official classifications",
+      sources: [
+        { name: "ESCO 1.2.1", by: "European Commission" },
+        { name: "O*NET 31.1", by: "U.S. Department of Labor" },
+        { name: "ISCO-08", by: "International Labour Organization" },
+      ],
+      howTitle: "What happens to your resume",
+      how: [
+        { name: "Read", meaning: "Every piece of work you describe is picked out, with how long you did it." },
+        { name: "Match", meaning: "Each one is matched to skills on the map, and the skills point to occupations." },
+        { name: "Mix", meaning: "You get your top occupations in percent and your top 7 skills with a level from 1 to 5." },
+      ],
+      sampleLink: "See a sample report",
+    },
     shared: "Shared report",
     form: {
       title: "Analyse your documents",
@@ -97,6 +130,8 @@ const text = {
       },
       errors: {
         wrong_code: "The access code is not right.",
+        visitor_limit: "You have reached today's limit for this. Please come back tomorrow.",
+        site_limit: "The site has reached today's limit. Please come back tomorrow.",
         not_configured: "The analysis is not set up on this site yet. The site owner needs to finish the settings.",
         too_long: "The files are too large or too long. Use files of 3 MB or less together, and a shorter document if it has many pages.",
         unsupported: "This file type cannot be read. Use PDF, Word (.docx) or a text file.",
@@ -213,6 +248,39 @@ const text = {
     evidence: "근거",
     analyzeLink: "내 자료 분석하기",
     samplesLink: "예시 보기",
+    homeLink: "처음으로",
+    home: {
+      kicker: "세계의 직업과 스킬을 한 장의 지도로",
+      title: "내 일은 어떤 직업들의 조합일까요?",
+      lead: (occupations: string, skills: string) =>
+        `가운데에 이력서를 넣어 주세요. 공식 분류 체계에서 가져온 직업 ${occupations}개, 스킬 ${skills}개와 비교해 내 일이 어떤 조합인지 보여 드립니다.`,
+      drop: {
+        title: "이력서를 여기에 놓으세요",
+        choose: "파일 선택",
+        release: "놓으면 바로 시작합니다",
+        starting: "시작하는 중…",
+        privacy: "분석에만 쓰이며, 동의하신 경우에만 보관합니다.",
+      },
+      stats: {
+        occupations: "직업",
+        skills: "스킬, 지식, 도구",
+        aliases: "직업과 스킬의 이름과 별칭",
+        links: "직업과 스킬의 연결",
+      },
+      sourcesTitle: "공식 분류 체계로 만들었습니다",
+      sources: [
+        { name: "ESCO 1.2.1", by: "유럽연합 집행위원회" },
+        { name: "O*NET 31.1", by: "미국 노동부" },
+        { name: "ISCO-08", by: "국제노동기구(ILO)" },
+      ],
+      howTitle: "이력서는 이렇게 분석됩니다",
+      how: [
+        { name: "읽기", meaning: "문서에 적힌 업무를 하나하나 골라내고, 얼마나 오래 했는지 함께 봅니다." },
+        { name: "연결", meaning: "각 업무를 지도 위의 스킬에 연결하고, 스킬이 가리키는 직업을 찾습니다." },
+        { name: "조합", meaning: "상위 직업의 비율(%)과 상위 7개 스킬의 레벨(1~5)을 보여 드립니다." },
+      ],
+      sampleLink: "예시 리포트 보기",
+    },
     shared: "공유된 리포트",
     form: {
       title: "내 자료 분석하기",
@@ -242,6 +310,8 @@ const text = {
       },
       errors: {
         wrong_code: "접근 코드가 맞지 않습니다.",
+        visitor_limit: "오늘 이용할 수 있는 횟수를 모두 쓰셨습니다. 내일 다시 이용해 주세요.",
+        site_limit: "사이트의 오늘 이용 한도가 찼습니다. 내일 다시 이용해 주세요.",
         not_configured: "이 사이트에는 아직 분석 설정이 끝나지 않았습니다. 운영자가 설정을 마쳐야 합니다.",
         too_long: "파일이 너무 크거나 깁니다. 합쳐서 3MB 이하로, 쪽수가 많으면 더 짧은 문서로 올려 주세요.",
         unsupported: "읽을 수 없는 파일 형식입니다. PDF, Word(.docx), 텍스트 파일을 올려 주세요.",

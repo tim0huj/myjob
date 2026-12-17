@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { allowed, configured, fail } from "@/lib/access";
+import { allowed, configured, fail, overLimit } from "@/lib/access";
 import { analyse, METHOD_VERSION, type InputDocument, type Trace } from "@/lib/analyze";
 import { ClaudeLlm } from "@/lib/claude";
 import { toDocument, UnsupportedFile } from "@/lib/files";
@@ -43,6 +43,14 @@ export async function POST(request: Request) {
   const characters = documents.reduce((sum, doc) => sum + ("text" in doc ? doc.text.length : 0), 0);
   if (characters > MAX_CHARACTERS) return fail(413, "too_long");
   if (documents.some((doc) => "text" in doc && !doc.text.trim())) return fail(415, "unsupported");
+
+  try {
+    const over = await overLimit(request, "analyze");
+    if (over) return fail(429, over);
+  } catch (error) {
+    console.error("usage check failed", error);
+    return fail(503, "database");
+  }
 
   // One JSON object per line: {"step": ...} while working, then {"report": ...} or {"error": ...}.
   const encoder = new TextEncoder();

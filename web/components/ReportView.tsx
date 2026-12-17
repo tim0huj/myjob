@@ -170,7 +170,7 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
         )}
       </section>
 
-      <section className="card sources">
+      <section className="card basis">
         <h2>{text.sources.title}</h2>
         <ul>
           {text.sources.items.map((item) => (
