@@ -7,6 +7,7 @@ English-first, with Korean and other languages.
 ## Layout
 
 - `db/schema.sql`: PostgreSQL schema (taxonomy tables and user tables). Needs pgvector.
+- `db/search.sql`: `search_skills(text)` and `search_occupations(text)`, which find labels inside free text (pg_trgm).
 - `pipeline/`: Python package that builds the occupation and skill taxonomy.
   - `myjob_pipeline/esco.py`: parser for the ESCO CSV download.
   - `myjob_pipeline/onet.py`: parser for the O*NET text download.
