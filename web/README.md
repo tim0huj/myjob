@@ -36,3 +36,5 @@ Each analysis costs money, so use is counted per day (UTC) in the `usage_count` 
 - `ANALYSES_PER_DAY`: 200
 - `SHARES_PER_VISITOR_PER_DAY`: 20
 - `SHARES_PER_DAY`: 1000
+- `SURVEYS_PER_VISITOR_PER_DAY`: 10
+- `SURVEYS_PER_DAY`: 400

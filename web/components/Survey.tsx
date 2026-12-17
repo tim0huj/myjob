@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { percent, type Report } from "@/app/report";
 import { t, type Lang } from "@/app/text";
-import { calibrate, NOT_USED, SHARE_AS_IS, summary, type Answers, type Question } from "@/lib/survey";
+import { calibrate, NOT_USED, summary, type Answers, type Question } from "@/lib/survey";
 
 type Props = {
   original: Report; // the report as worked out from the documents alone
@@ -44,12 +44,6 @@ export function Survey({ original, lang, code, onChange }: Props) {
         setError(body.error in all.form.errors ? body.error : response.status === 504 ? "timeout" : "failed");
         return setStage("offer");
       }
-      // The share questions start on "about right", so only a real correction needs a click.
-      setAnswers(
-        Object.fromEntries(
-          (body.questions as Question[]).filter((q) => q.kind === "share").map((q) => [q.id, SHARE_AS_IS]),
-        ),
-      );
       setQuestions(body.questions);
       setStage("asking");
     } catch {

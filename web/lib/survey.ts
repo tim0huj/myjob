@@ -14,7 +14,6 @@ const MAX_LEVEL = 5;
 export const MAX_RAISE = 1;
 // "How much of your work was this?": the answer multiplies the occupation's share.
 export const SHARE_FACTORS = [0, 0.5, 1, 1.5, 2] as const;
-export const SHARE_AS_IS = 2; // the option that leaves the share alone
 // Choosing one side of an either/or question moves this part of the other sides' share to it.
 export const FOCUS_SHIFT = 0.3;
 const MAX_SHARE_QUESTIONS = 5;

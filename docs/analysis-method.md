@@ -45,6 +45,25 @@ a token so that "Delete my data" removes the row. The uploaded files are never p
 Useful questions the log can answer: how often statements find no skill; which occupations are chosen
 from which kind of candidate; how results move between method versions; cost and duration per run.
 
+## Follow-up survey (survey version 2026-12-18.1)
+
+After a report the person can answer a survey made for it (`web/lib/survey.ts`, `/api/survey`).
+One model call writes the questions from the report; applying the answers is arithmetic in the browser.
+
+- Skills: one question per rated skill with five answer sentences, one per NIH level, written for
+  that skill, plus "I do not really use this skill". The answer becomes the level, except that a
+  self-rating raises a level by one step at most above what the documents show (a lower answer is
+  taken as given; "not used" removes the skill). Reason for the limit: self-ratings run high, and
+  levels 4 and 5 need evidence.
+- Occupations: for each occupation of 5% or more (up to five), "how much of your work was it
+  really?" with five answers that multiply its share by 0, 0.5, 1, 1.5 or 2. Up to three either/or
+  questions tell close occupations apart; choosing one side moves 30% of the other sides' share to
+  it. Shares are then brought back to 100%, and the top three of 5% or more are shown again.
+- The report keeps what the documents alone gave (`survey.document`) next to every corrected value.
+- Table `survey_response` keeps, per filled-in survey, the document level, answer and final level of
+  each skill and the share of each occupation before and after. Ids and numbers only; it is not
+  linked to a person or to an analysis. Use it to tune the one-step limit and the factors.
+
 ## History
 
 - 2026-12-17.1: first version. Shares from skill overlap with a recency decay; skills shown as shares.
@@ -60,5 +79,5 @@ from which kind of candidate; how results move between method versions; cost and
 
 - Occupation names vary somewhat between runs on the same documents.
 - Reasons and evidence are written in English whatever the page language.
-- Levels are an estimate from documents, not an assessment.
+- Levels are an estimate from documents, corrected by the survey when it is filled in; not an assessment.
 - Text search for candidates is slow (2 to 4 s per query) and noisy.
