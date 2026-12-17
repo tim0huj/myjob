@@ -1,0 +1,40 @@
+name: Load taxonomy
+
+# Run by hand from the Actions tab. Needs the repository secret DATABASE_URL
+# (for Supabase, the "Session pooler" connection string: runners have no IPv6).
+on:
+  workflow_dispatch:
+    inputs:
+      onet_version:
+        description: O*NET database version
+        default: "31.1"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ONET_VERSION: ${{ inputs.onet_version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pipeline
+        run: pip install -e pipeline
+      - name: Apply schema
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql
+      - name: Download O*NET
+        run: |
+          file="db_$(echo "$ONET_VERSION" | tr . _)_text"
+          curl -fsSL -o onet.zip "https://www.onetcenter.org/dl_files/database/${file}.zip"
+          unzip -q onet.zip -d data
+          echo "ONET_DIR=data/${file}" >> "$GITHUB_ENV"
+      - name: Load O*NET
+        run: python -m myjob_pipeline.load onet --dir "$ONET_DIR" --version "$ONET_VERSION"
+      - name: Count rows
+        run: psql "$DATABASE_URL" -c "SELECT source, version, kind, count(*) FROM source_record GROUP BY 1, 2, 3 ORDER BY 1, 2, 3"
