@@ -228,3 +228,21 @@ CREATE TABLE IF NOT EXISTS text_vector (
 
 ALTER TABLE map_version ENABLE ROW LEVEL SECURITY;
 ALTER TABLE text_vector ENABLE ROW LEVEL SECURITY;
+
+-- One row per analysis run: how the method behaved (ids, counts, weights, timings),
+-- kept to improve it. It holds the person's wording (statements, titles, reasons) only when
+-- they agreed to that (has_text); delete_token then lets their browser delete the row.
+-- See Trace in web/lib/analyze.ts.
+CREATE TABLE IF NOT EXISTS analysis_log (
+    id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    method_version TEXT NOT NULL,
+    outcome        TEXT NOT NULL,           -- 'ok' or the failure reason shown to the visitor
+    duration_ms    INTEGER NOT NULL,
+    input_tokens   INTEGER NOT NULL,
+    output_tokens  INTEGER NOT NULL,
+    trace          JSONB NOT NULL
+);
+ALTER TABLE analysis_log ENABLE ROW LEVEL SECURITY;
+ALTER TABLE analysis_log ADD COLUMN IF NOT EXISTS has_text BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE analysis_log ADD COLUMN IF NOT EXISTS delete_token TEXT;

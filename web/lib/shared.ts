@@ -10,6 +10,7 @@ const Share = z.object({
   years: z.number().optional(),
   level: z.number().int().min(1).max(5).optional(),
   reason: z.string().max(600).optional(),
+  group: z.string().max(200).optional(),
 });
 
 export const ReportShape = z.object({
@@ -19,7 +20,7 @@ export const ReportShape = z.object({
   occupations: z.array(Share).max(5),
   other_occupations: z.number(),
   minor_occupations: z
-    .array(z.object({ id: z.string(), name: z.string(), share: z.number(), years: z.number().optional() }))
+    .array(Share.partial({ evidence: true }))
     .max(10)
     .optional(),
   skills: z.array(Share).max(10),

@@ -83,6 +83,7 @@ Document kinds: `resume`, `job_description`, `work_description`, `work_log`, `kp
 5. Claude rates the top skills from 1 to 5 on the NIH Proficiency Scale
    (https://hr.nih.gov/about/faq/working-nih/competencies/what-nih-proficiency-scale) from their evidence.
 
+The reasons behind each step and the history of changes are in `docs/analysis-method.md`.
 In GitHub Actions, run `Load taxonomy` with task `analyze` to try it on the sample documents.
 
 ## Tests

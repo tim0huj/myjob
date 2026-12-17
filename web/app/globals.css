@@ -154,6 +154,15 @@ button:disabled { opacity: 0.5; cursor: default; }
 .scale { margin-top: 20px; font-size: 0.9rem; }
 .scale ol { margin: 10px 0; padding-left: 0; list-style: none; display: grid; gap: 6px; }
 
+.minor { margin-top: 4px; }
+.minor summary { cursor: pointer; }
+.minor ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
+.reasons .minor li { display: block; }
+.minor li p { margin: 2px 0 0; }
+.expertise { margin: 14px 0 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--series-1) 10%, transparent); font-size: 0.95rem; }
+.basis ul { padding-left: 18px; display: grid; gap: 8px; font-size: 0.92rem; }
+.basis .small { font-size: 0.8rem; }
+
 /* Front page: the map's names circle a resume sheet in the middle. */
 main.home { max-width: 1040px; }
 .hero { text-align: center; overflow: hidden; padding-bottom: 8px; }

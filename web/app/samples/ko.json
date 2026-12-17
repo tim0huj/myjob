@@ -1,111 +1,122 @@
 {
   "job_titles": [
-    "Purchasing Manager",
-    "Staff"
+    "Purchasing Team Manager",
+    "Trade Team Staff"
   ],
-  "statements": 9,
-  "matched_statements": 9,
+  "statements": 10,
+  "matched_statements": 10,
   "occupations": [
+    {
+      "id": "occ_001220",
+      "name": "import export specialist",
+      "share": 0.45454545454545453,
+      "evidence": [
+        "As Trade Team Staff the person prepared customs clearance documents for imports, managed shipping with forwarders and communicated with overseas partners."
+      ],
+      "years": 5,
+      "group": "Business and administration associate professionals"
+    },
     {
       "id": "occ_000702",
       "name": "purchasing manager",
-      "share": 0.5454545454545454,
+      "share": 0.35844155844155845,
       "evidence": [
-        "As Purchasing Manager the person negotiated supplier prices, managed purchase orders, sourced and audited suppliers, and reviewed purchase contracts."
+        "As Purchasing Team Manager the person negotiated supplier prices and contracts, sourced suppliers and led purchasing performance."
       ],
-      "years": 6
+      "years": 3.9,
+      "group": "Production and specialised services managers"
     },
     {
-      "id": "occ_000722",
-      "name": "forwarding manager",
-      "share": 0.45454545454545453,
+      "id": "occ_000527",
+      "name": "purchaser",
+      "share": 0.187012987012987,
       "evidence": [
-        "In the Trade Team the person prepared customs clearance documents and coordinated import shipments with freight forwarders, which is the work closest to forwarding, though done at staff level."
+        "Hands-on purchasing work such as managing purchase orders and goods receipts in SAP and auditing supplier factories."
       ],
-      "years": 5
+      "years": 2.1,
+      "group": "Business and administration associate professionals"
     }
   ],
   "other_occupations": 0,
   "minor_occupations": [],
   "skills": [
     {
-      "id": "skl_013951",
-      "name": "Coordination",
-      "share": 0.05627009646302251,
+      "id": "skl_013953",
+      "name": "Negotiation",
+      "share": 0.03943140882095219,
       "evidence": [
-        "Coordinates schedules with the production planning team and secures alternative suppliers when delivery delays occur.",
-        "Managed shipping schedules with freight forwarders for import shipments."
+        "Conducted annual unit price negotiations with 12 semiconductor component suppliers, reducing purchasing costs by 8%.",
+        "Reviews draft purchase contracts and negotiates terms with the legal team."
       ],
-      "level": 3,
-      "reason": "Coordinates schedules with production planning and freight forwarders and independently secures alternative suppliers over many years, but there is no evidence of improving methods or training others.",
-      "years": 11
-    },
-    {
-      "id": "skl_011995",
-      "name": "arrange customs documents",
-      "share": 0.05091103965702037,
-      "evidence": [
-        "Prepared customs clearance documents for imports from China and Vietnam."
-      ],
-      "level": 3,
-      "reason": "Prepared import customs clearance documents as routine professional work over five years, which shows independent practical application only.",
-      "years": 5
+      "level": 4,
+      "reason": "As a manager, led annual price negotiations with 12 suppliers and achieved a measurable 8% cost reduction, plus negotiated contract terms, showing advanced independent ownership.",
+      "years": 6
     },
     {
       "id": "skl_001716",
       "name": "Chinese",
-      "share": 0.048231511254019296,
+      "share": 0.05111478921234544,
       "evidence": [
-        "Communicated with overseas business partners by email and video conference in English and Chinese."
+        "Communicated with overseas business partners via email and video conferences in English and Chinese."
       ],
       "level": 3,
-      "reason": "Used Chinese professionally with overseas partners by email and video conference, which shows practical working use with no indication of advanced or recognized proficiency.",
+      "reason": "Used Chinese professionally over five years for email and video conferences with overseas partners, showing independent practical use without evidence of advanced leadership.",
       "years": 5
     },
     {
       "id": "skl_006021",
       "name": "English",
-      "share": 0.048231511254019296,
+      "share": 0.05111478921234544,
       "evidence": [
-        "Communicated with overseas business partners by email and video conference in English and Chinese."
+        "Communicated with overseas business partners via email and video conferences in English and Chinese."
       ],
       "level": 3,
-      "reason": "Used English professionally with overseas partners by email and video conference, which shows practical working use only.",
+      "reason": "Used English independently in real business communication with overseas partners for five years, which is routine practical application.",
       "years": 5
     },
     {
-      "id": "skl_022350",
-      "name": "Video conference software",
-      "share": 0.048231511254019296,
+      "id": "skl_007949",
+      "name": "communicate with shipment forwarders",
+      "share": 0.04997890500762665,
       "evidence": [
-        "Communicated with overseas business partners by email and video conference in English and Chinese."
+        "Managed shipping schedules with freight forwarders."
       ],
       "level": 3,
-      "reason": "Used video conferencing routinely for international partner communication, which shows practical use and nothing beyond it.",
+      "reason": "Managed shipping schedules with freight forwarders as regular trade work, showing independent practical application.",
+      "years": 5
+    },
+    {
+      "id": "skl_009669",
+      "name": "business communication",
+      "share": 0.04259565767695452,
+      "evidence": [
+        "Communicated with overseas business partners via email and video conferences in English and Chinese."
+      ],
+      "level": 3,
+      "reason": "Regularly communicated with overseas business partners in two languages, a routine independent professional use.",
       "years": 5
     },
     {
       "id": "skl_012105",
       "name": "electronic communication",
-      "share": 0.042872454448017155,
+      "share": 0.039755947165157554,
       "evidence": [
-        "Communicated with overseas business partners by email and video conference in English and Chinese."
+        "Communicated with overseas business partners via email and video conferences in English and Chinese."
       ],
       "level": 3,
-      "reason": "Routine professional email communication with overseas partners shows independent practical use.",
+      "reason": "Routinely used email and video conferencing for partner communication over five years, showing practical independent use.",
       "years": 5
     },
     {
-      "id": "skl_008699",
-      "name": "perform procurement processes",
-      "share": 0.04019292604501607,
+      "id": "skl_005633",
+      "name": "customs law",
+      "share": 0.03691623665336059,
       "evidence": [
-        "Manages purchase orders and goods receipts using SAP ERP.",
-        "Reviews draft purchase contracts and negotiates terms with the legal team."
+        "Prepared customs clearance documents for imports from China and Vietnam."
       ],
       "level": 3,
-      "reason": "Manages purchase orders and goods receipts in SAP and negotiates contract terms as a manager, which is independent practical work but shows no evidence of process improvement or training others.",
-      "years": 6
+      "reason": "Prepared customs clearance documents for imports as part of real work, showing practical application of customs rules.",
+      "years": 5
     }
   ]
 }
