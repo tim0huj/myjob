@@ -37,7 +37,7 @@ cd pipeline && .venv/bin/python -m pytest
 
 ## Status
 
-Done: schema, ESCO and O*NET parsers, loader into `source_record`.
+Done: schema, ESCO and O*NET parsers, loader into `source_record`, share calculation (`scoring.py`).
 Next: ISCO-08 and Korean (KSCO, NCS) parsers, unification into `occupation` / `skill`,
 map coordinates, then the analysis MVP and web app.
 
