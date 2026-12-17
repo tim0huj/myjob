@@ -145,3 +145,11 @@ button:disabled { opacity: 0.5; cursor: default; }
 .problem p { margin: 0; }
 @media (prefers-color-scheme: dark) { .problem { border-color: #ef7b7b; } .problem h2 { color: #ef7b7b; } }
 .again { display: block; margin: 16px auto 0; }
+
+/* Skill proficiency: five steps, filled up to the level. */
+.level { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; margin-top: 6px; }
+.level span { height: 8px; border-radius: 4px; background: var(--other); opacity: 0.35; }
+.level span.on { background: var(--series-1); opacity: 1; }
+.why { margin: 6px 0 0; font-size: 0.9rem; color: var(--text-secondary); }
+.scale { margin-top: 20px; font-size: 0.9rem; }
+.scale ol { margin: 10px 0; padding-left: 0; list-style: none; display: grid; gap: 6px; }

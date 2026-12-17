@@ -2,7 +2,15 @@ import { randomBytes } from "node:crypto";
 import postgres from "postgres";
 import { z } from "zod";
 
-const Share = z.object({ id: z.string(), name: z.string(), share: z.number(), evidence: z.array(z.string()) });
+const Share = z.object({
+  id: z.string(),
+  name: z.string(),
+  share: z.number(),
+  evidence: z.array(z.string()),
+  years: z.number().optional(),
+  level: z.number().int().min(1).max(5).optional(),
+  reason: z.string().max(600).optional(),
+});
 
 export const ReportShape = z.object({
   job_titles: z.array(z.string()),
@@ -10,6 +18,10 @@ export const ReportShape = z.object({
   matched_statements: z.number(),
   occupations: z.array(Share).max(5),
   other_occupations: z.number(),
+  minor_occupations: z
+    .array(z.object({ id: z.string(), name: z.string(), share: z.number(), years: z.number().optional() }))
+    .max(10)
+    .optional(),
   skills: z.array(Share).max(10),
 });
 

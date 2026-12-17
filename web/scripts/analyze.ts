@@ -1,0 +1,47 @@
+// Runs one analysis from the command line, with the same code as the web page:
+//   npx tsx scripts/analyze.ts resume=cv.txt job_description=jd.txt
+// Needs DATABASE_URL and ANTHROPIC_API_KEY. Prints a summary, then the report as JSON.
+import { readFile } from "node:fs/promises";
+import { analyse, type InputDocument } from "../lib/analyze";
+import { ClaudeLlm } from "../lib/claude";
+import { DOCUMENT_WEIGHT, type DocumentKind } from "../lib/scoring";
+import { PostgresStore } from "../lib/store";
+
+async function main() {
+  const documents: InputDocument[] = [];
+  for (const arg of process.argv.slice(2)) {
+    const [kind, path] = arg.split("=");
+    if (!path || !(kind in DOCUMENT_WEIGHT)) throw new Error(`Expected KIND=PATH, got "${arg}"`);
+    const data = await readFile(path);
+    documents.push(
+      path.toLowerCase().endsWith(".pdf")
+        ? { kind: kind as DocumentKind, pdf: data.toString("base64") }
+        : { kind: kind as DocumentKind, text: data.toString("utf8") },
+    );
+  }
+  if (documents.length === 0) throw new Error("Give at least one document as KIND=PATH.");
+
+  const llm = new ClaudeLlm();
+  const store = new PostgresStore(process.env.DATABASE_URL!);
+  try {
+    const report = await analyse(documents, llm, store, (step) => console.error(`step: ${step}`));
+    console.log(`Titles: ${report.job_titles.join(" · ")}`);
+    console.log(`Statements: ${report.statements}, matched: ${report.matched_statements}`);
+    for (const item of report.occupations) {
+      console.log(`  ${(item.share * 100).toFixed(1)}%  ${item.name}${item.years ? `  (${item.years} years)` : ""}`);
+    }
+    console.log(`  ${(report.other_occupations * 100).toFixed(1)}%  other`);
+    for (const skill of report.skills) {
+      console.log(`  L${skill.level ?? "?"}  ${skill.name}${skill.years ? `  (${skill.years} years)` : ""}: ${skill.reason ?? ""}`);
+    }
+    console.log(`Tokens: ${llm.inputTokens} in, ${llm.outputTokens} out`);
+    console.log(JSON.stringify(report));
+  } finally {
+    await store.close();
+  }
+}
+
+main().catch((error) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});
