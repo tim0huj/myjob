@@ -25,7 +25,10 @@ export class PostgresStore implements Store {
   }
 
   async searchOccupations(text: string, n: number): Promise<string[]> {
-    const rows = await this.sql`SELECT occupation_id FROM search_occupations(${text}, ${n})`;
+    // ISCO groups are in the same table (ids "isco_..."); only real occupations are candidates.
+    const rows = await this.sql`
+      SELECT occupation_id FROM search_occupations(${text}, ${n + 5})
+      WHERE occupation_id NOT LIKE 'isco\_%' LIMIT ${n}`;
     return rows.map((row) => row.occupation_id);
   }
 
@@ -44,5 +47,20 @@ export class PostgresStore implements Store {
   async occupationNames(occupationIds: string[]) {
     const rows = await this.sql`SELECT id, name_en FROM occupation WHERE id = ANY(${occupationIds})`;
     return new Map(rows.map((row) => [row.id as string, row.name_en as string]));
+  }
+
+  async occupationGroups(occupationIds: string[]) {
+    const rows = await this.sql`
+      SELECT o.id, g.name_en FROM occupation o
+      JOIN occupation g ON g.id = 'isco_' || left(o.isco_code, 2)
+      WHERE o.id = ANY(${occupationIds})`;
+    return new Map(rows.map((row) => [row.id as string, row.name_en as string]));
+  }
+
+  // Keeps the record of one analysis (see Trace in lib/analyze.ts): no document text.
+  async saveLog(log: { method: string; outcome: string; ms: number; inputTokens: number; outputTokens: number; trace: object }) {
+    await this.sql`
+      INSERT INTO analysis_log (method_version, outcome, duration_ms, input_tokens, output_tokens, trace)
+      VALUES (${log.method}, ${log.outcome}, ${log.ms}, ${log.inputTokens}, ${log.outputTokens}, ${this.sql.json(log.trace as postgres.JSONValue)})`;
   }
 }

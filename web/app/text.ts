@@ -27,6 +27,42 @@ const text = {
     ],
     other: "Other occupations",
     unplaced: "work outside these occupations",
+    unplacedNote: "Work in the documents that fits none of the occupations chosen.",
+    expertise: "Level 4 or higher (shows expertise):",
+    noExpertise: "none yet. Level 4 needs evidence of improving the work or training others.",
+    sources: {
+      title: "What this analysis is based on",
+      items: [
+        {
+          name: "ESCO v1.2.1",
+          use: "European Commission classification of occupations and skills. Occupation and skill names and their links come from it.",
+          url: "https://esco.ec.europa.eu/en/classification",
+          link: "esco.ec.europa.eu",
+        },
+        {
+          name: "O*NET 31.1",
+          use: "U.S. Department of Labor occupation database. Adds occupations, skills, knowledge and tools, joined to ESCO through the official ESCO–O*NET crosswalk.",
+          url: "https://www.onetcenter.org/database.html",
+          link: "onetcenter.org",
+        },
+        {
+          name: "ISCO-08",
+          use: "International Labour Organization standard. The occupational group shown next to each occupation comes from it.",
+          url: "https://ilostat.ilo.org/methods/concepts-and-definitions/classification-occupation/",
+          link: "ilo.org",
+        },
+        {
+          name: "NIH Proficiency Scale",
+          use: "U.S. National Institutes of Health. The five skill levels follow it.",
+          url: "https://hr.nih.gov/about/faq/working-nih/competencies/what-nih-proficiency-scale",
+          link: "hr.nih.gov",
+        },
+      ],
+      method:
+        "How it works: your documents are split into pieces of work with their dates. Each piece is matched to skills in these catalogues and assigned to an occupation by what was done and produced, not by the words that appear in it. An occupation's share is the career time assigned to it. Skill levels are judged from the evidence for each skill.",
+      notice:
+        "This page includes information from the O*NET 31.1 Database by the U.S. Department of Labor, Employment and Training Administration (USDOL/ETA). Used under the CC BY 4.0 license. O*NET® is a trademark of USDOL/ETA. This service uses the ESCO classification of the European Commission. Neither body has approved or endorsed this analysis.",
+    },
     none: "Nothing found.",
     why: "Why",
     evidence: "Evidence",
@@ -133,6 +169,42 @@ const text = {
     ],
     other: "기타 직업",
     unplaced: "어느 직업에도 속하지 않는 업무",
+    unplacedNote: "문서에 있지만 선정된 직업 어디에도 맞지 않는 업무입니다.",
+    expertise: "레벨 4 이상(전문성 확인):",
+    noExpertise: "아직 없습니다. 레벨 4는 업무를 개선했거나 다른 사람을 교육한 근거가 있어야 합니다.",
+    sources: {
+      title: "분석 기준",
+      items: [
+        {
+          name: "ESCO v1.2.1",
+          use: "유럽연합 집행위원회의 직업·스킬 분류입니다. 직업과 스킬의 이름, 둘 사이의 연결을 여기서 가져옵니다.",
+          url: "https://esco.ec.europa.eu/en/classification",
+          link: "esco.ec.europa.eu",
+        },
+        {
+          name: "O*NET 31.1",
+          use: "미국 노동부의 직업 정보 데이터베이스입니다. 직업, 스킬, 지식, 도구를 보태며 공식 ESCO–O*NET 연계표로 ESCO와 합쳤습니다.",
+          url: "https://www.onetcenter.org/database.html",
+          link: "onetcenter.org",
+        },
+        {
+          name: "ISCO-08",
+          use: "국제노동기구(ILO)의 국제표준직업분류입니다. 각 직업 옆에 표시되는 직군이 여기서 나옵니다.",
+          url: "https://ilostat.ilo.org/methods/concepts-and-definitions/classification-occupation/",
+          link: "ilo.org",
+        },
+        {
+          name: "NIH Proficiency Scale",
+          use: "미국 국립보건원의 숙련도 척도입니다. 스킬 레벨 5단계가 이 기준을 따릅니다.",
+          url: "https://hr.nih.gov/about/faq/working-nih/competencies/what-nih-proficiency-scale",
+          link: "hr.nih.gov",
+        },
+      ],
+      method:
+        "분석 방법: 문서를 날짜가 붙은 업무 단위로 나눕니다. 각 업무를 위 분류의 스킬에 연결하고, 문장에 나온 단어가 아니라 실제로 한 일과 결과물을 기준으로 직업에 배정합니다. 직업 비중은 그 직업에 배정된 경력 기간입니다. 스킬 레벨은 스킬별 근거를 보고 판정합니다.",
+      notice:
+        "이 페이지는 미국 노동부 고용훈련청(USDOL/ETA)의 O*NET 31.1 Database 정보를 CC BY 4.0 라이선스에 따라 포함합니다. O*NET®은 USDOL/ETA의 상표입니다. 이 서비스는 유럽연합 집행위원회의 ESCO 분류를 사용합니다. 두 기관이 이 분석을 승인하거나 보증한 것은 아닙니다.",
+    },
     none: "찾은 것이 없습니다.",
     why: "이유",
     evidence: "근거",

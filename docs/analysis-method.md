@@ -1,0 +1,60 @@
+# How an analysis is worked out
+
+The code is `web/lib/analyze.ts` and `web/lib/scoring.ts`. This file says why it works the way it does
+and keeps the history of changes, so later improvements can be judged against earlier behaviour.
+Bump `METHOD_VERSION` in `analyze.ts` and add a line under "History" whenever the method changes.
+
+## Steps
+
+1. **Extract.** The documents are split into work statements (one concrete piece of work each), the
+   roles with their dates, job titles, and occupation names proposed from the meaning of the work.
+2. **Find skills.** Each statement is looked up in the unified ESCO + O*NET map (`db/search.sql`).
+   The model picks, among the candidates only, the skills the statement is real evidence for.
+3. **Weigh by time.** A statement counts for the years it lasted. The statements of one role share the
+   role's length, in proportion to their own length when they have their own dates. A statement with
+   no dates counts as 0.25 years. Document kinds are weighted (a job description counts 0.6).
+4. **Choose occupations.** Candidates come from shared skills, the job titles, and the proposed
+   occupation names. The model chooses up to eight and assigns every statement to one of them by its
+   verb and output, not by a tool or industry word that appears in it. A statement may name a
+   secondary occupation, which takes 20% of its time. An occupation's share is the time assigned to it.
+   The top three at 5% or more are shown in the ring; the rest are listed under "Other occupations".
+5. **Rate skills.** The seven skills with the most time behind them are rated 1 to 5 on the
+   NIH Proficiency Scale from their evidence. Years of use alone do not raise a level above 3.
+
+## References
+
+- ESCO v1.2.1 (European Commission): occupations, skills and their links.
+- O*NET 31.1 (U.S. Department of Labor): occupations, skills, knowledge, tools; joined through the
+  official ESCO–O*NET crosswalk.
+- ISCO-08 (ILO): the occupational group shown for each occupation (sub-major group, two digits).
+- NIH Proficiency Scale: the five skill levels.
+  https://hr.nih.gov/about/faq/working-nih/competencies/what-nih-proficiency-scale
+
+## The record of each run
+
+Every analysis from the web page writes one row to `analysis_log`: method version, outcome, duration,
+token counts, and a trace (`Trace` in `analyze.ts`) with, per statement, its time weight, search terms,
+number of candidates, chosen skills with confidence, and assigned occupations; the occupation
+candidates and where each came from; and the final shares and levels. It holds no statement text,
+titles or reasons, because documents are kept only with the person's consent.
+
+Useful questions the log can answer: how often statements find no skill; which occupations are chosen
+from which kind of candidate; how results move between method versions; cost and duration per run.
+
+## History
+
+- 2026-12-17.1: first version. Shares from skill overlap with a recency decay; skills shown as shares.
+- 2026-12-17.2: career time decides occupation shares (statement assigned to one occupation);
+  skills rated on five levels; smaller occupations listed by name. Feedback: equal-looking shares
+  that ignored how long each line of work lasted.
+- 2026-12-17.3: occupations judged by verb and output, not by a mentioned tool or industry
+  (feedback: "PLC" pulled verification and validation work towards electromechanics); secondary
+  occupation at 20%; occupation candidates also from names proposed by meaning; ISCO group shown;
+  run record added.
+
+## Known limits
+
+- Occupation names vary somewhat between runs on the same documents.
+- Reasons and evidence are written in English whatever the page language.
+- Levels are an estimate from documents, not an assessment.
+- Text search for candidates is slow (2 to 4 s per query) and noisy.

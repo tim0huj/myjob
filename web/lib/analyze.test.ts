@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { z } from "zod";
-import { analyse, Extraction, LevelJudgement, OccupationJudgement, SkillJudgement, type Llm, type Store } from "./analyze";
+import { analyse, Extraction, LevelJudgement, OccupationJudgement, SkillJudgement, type Llm, type Store, type Trace } from "./analyze";
 import { occupationSharesByTime, period, span, timeWeights } from "./scoring";
 
 const NOW = 2026 * 12 + 12; // through December 2026
@@ -56,6 +56,7 @@ class FakeLlm implements Llm {
         Extraction,
         {
           job_titles: ["Team lead", "Welder"],
+          occupation_terms: ["welder"],
           roles: [
             { title: "Welder", start: "2010", end: "2020", ongoing: false },
             { title: "Team lead", start: "2025-01", end: null, ongoing: true },
@@ -88,10 +89,10 @@ class FakeLlm implements Llm {
             { occupation_id: "made-up", reason: "No." },
           ],
           assignments: [
-            { statement: 1, occupation_id: "inspector" },
-            { statement: 2, occupation_id: "welder" },
-            { statement: 3, occupation_id: "supervisor" },
-            { statement: 4, occupation_id: "supervisor" },
+            { statement: 1, occupation_id: "inspector", secondary_occupation_id: null },
+            { statement: 2, occupation_id: "welder", secondary_occupation_id: null },
+            { statement: 3, occupation_id: "supervisor", secondary_occupation_id: null },
+            { statement: 4, occupation_id: "supervisor", secondary_occupation_id: "welder" },
           ],
         },
       ],
@@ -117,14 +118,22 @@ const store: Store = {
       ["inspector", new Map([["weld", 0.5]])],
     ]),
   occupationNames: async (ids) => new Map(ids.map((id) => [id, id])),
+  occupationGroups: async () => new Map([["welder", "Metal trades workers"]]),
 };
 
+const trace: Trace = { method: "test" };
+
 test("ten years of welding outweigh two years of leading, and skills get levels", async () => {
-  const report = await analyse([{ kind: "resume", text: "cv" }], new FakeLlm(), store, () => {}, new Date(2026, 11, 17));
+  const report = await analyse([{ kind: "resume", text: "cv" }], new FakeLlm(), store, { today: new Date(2026, 11, 17), trace });
   assert.deepEqual(report.occupations.map((o) => [o.name, Math.round(o.share * 1000) / 1000, o.years]), [
-    ["welder", 0.833, 10],
-    ["supervisor", 0.163, 2],
+    ["welder", 0.85, 10.2], // ten years, plus a fifth of the year spent training welders
+    ["supervisor", 0.147, 1.8],
   ]);
+  assert.equal(report.occupations[0].group, "Metal trades workers");
+  // The record of the run holds ids and numbers, never the statement text.
+  assert.equal(trace.statements!.length, 4);
+  assert.deepEqual(trace.statements![3].secondary, "welder");
+  assert.equal(JSON.stringify(trace).includes("Welded steel"), false);
   // One month of inspection is under 5%: listed by name, not in the ring.
   assert.deepEqual(report.minor_occupations!.map((o) => o.name), ["inspector"]);
   assert.ok(Math.abs(report.other_occupations - report.minor_occupations![0].share) < 1e-9);

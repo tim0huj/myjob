@@ -18,6 +18,12 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
   }
   const minor = report.minor_occupations ?? [];
   const unplaced = minor.length > 0 ? report.other_occupations - minor.reduce((sum, item) => sum + item.share, 0) : 0;
+  // "35.5% · about 3.4 years · Science and engineering professionals"
+  const facts = (item: { share: number; years?: number; group?: string }) =>
+    [percent(item.share), item.years ? text.careerYears(item.years) : null, item.group ?? null]
+      .filter(Boolean)
+      .join(" · ");
+  const expert = report.skills.filter((skill) => (skill.level ?? 0) >= 4);
   const largest = Math.max(...report.skills.map((skill) => skill.share), 0);
   const LEVELS = [1, 2, 3, 4, 5] as const;
 
@@ -47,10 +53,7 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
                   <span className="swatch" style={{ background: SERIES[i] }} />
                   <div>
                     <strong>{item.name}</strong>{" "}
-                    <span className="muted">
-                      {percent(item.share)}
-                      {item.years ? ` · ${text.careerYears(item.years)}` : ""}
-                    </span>
+                    <span className="muted">{facts(item)}</span>
                     <p>{item.evidence[0]}</p>
                   </div>
                 </li>
@@ -60,12 +63,30 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
                   <span className="swatch" style={{ background: "var(--other)" }} />
                   <div>
                     <strong>{text.other}</strong> <span className="muted">{percent(report.other_occupations)}</span>
-                    <p>
-                      {[
-                        ...minor.map((item) => `${item.name} ${percent(item.share)}`),
-                        ...(unplaced > 0.0005 ? [`${text.unplaced} ${percent(unplaced)}`] : []),
-                      ].join(" · ")}
-                    </p>
+                    {(minor.length > 0 || unplaced > 0.0005) && (
+                      <details className="minor" open={minor.length <= 2}>
+                        <summary>
+                          {[
+                            ...minor.map((item) => `${item.name} ${percent(item.share)}`),
+                            ...(unplaced > 0.0005 ? [`${text.unplaced} ${percent(unplaced)}`] : []),
+                          ].join(" · ")}
+                        </summary>
+                        <ul>
+                          {minor.map((item) => (
+                            <li key={item.id}>
+                              <strong>{item.name}</strong> <span className="muted">{facts(item)}</span>
+                              {item.evidence?.[0] && <p>{item.evidence[0]}</p>}
+                            </li>
+                          ))}
+                          {unplaced > 0.0005 && (
+                            <li>
+                              <strong>{text.unplaced}</strong> <span className="muted">{percent(unplaced)}</span>
+                              <p>{text.unplacedNote}</p>
+                            </li>
+                          )}
+                        </ul>
+                      </details>
+                    )}
                   </div>
                 </li>
               )}
@@ -80,6 +101,12 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
         <h2>{text.skills}</h2>
         <p className="muted">{report.skills.some((skill) => skill.level) ? text.skillsNote : text.skillsShareNote}</p>
         {report.skills.length === 0 && <p className="empty">{text.none}</p>}
+        {report.skills.some((skill) => skill.level) && (
+          <p className="expertise">
+            <strong>{text.expertise}</strong>{" "}
+            {expert.length > 0 ? expert.map((skill) => skill.name).join(" · ") : text.noExpertise}
+          </p>
+        )}
         <ol className="bars">
           {report.skills.map((skill) => (
             <li key={skill.id}>
@@ -141,6 +168,22 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
             <p className="muted">{text.scaleSource}</p>
           </details>
         )}
+      </section>
+
+      <section className="card sources">
+        <h2>{text.sources.title}</h2>
+        <ul>
+          {text.sources.items.map((item) => (
+            <li key={item.name}>
+              <strong>{item.name}</strong> {item.use}{" "}
+              <a href={item.url} data-stay target="_blank" rel="noreferrer">
+                {item.link}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <p className="muted">{text.sources.method}</p>
+        <p className="muted small">{text.sources.notice}</p>
       </section>
     </>
   );

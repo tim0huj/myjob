@@ -150,3 +150,17 @@ ALTER TABLE shared_file ENABLE ROW LEVEL SECURITY;
 
 -- Lets the browser that created a shared report delete it later ("delete my data").
 ALTER TABLE shared_report ADD COLUMN IF NOT EXISTS delete_token TEXT;
+
+-- One row per analysis run: how the method behaved (ids, counts, weights, timings),
+-- kept to improve it. Holds no document text, titles or reasons. See Trace in web/lib/analyze.ts.
+CREATE TABLE IF NOT EXISTS analysis_log (
+    id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    method_version TEXT NOT NULL,
+    outcome        TEXT NOT NULL,           -- 'ok' or the failure reason shown to the visitor
+    duration_ms    INTEGER NOT NULL,
+    input_tokens   INTEGER NOT NULL,
+    output_tokens  INTEGER NOT NULL,
+    trace          JSONB NOT NULL
+);
+ALTER TABLE analysis_log ENABLE ROW LEVEL SECURITY;

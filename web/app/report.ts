@@ -7,6 +7,7 @@ export type Share = {
   years?: number; // occupations: career years spent on it; skills: years over which it was used
   level?: number; // skills: 1 to 5 on the NIH Proficiency Scale
   reason?: string; // skills: what decided the level
+  group?: string; // occupations: the broad occupational group (ISCO-08 sub-major group)
 };
 
 export type Report = {
@@ -17,7 +18,7 @@ export type Report = {
   other_occupations: number; // everything outside `occupations`
   // The named part of that: occupations beyond the top three or under 5%. The remainder
   // of other_occupations is work that fits none of the occupations.
-  minor_occupations?: { id: string; name: string; share: number; years?: number }[];
+  minor_occupations?: (Omit<Share, "evidence"> & { evidence?: string[] })[];
   skills: Share[];
 };
 

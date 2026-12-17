@@ -2,7 +2,7 @@
 //   npx tsx scripts/analyze.ts resume=cv.txt job_description=jd.txt
 // Needs DATABASE_URL and ANTHROPIC_API_KEY. Prints a summary, then the report as JSON.
 import { readFile } from "node:fs/promises";
-import { analyse, type InputDocument } from "../lib/analyze";
+import { analyse, METHOD_VERSION, type InputDocument, type Trace } from "../lib/analyze";
 import { ClaudeLlm } from "../lib/claude";
 import { DOCUMENT_WEIGHT, type DocumentKind } from "../lib/scoring";
 import { PostgresStore } from "../lib/store";
@@ -24,18 +24,23 @@ async function main() {
   const llm = new ClaudeLlm();
   const store = new PostgresStore(process.env.DATABASE_URL!);
   try {
-    const report = await analyse(documents, llm, store, (step) => console.error(`step: ${step}`));
+    const trace: Trace = { method: METHOD_VERSION };
+    const report = await analyse(documents, llm, store, { onStep: (step) => console.error(`step: ${step}`), trace });
     console.log(`Titles: ${report.job_titles.join(" · ")}`);
     console.log(`Statements: ${report.statements}, matched: ${report.matched_statements}`);
     for (const item of report.occupations) {
       console.log(`  ${(item.share * 100).toFixed(1)}%  ${item.name}${item.years ? `  (${item.years} years)` : ""}`);
     }
     console.log(`  ${(report.other_occupations * 100).toFixed(1)}%  other`);
+    for (const item of report.minor_occupations ?? []) {
+      console.log(`      ${(item.share * 100).toFixed(1)}%  ${item.name}`);
+    }
     for (const skill of report.skills) {
       console.log(`  L${skill.level ?? "?"}  ${skill.name}${skill.years ? `  (${skill.years} years)` : ""}: ${skill.reason ?? ""}`);
     }
     console.log(`Tokens: ${llm.inputTokens} in, ${llm.outputTokens} out`);
     console.log(JSON.stringify(report));
+    console.log(`TRACE ${JSON.stringify(trace)}`);
   } finally {
     await store.close();
   }

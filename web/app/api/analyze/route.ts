@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { allowed, configured, fail } from "@/lib/access";
-import { analyse, type InputDocument } from "@/lib/analyze";
+import { analyse, METHOD_VERSION, type InputDocument, type Trace } from "@/lib/analyze";
 import { ClaudeLlm } from "@/lib/claude";
 import { toDocument, UnsupportedFile } from "@/lib/files";
 import { reasonFor } from "@/lib/reasons";
@@ -49,16 +49,31 @@ export async function POST(request: Request) {
     async start(controller) {
       const send = (value: unknown) => controller.enqueue(encoder.encode(JSON.stringify(value) + "\n"));
       const store = new PostgresStore(process.env.DATABASE_URL!);
+      const llm = new ClaudeLlm();
+      const trace: Trace = { method: METHOD_VERSION };
+      const started = Date.now();
+      let outcome = "ok";
       try {
         send({ step: "extract" });
         await store.ping();
-        const report = await analyse(documents, new ClaudeLlm(), store, (step) => send({ step }));
-        if (report.statements === 0) send({ error: "nothing_found" });
+        const report = await analyse(documents, llm, store, { onStep: (step) => send({ step }), trace });
+        if (report.statements === 0) send({ error: (outcome = "nothing_found") });
         else send({ report });
       } catch (error) {
         console.error("analysis failed", error);
-        send({ error: reasonFor(error) });
+        send({ error: (outcome = reasonFor(error)) });
       } finally {
+        // The record of how this run went, for improving the method. Never blocks the answer.
+        await store
+          .saveLog({
+            method: METHOD_VERSION,
+            outcome,
+            ms: Date.now() - started,
+            inputTokens: llm.inputTokens,
+            outputTokens: llm.outputTokens,
+            trace,
+          })
+          .catch((error) => console.error("analysis log not saved", error));
         await store.close().catch(() => {});
         controller.close();
       }
