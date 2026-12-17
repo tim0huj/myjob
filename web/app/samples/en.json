@@ -9,113 +9,128 @@
     {
       "id": "occ_002580",
       "name": "data analyst",
-      "share": 0.5218253968253969,
+      "share": 0.521825396825397,
       "evidence": [
-        "Most of the work is core data analysis: SQL querying, Tableau dashboards, automated reporting and presenting findings to banking leadership."
+        "Most statements describe core data analyst work: SQL querying, Tableau dashboards, automated reporting, A/B test analysis and presenting findings."
       ],
       "years": 4.2
     },
     {
-      "id": "occ_000482",
-      "name": "data scientist",
-      "share": 0.19246031746031741,
-      "evidence": [
-        "The person built churn prediction models with scikit-learn and designed and evaluated A/B experiments."
-      ],
-      "years": 1.8
-    },
-    {
       "id": "occ_001287",
       "name": "market research analyst",
-      "share": 0.19047619047619044,
+      "share": 0.19047619047619047,
       "evidence": [
         "As a Marketing Analyst they segmented customers by purchase behaviour and reported campaign return on ad spend."
       ],
       "years": 2
+    },
+    {
+      "id": "occ_000416",
+      "name": "business intelligence manager",
+      "share": 0.09722222222222222,
+      "evidence": [
+        "They lead and mentor a team of junior analysts, planning their work and reviewing their queries within a BI and reporting function."
+      ],
+      "years": 0.8
     }
   ],
-  "other_occupations": 0.09523809523809523,
+  "other_occupations": 0.19047619047619035,
+  "minor_occupations": [
+    {
+      "id": "occ_000482",
+      "name": "data scientist",
+      "share": 0.09523809523809523,
+      "years": 1
+    },
+    {
+      "id": "occ_001384",
+      "name": "marketing manager",
+      "share": 0.09523809523809523,
+      "years": 1
+    }
+  ],
   "skills": [
     {
       "id": "skl_011150",
       "name": "Python (computer programming)",
-      "share": 0.03561083001815302,
+      "share": 0.03835695451549109,
       "evidence": [
-        "Automated monthly report preparation in Python using pandas and Airflow, cutting preparation time from 3 days to 4 hours.",
+        "Automated monthly report preparation in Python using pandas and Airflow, cutting it from 3 days to 4 hours.",
         "Analyse data using Python or R."
       ],
       "level": 4,
-      "reason": "Automating report preparation with pandas and Airflow, cutting it from 3 days to 4 hours, shows improving how the work is done beyond routine use.",
+      "reason": "Automated report preparation with pandas and Airflow, cutting it from 3 days to 4 hours, which shows improving how the work is done.",
       "years": 5
-    },
-    {
-      "id": "skl_000960",
-      "name": "marketing analytics",
-      "share": 0.04820207794214204,
-      "evidence": [
-        "Reported return on ad spend weekly for advertising campaigns.",
-        "Segmented customers by purchase behaviour to support CRM campaigns in Salesforce."
-      ],
-      "level": 3,
-      "reason": "Four years of independent professional work reporting ROAS and segmenting customers shows practical application, with no evidence of method improvement or training others.",
-      "years": 4
     },
     {
       "id": "skl_006982",
       "name": "statistics",
-      "share": 0.04233131203893243,
+      "share": 0.04960448253131179,
       "evidence": [
-        "Designed and analysed A/B tests for the mobile app onboarding flow with the product team, raising account activation by 6%.",
-        "Built a customer churn prediction model with scikit-learn using logistic regression and gradient boosting to target retention campaigns."
+        "Designed and analysed A/B tests for the mobile app onboarding flow with the product team.",
+        "Built a customer churn prediction model with scikit-learn using logistic regression and gradient boosting to target retention campaigns.",
+        "Analyse data using Python or R."
       ],
       "level": 3,
-      "reason": "Independently designed and analysed A/B tests and built churn prediction models in professional roles, which is solid practical application without evidence of leading or training others.",
+      "reason": "Independently designed and analysed A/B tests and built churn models in professional roles, but there is no evidence of improving methods or training others.",
       "years": 9
     },
     {
       "id": "skl_004905",
       "name": "SQL",
-      "share": 0.03595844115715884,
+      "share": 0.03835695451549109,
       "evidence": [
-        "Write SQL in PostgreSQL and BigQuery to prepare monthly performance reports.",
-        "Query and analyse data using strong SQL skills."
+        "Write SQL queries in PostgreSQL and BigQuery to prepare monthly performance reports.",
+        "Query and prepare data using strong SQL skills."
       ],
       "level": 3,
-      "reason": "Routine professional use of SQL in PostgreSQL and BigQuery for monthly reports shows independent practical use; the job description adds no evidence of the person's proficiency.",
+      "reason": "Routinely writes PostgreSQL and BigQuery queries for monthly reports, which is independent practical use without evidence of leadership or method improvement.",
+      "years": 5
+    },
+    {
+      "id": "skl_013164",
+      "name": "communicate analytical insights",
+      "share": 0.03835695451549109,
+      "evidence": [
+        "Present analytical findings and recommendations to non-technical managers every month.",
+        "Communicate analytical results clearly to business stakeholders."
+      ],
+      "level": 3,
+      "reason": "Presents findings and recommendations to non-technical managers monthly, which is regular independent practice without evidence of coaching others.",
       "years": 5
     },
     {
       "id": "skl_021724",
       "name": "Tableau",
-      "share": 0.03561083001815302,
+      "share": 0.03798615688859591,
       "evidence": [
         "Build and maintain Tableau dashboards on branch sales and customer churn for the retail banking leadership team.",
-        "Build reports with a BI tool such as Tableau or Power BI."
+        "Build reports and visualisations with a BI tool such as Tableau or Power BI."
       ],
       "level": 3,
-      "reason": "Builds and maintains Tableau dashboards for leadership independently, which is practical application without evidence of advanced method improvement or coaching.",
+      "reason": "Builds and maintains Tableau dashboards for the leadership team, which is solid independent use with no sign of advanced leadership.",
       "years": 5
     },
     {
       "id": "skl_001033",
       "name": "customer segmentation",
-      "share": 0.03522459541925764,
+      "share": 0.037574159525379035,
       "evidence": [
         "Segmented customers by purchase behaviour to support CRM campaigns in Salesforce."
       ],
       "level": 3,
-      "reason": "Segmented customers by purchase behaviour for CRM campaigns as part of a professional role, showing independent practical use.",
+      "reason": "Segmented customers by purchase behaviour for CRM campaigns as a professional analyst, which is practical independent application.",
       "years": 4
     },
     {
-      "id": "skl_017399",
-      "name": "Google Ads",
-      "share": 0.03522459541925764,
+      "id": "skl_003121",
+      "name": "build predictive models",
+      "share": 0.037574159525379035,
       "evidence": [
-        "Managed Google Ads and email campaign budgets."
+        "Built a customer churn prediction model with scikit-learn using logistic regression and gradient boosting to target retention campaigns."
       ],
       "level": 3,
-      "reason": "Managed Google Ads campaign budgets in a professional marketing role, showing independent practical use but nothing more advanced.",
+      "reason": "Built a churn prediction model with logistic regression and gradient boosting in real work, but this is a single applied model with no evidence of advanced leadership.",
       "years": 4
     }
   ]
