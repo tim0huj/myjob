@@ -16,8 +16,10 @@ How a duplicate is recognised, in order:
 2. label: the name is one of the other labels ESCO lists for a skill, and the two
    names say the same thing (one contains the other, or their vectors are close).
    A label match that fails this test is an example, not a duplicate.
-3. meaning: no label matches, but the vectors of the two names are very close and
-   each is the other's nearest name.
+3. meaning: no label matches, but the vectors of the two names are very close, each
+   is the other's nearest name, and they are made of the same words ("Time
+   Management" and "manage time"). The words must agree because the model also puts
+   unrelated product names close together ("SAS" and "Sass").
 """
 
 from collections.abc import Sequence
@@ -30,7 +32,7 @@ from .vectors import Vectors, top_k
 # Cosine between the name vectors, for the sentence-embedding model. Chosen by
 # reading the pairs around each value on the real data (see the build log).
 SAME_AS_LABEL = 0.75  # a label match counts as the same skill from here
-SAME_BY_MEANING = {"tool": 0.93, "skill": 0.88, "knowledge": 0.88, "attitude": 0.88}
+SAME_BY_MEANING = {"tool": 0.88, "skill": 0.85, "knowledge": 0.85, "attitude": 0.85}
 
 
 @dataclass(frozen=True)
@@ -55,6 +57,27 @@ def _tokens(text: str) -> frozenset[str]:
 def _contains(a: str, b: str) -> bool:
     ta, tb = _tokens(a), _tokens(b)
     return bool(ta and tb) and (ta <= tb or tb <= ta)
+
+
+# Words that do not change which skill a name means, and so are ignored when comparing words.
+_FILLER = frozenset(
+    "a an and the of for to in with or software system systems language use using operate perform ensure".split()
+)
+
+
+def _words(text: str) -> frozenset[str]:
+    """The name's words, cut to five letters so that "management" and "manage" agree."""
+    return frozenset(t[:5] for t in normalise_label(text).split() if t not in _FILLER)
+
+
+def _same_words(kind: str, a: str, b: str) -> bool:
+    wa, wb = _words(a), _words(b)
+    if not wa or not wb:
+        return False
+    if wa == wb:
+        return True
+    # A product is often named with and without its maker: "Microsoft SQL Server", "SQL Server".
+    return kind == "tool" and min(len(wa), len(wb)) >= 2 and (wa <= wb or wb <= wa)
 
 
 def find_duplicates(
@@ -102,9 +125,9 @@ def find_duplicates(
         j, score = int(nearest_esco[i, 0]), float(nearest_esco_score[i, 0])
         if int(nearest_onet[j, 0]) != i:
             continue
-        if score >= SAME_BY_MEANING[skill.kind]:
+        if score >= SAME_BY_MEANING[skill.kind] and _same_words(skill.kind, skill.name, esco_skills[j].name):
             out.merges[skill.code] = Match(skill.code, esco_skills[j].code, "meaning", round(score, 4))
-        elif score >= SAME_BY_MEANING[skill.kind] - 0.08:
+        elif score >= SAME_BY_MEANING[skill.kind] - 0.05:
             out.near_misses.append((round(score, 4), skill.name, esco_skills[j].name))
     out.near_misses.sort(reverse=True)
     return out

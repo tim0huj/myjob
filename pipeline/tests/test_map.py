@@ -146,3 +146,12 @@ def test_vectors_are_cached_and_top_k_is_ordered():
     assert (vectors(["welding", "data analysis"]) == first[[2, 0]]).all() and len(vectors.new) == 3
     indexes, scores = top_k(first, first, 2, skip_same_index=True)
     assert indexes[0, 0] == 1 and scores[0, 0] > scores[0, 1]
+
+
+def test_meaning_alone_does_not_merge_names_made_of_different_words():
+    assert dedupe._same_words("skill", "Time Management", "manage time")
+    assert dedupe._same_words("tool", "Virtual reality software", "virtual reality")
+    assert dedupe._same_words("tool", "Microsoft SQL Server", "SQL Server")
+    assert not dedupe._same_words("tool", "SAS", "Sass")
+    assert not dedupe._same_words("tool", "Statistical software", "develop statistical software")
+    assert not dedupe._same_words("knowledge", "Foreign Language", "translate foreign language")
