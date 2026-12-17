@@ -1,8 +1,9 @@
 import { z } from "zod";
 import { allowed, configured, fail } from "@/lib/access";
 import { analyse, type InputDocument } from "@/lib/analyze";
-import { ClaudeLlm, Refused } from "@/lib/claude";
+import { ClaudeLlm } from "@/lib/claude";
 import { toDocument, UnsupportedFile } from "@/lib/files";
+import { reasonFor } from "@/lib/reasons";
 import { PostgresStore } from "@/lib/store";
 
 export const maxDuration = 300;
@@ -49,11 +50,14 @@ export async function POST(request: Request) {
       const send = (value: unknown) => controller.enqueue(encoder.encode(JSON.stringify(value) + "\n"));
       const store = new PostgresStore(process.env.DATABASE_URL!);
       try {
+        send({ step: "extract" });
+        await store.ping();
         const report = await analyse(documents, new ClaudeLlm(), store, (step) => send({ step }));
-        send({ report });
+        if (report.statements === 0) send({ error: "nothing_found" });
+        else send({ report });
       } catch (error) {
         console.error("analysis failed", error);
-        send({ error: error instanceof Refused ? "refused" : "failed" });
+        send({ error: reasonFor(error) });
       } finally {
         await store.close().catch(() => {});
         controller.close();

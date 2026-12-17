@@ -84,10 +84,13 @@ nav a.primary { border-color: var(--series-1); color: var(--series-1); }
 .form { display: grid; gap: 16px; }
 .field { display: grid; gap: 6px; }
 .label { font-size: 0.92rem; font-weight: 600; }
-.form input[type="password"] {
+.secret input {
   font: inherit; color: inherit; background: var(--page); border: 1px solid var(--line);
-  border-radius: 8px; padding: 10px 12px; width: 100%; max-width: 260px;
+  border-radius: 8px; padding: 10px 44px 10px 12px; width: 100%;
 }
+.secret { position: relative; display: block; max-width: 280px; }
+.secret .eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text-secondary); }
+.secret .eye:hover, .secret .eye[aria-pressed="true"] { color: var(--text-primary); }
 .picker { display: block; border: 1.5px dashed var(--line); border-radius: 10px; padding: 18px; text-align: center; cursor: pointer; color: var(--text-secondary); }
 .picker:hover, .picker:focus-within { border-color: var(--series-1); color: var(--series-1); }
 .picker input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -114,3 +117,31 @@ button:disabled { opacity: 0.5; cursor: default; }
 .erase { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 14px; margin-bottom: 24px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-1); }
 .erase p { flex: 1; min-width: 220px; }
 .erase button { white-space: nowrap; }
+
+/* Analysis in progress: a page being read line by line. */
+.working { text-align: center; padding: 40px 24px; }
+.working h1 { font-size: 1.3rem; margin: 20px 0 6px; }
+.reader { position: relative; width: 84px; height: 108px; margin: 0 auto; padding: 18px 14px; border: 2px solid var(--text-secondary); border-radius: 8px; display: grid; gap: 10px; align-content: start; overflow: hidden; }
+.reader span { height: 6px; border-radius: 3px; background: var(--text-secondary); opacity: 0.35; animation: reader-line 2.4s ease-in-out infinite; }
+.reader span:nth-child(2) { width: 80%; animation-delay: 0.3s; }
+.reader span:nth-child(3) { animation-delay: 0.6s; }
+.reader span:nth-child(4) { width: 60%; animation-delay: 0.9s; }
+.reader i { position: absolute; left: 0; right: 0; top: 0; height: 3px; background: #257de0; box-shadow: 0 0 12px 2px rgba(37, 125, 224, 0.5); animation: reader-scan 2.4s ease-in-out infinite; }
+@keyframes reader-scan { 0%, 100% { transform: translateY(8px); } 50% { transform: translateY(94px); } }
+@keyframes reader-line { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.8; } }
+.steps { list-style: none; padding: 0; margin: 24px auto 0; max-width: 320px; text-align: left; display: grid; gap: 10px; }
+.steps li { position: relative; padding-left: 28px; color: var(--text-secondary); }
+.steps li::before { content: ""; position: absolute; left: 4px; top: 0.35em; width: 12px; height: 12px; border-radius: 50%; border: 2px solid currentColor; box-sizing: border-box; opacity: 0.5; }
+.steps li.done::before { background: #00b894; border-color: #00b894; opacity: 1; }
+.steps li.now { color: inherit; font-weight: 600; }
+.steps li.now::before { border-color: #257de0; border-top-color: transparent; opacity: 1; animation: step-spin 0.9s linear infinite; }
+@keyframes step-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .reader span, .reader i, .steps li.now::before { animation: none; }
+  .reader i { transform: translateY(50px); }
+}
+.problem { margin-bottom: 16px; border-color: #c62828; }
+.problem h2 { margin: 0 0 6px; font-size: 1.05rem; color: #c62828; }
+.problem p { margin: 0; }
+@media (prefers-color-scheme: dark) { .problem { border-color: #ef7b7b; } .problem h2 { color: #ef7b7b; } }
+.again { display: block; margin: 16px auto 0; }
