@@ -87,6 +87,16 @@ jobs:
         run: >
           python -m myjob_pipeline.unify --esco-dir data/esco --lang en
           --onet-dir "$ONET_DIR" --crosswalk data/onet_esco_crosswalk.csv
+      - name: Apply search functions
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/search.sql
+      - name: Search check
+        run: |
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 <<'SQL'
+          \timing on
+          SELECT * FROM search_skills('Built dashboards in Tableau and wrote SQL queries in PostgreSQL to analyse sales data', 12);
+          SELECT * FROM search_skills('Negotiated contracts with suppliers and managed the purchasing budget', 12);
+          SELECT * FROM search_occupations('I work as a data analist at a bank', 8);
+          SQL
       - name: Count rows
         run: psql "$DATABASE_URL" -c "SELECT source, version, kind, count(*) FROM source_record GROUP BY 1, 2, 3 ORDER BY 1, 2, 3"
           psql "$DATABASE_URL" -c "SELECT 'occupation' AS table, count(*) FROM occupation UNION ALL SELECT 'skill', count(*) FROM skill UNION ALL SELECT 'alias', count(*) FROM alias UNION ALL SELECT 'occupation_skill', count(*) FROM occupation_skill"
