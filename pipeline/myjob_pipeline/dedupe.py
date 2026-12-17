@@ -65,19 +65,38 @@ _FILLER = frozenset(
 )
 
 
+def _stem(word: str) -> str:
+    """Strips common endings, so "management" and "manage", "modelling" and "modeling" agree.
+
+    Cutting words to a fixed length instead would also make product names agree with
+    ordinary words ("Opticks" and "optics").
+    """
+    if word.startswith("analy"):  # analyse, analyze, analysis
+        return "analy"
+    word = word.replace("isation", "ization")
+    for ending in ("ization", "ations", "ation", "ments", "ment", "ings", "ing", "ally", "al", "ly", "es", "ed", "s", "e"):
+        if word.endswith(ending) and len(word) - len(ending) >= 4:
+            word = word[: -len(ending)]
+            break
+    if len(word) > 4 and word[-1] == word[-2]:
+        word = word[:-1]
+    return word[:-1] if len(word) > 4 and word.endswith("e") else word
+
+
 def _words(text: str) -> frozenset[str]:
-    """The name's words, cut to five letters so that "management" and "manage" agree."""
-    return frozenset(t[:5] for t in normalise_label(text).split() if t not in _FILLER)
+    return frozenset(_stem(t) for t in normalise_label(text).split() if t not in _FILLER)
 
 
-def _same_words(kind: str, a: str, b: str) -> bool:
-    wa, wb = _words(a), _words(b)
-    if not wa or not wb:
+def _same_words(kind: str, onet_name: str, esco_name: str) -> bool:
+    onet_words, esco_words = _words(onet_name), _words(esco_name)
+    if not onet_words or not esco_words:
         return False
-    if wa == wb:
+    if onet_words == esco_words:
         return True
-    # A product is often named with and without its maker: "Microsoft SQL Server", "SQL Server".
-    return kind == "tool" and min(len(wa), len(wb)) >= 2 and (wa <= wb or wb <= wa)
+    # A product is often listed with its maker by O*NET and without by ESCO: "Microsoft
+    # SQL Server", "SQL Server". Only for ESCO names that are themselves proper names:
+    # "Mainsaver Asset Management" is a product, not ESCO's "asset management".
+    return kind == "tool" and len(esco_words) >= 2 and esco_words <= onet_words and esco_name != esco_name.lower()
 
 
 def find_duplicates(
