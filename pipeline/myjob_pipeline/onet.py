@@ -132,3 +132,19 @@ def parse_skills_and_relations(
         skills.update(part_skills)
         relations.extend(part_relations)
     return list(skills.values()), relations
+
+
+# "Related Occupations.txt" ranks 20 related occupations for each one; the first
+# ten are the primary tiers, and the rest ("Supplemental") are looser.
+RELATED_TIER_WEIGHT = {"Primary-Short": 0.9, "Primary-Long": 0.8}
+
+
+def parse_related_occupations(directory: Path) -> Iterator[tuple[str, str, float]]:
+    """(O*NET code, related O*NET code, weight) for the primary tiers; nothing if the file is absent."""
+    path = directory / "Related Occupations.txt"
+    if not path.exists():
+        return
+    for row in _rows(path):
+        weight = RELATED_TIER_WEIGHT.get(row["Relatedness Tier"])
+        if weight:
+            yield row["O*NET-SOC Code"], row["Related O*NET-SOC Code"], weight
