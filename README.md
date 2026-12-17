@@ -43,4 +43,4 @@ map coordinates, then the analysis MVP and web app.
 
 Both parsers have been run against the real downloads: O*NET 31.1 (1,016 occupations,
 8,821 skills and tools, 93,701 links) and ESCO 1.2.1 (3,039 occupations, 13,939 skills,
-126,051 links). The loader's database write has not yet succeeded against PostgreSQL.
+126,051 links), and the `Load taxonomy` workflow has loaded both into `source_record`.
