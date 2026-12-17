@@ -151,6 +151,17 @@ ALTER TABLE shared_file ENABLE ROW LEVEL SECURITY;
 -- Lets the browser that created a shared report delete it later ("delete my data").
 ALTER TABLE shared_report ADD COLUMN IF NOT EXISTS delete_token TEXT;
 
+-- Daily use per visitor (a hash of the network address, never the address
+-- itself). Limits the paid analysis while the site is open without a code.
+CREATE TABLE IF NOT EXISTS usage_count (
+    day     DATE NOT NULL DEFAULT current_date,
+    kind    TEXT NOT NULL,
+    visitor TEXT NOT NULL,
+    uses    INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, kind, visitor)
+);
+ALTER TABLE usage_count ENABLE ROW LEVEL SECURITY;
+
 -- The mind map built on top of the unified tables (pipeline: mapbuild.py).
 -- These tables always hold the current version; older versions are kept as
 -- snapshot files (GitHub releases named map-vN) and can be published again.
