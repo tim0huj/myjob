@@ -1,0 +1,20 @@
+{
+  "job_titles": ["Senior Data Analyst", "Marketing Analyst"],
+  "statements": 17,
+  "matched_statements": 17,
+  "occupations": [
+    {"id": "occ_000482", "name": "data scientist", "share": 0.325, "evidence": ["Built a customer churn prediction model with scikit-learn and designed and analysed A/B tests, which are data science activities."]},
+    {"id": "occ_002580", "name": "data analyst", "share": 0.301, "evidence": ["Core work is building Tableau dashboards, writing SQL for performance reports, automating reporting in Python and presenting findings, which is the essence of a data analyst."]},
+    {"id": "occ_001287", "name": "market research analyst", "share": 0.195, "evidence": ["Segmented customers by purchase behaviour for CRM campaigns and reported return on ad spend, which is market and marketing analysis work."]}
+  ],
+  "other_occupations": 0.179,
+  "skills": [
+    {"id": "skl_004905", "name": "SQL", "share": 0.064, "evidence": ["Write SQL in PostgreSQL and BigQuery to prepare monthly performance reports.", "Review junior analysts' queries and coach them."]},
+    {"id": "skl_001080", "name": "business intelligence", "share": 0.054, "evidence": ["Build and maintain Tableau dashboards on branch sales and customer churn for the retail banking leadership team.", "Own the reporting and dashboards used by retail banking leadership."]},
+    {"id": "skl_011150", "name": "Python (computer programming)", "share": 0.048, "evidence": ["Automated monthly report preparation in Python (pandas, Airflow), reducing it from 3 days to 4 hours."]},
+    {"id": "skl_021724", "name": "Tableau", "share": 0.048, "evidence": ["Build and maintain Tableau dashboards on branch sales and customer churn for the retail banking leadership team."]},
+    {"id": "skl_000682", "name": "coach employees", "share": 0.042, "evidence": ["Review junior analysts' queries and coach them.", "Mentor junior analysts."]},
+    {"id": "skl_003887", "name": "communicate with stakeholders", "share": 0.039, "evidence": ["Present analytical findings and recommendations to non-technical managers every month.", "Communicate clearly with business stakeholders."]},
+    {"id": "skl_006982", "name": "statistics", "share": 0.032, "evidence": ["Designed and analysed A/B tests for the mobile app onboarding flow with the product team, raising account activation by 6%.", "Built a customer churn prediction model with scikit-learn (logistic regression, gradient boosting) used to target retention campaigns."]}
+  ]
+}

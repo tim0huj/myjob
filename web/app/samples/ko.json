@@ -1,0 +1,20 @@
+{
+  "job_titles": ["Purchasing Team Manager", "Trade Team Staff"],
+  "statements": 11,
+  "matched_statements": 11,
+  "occupations": [
+    {"id": "occ_000527", "name": "purchaser", "share": 0.410, "evidence": ["They handle purchase orders and goods receipts in SAP, source new suppliers and secure alternative suppliers when deliveries are delayed."]},
+    {"id": "occ_000702", "name": "purchasing manager", "share": 0.306, "evidence": ["As Purchasing Team Manager they negotiate supplier prices, review purchase contracts and report on purchasing performance."]},
+    {"id": "occ_002087", "name": "supply chain manager", "share": 0.285, "evidence": ["Their trade role covers import logistics: they prepare customs clearance documents, coordinate transport with freight forwarders and align supply schedules with production planning."]}
+  ],
+  "other_occupations": 0,
+  "skills": [
+    {"id": "skl_008699", "name": "perform procurement processes", "share": 0.090, "evidence": ["Negotiated annual unit prices with 12 semiconductor component suppliers, reducing purchasing costs by 8%.", "Manages purchase orders and goods receipts using SAP ERP.", "Identifies and sources new suppliers."]},
+    {"id": "skl_000939", "name": "identify suppliers", "share": 0.071, "evidence": ["Identifies and sources new suppliers.", "Secures alternative suppliers when delivery delays occur."]},
+    {"id": "skl_013951", "name": "Coordination", "share": 0.045, "evidence": ["Coordinates schedules with the production planning team when delivery delays occur.", "Managed transport schedules with freight forwarders for import shipments."]},
+    {"id": "skl_019034", "name": "Microsoft Excel", "share": 0.037, "evidence": ["Prepares monthly purchasing performance reports in Excel."]},
+    {"id": "skl_020910", "name": "SAP ERP", "share": 0.037, "evidence": ["Manages purchase orders and goods receipts using SAP ERP."]},
+    {"id": "skl_006985", "name": "negotiate price", "share": 0.036, "evidence": ["Negotiated annual unit prices with 12 semiconductor component suppliers, reducing purchasing costs by 8%."]},
+    {"id": "skl_010892", "name": "negotiate supplier arrangements", "share": 0.035, "evidence": ["Negotiated annual unit prices with 12 semiconductor component suppliers, reducing purchasing costs by 8%."]}
+  ]
+}

@@ -16,6 +16,7 @@ English-first, with Korean and other languages.
   - `myjob_pipeline/scoring.py`: turns matched evidence into occupation and skill shares.
   - `myjob_pipeline/analyze.py`: analyses a person's documents into top occupations and skills (Claude API + `db/search.sql` + `scoring.py`).
   - `samples/`: fictional documents for trying the analysis.
+- `web/`: Next.js web app. Shows the report screen (occupation ring, skill bars, evidence) with sample results.
 
 ## Loading the taxonomy sources
 
