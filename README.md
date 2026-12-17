@@ -13,6 +13,7 @@ English-first, with Korean and other languages.
   - `myjob_pipeline/load.py`: loads parsed records into `source_record`.
   - `myjob_pipeline/unify.py`: builds `occupation`, `skill`, `alias` and `occupation_skill` (ESCO base, ISCO-08 tree, O*NET merged in through the official crosswalk).
   - `myjob_pipeline/scoring.py`: turns matched evidence into occupation and skill shares.
+- `web/`: Next.js web app. Shows the report screen (occupation ring, skill bars, evidence) with sample results.
 
 ## Loading the taxonomy sources
 
