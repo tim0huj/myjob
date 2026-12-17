@@ -42,6 +42,7 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
   const [files, setFiles] = useState<Files>({});
   const [restored, setRestored] = useState(false);
   const [code, setCode] = useState("");
+  const [showCode, setShowCode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<Step | null>(null);
   const [error, setError] = useState<ErrorKey | null>(null);
@@ -121,6 +122,7 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
     setReport(null);
     setShared(null);
     setCode("");
+    setShowCode(false);
     setError(null);
     const left: SharedRecord[] = [];
     for (const record of readShared()) {
@@ -283,14 +285,32 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
         </p>
         <label className="field">
           <span className="label">{text.code}</span>
-          <input
-            type="password"
-            autoComplete="off"
-            required
-            disabled={busy}
-            value={code}
-            onChange={(event) => setCode(event.target.value)}
-          />
+          <span className="secret">
+            <input
+              type={showCode ? "text" : "password"}
+              autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+              disabled={busy}
+              value={code}
+              onChange={(event) => setCode(event.target.value)}
+            />
+            <button
+              type="button"
+              className="eye"
+              aria-label={showCode ? text.hideCode : text.showCode}
+              aria-pressed={showCode}
+              title={showCode ? text.hideCode : text.showCode}
+              onClick={() => setShowCode((shown) => !shown)}
+            >
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+                <circle cx="12" cy="12" r="3" />
+                {showCode && <path d="M4 4l16 16" />}
+              </svg>
+            </button>
+          </span>
         </label>
         <button type="submit" disabled={busy}>
           {text.submit}

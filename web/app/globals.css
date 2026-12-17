@@ -84,10 +84,13 @@ nav a.primary { border-color: var(--series-1); color: var(--series-1); }
 .form { display: grid; gap: 16px; }
 .field { display: grid; gap: 6px; }
 .label { font-size: 0.92rem; font-weight: 600; }
-.form input[type="password"] {
+.secret input {
   font: inherit; color: inherit; background: var(--page); border: 1px solid var(--line);
-  border-radius: 8px; padding: 10px 12px; width: 100%; max-width: 260px;
+  border-radius: 8px; padding: 10px 44px 10px 12px; width: 100%;
 }
+.secret { position: relative; display: block; max-width: 280px; }
+.secret .eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 8px; background: transparent; color: var(--text-secondary); }
+.secret .eye:hover, .secret .eye[aria-pressed="true"] { color: var(--text-primary); }
 .picker { display: block; border: 1.5px dashed var(--line); border-radius: 10px; padding: 18px; text-align: center; cursor: pointer; color: var(--text-secondary); }
 .picker:hover, .picker:focus-within { border-color: var(--series-1); color: var(--series-1); }
 .picker input { position: absolute; opacity: 0; width: 1px; height: 1px; }
