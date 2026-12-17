@@ -137,7 +137,9 @@ jobs:
           --doc resume=pipeline/samples/resume_en.txt
           --doc job_description=pipeline/samples/job_description_en.txt
           --json report.json
+      - name: Analyse Korean sample document
+        run: python -m myjob_pipeline.analyze --doc resume=pipeline/samples/resume_ko.txt --json report_ko.json
       - uses: actions/upload-artifact@v4
         with:
           name: sample-report
-          path: report.json
+          path: report*.json
