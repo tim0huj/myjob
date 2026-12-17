@@ -1,0 +1,8 @@
+Mapping project name,ESCO-O*NET Crosswalk,,,,,
+Classification 1 Name,O*NET,,,,,
+,,,,,,
+O*NET Id,O*NET Title,O*NET Description,ESCO or ISCO URI,ESCO or ISCO Title,ESCO or ISCO Description,Type of Match
+15-2051.00,Data Scientists,x,http://data.europa.eu/esco/occupation/a1,data analyst,x,closeMatch
+15-2051.00,Data Scientists,x,http://data.europa.eu/esco/occupation/b2,project manager,x,broadMatch
+15-9999.00,Systems Analysts,x,http://data.europa.eu/esco/isco/C2511,Systems analysts,x,exactISCO
+11-0000.00,Odd Job,x,http://data.europa.eu/esco/occupation/b2,project manager,x,narrowMatch
