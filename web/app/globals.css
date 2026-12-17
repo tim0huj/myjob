@@ -78,3 +78,22 @@ nav a[aria-current="true"] { background: var(--text-primary); border-color: var(
 details { margin-top: 4px; font-size: 0.88rem; color: var(--text-secondary); }
 summary { cursor: pointer; width: fit-content; }
 details ul { margin: 6px 0 0; padding-left: 18px; }
+
+nav a.primary { border-color: var(--series-1); color: var(--series-1); }
+.empty { margin-top: 14px; color: var(--text-secondary); }
+.form { display: grid; gap: 16px; }
+.form label { display: grid; gap: 6px; font-size: 0.92rem; font-weight: 600; }
+.form textarea, .form input {
+  font: inherit; font-weight: 400; color: inherit; background: var(--page);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; width: 100%;
+}
+.form input { max-width: 260px; }
+.form textarea { resize: vertical; }
+.form button {
+  font: inherit; font-weight: 600; justify-self: start; padding: 10px 22px; border: 0; border-radius: 999px;
+  background: var(--text-primary); color: var(--page); cursor: pointer;
+}
+.form button:disabled { opacity: 0.5; cursor: default; }
+.status { color: var(--text-secondary); font-size: 0.92rem; }
+.error { color: #c62828; font-size: 0.92rem; }
+@media (prefers-color-scheme: dark) { .error { color: #ef7b7b; } }
