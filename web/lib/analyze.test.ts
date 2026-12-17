@@ -134,6 +134,12 @@ test("ten years of welding outweigh two years of leading, and skills get levels"
   assert.equal(trace.statements!.length, 4);
   assert.deepEqual(trace.statements![3].secondary, "welder");
   assert.equal(JSON.stringify(trace).includes("Welded steel"), false);
+
+  // Only with consent does the record keep the wording.
+  const full: Trace = { method: "test" };
+  await analyse([{ kind: "resume", text: "cv" }], new FakeLlm(), store, { trace: full, keepText: true });
+  assert.equal(full.text!.statements[1], "Welded steel frames.");
+  assert.equal(full.text!.occupation_reasons!.welder, "Welds.");
   // One month of inspection is under 5%: listed by name, not in the ring.
   assert.deepEqual(report.minor_occupations!.map((o) => o.name), ["inspector"]);
   assert.ok(Math.abs(report.other_occupations - report.minor_occupations![0].share) < 1e-9);

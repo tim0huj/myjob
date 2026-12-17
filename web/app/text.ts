@@ -82,6 +82,9 @@ const text = {
       remove: "Remove",
       tempNote: "Kept temporarily in this browser.",
       submit: "Analyse",
+      improve: "I agree to this analysis being used to improve the service (optional).",
+      improveNote:
+        "If ticked, the work statements read from your documents and the reasons for the result are recorded. Your files are not stored by this, and \"Delete my data\" removes the record.",
       working: "Analysing your documents",
       workingNote: "This takes one to two minutes. Please keep this page open.",
       errorTitle: "The analysis did not finish",
@@ -224,6 +227,9 @@ const text = {
       remove: "빼기",
       tempNote: "이 브라우저에 임시로 보관 중입니다.",
       submit: "분석하기",
+      improve: "분석 개선에 사용하는 데 동의합니다 (선택).",
+      improveNote:
+        "체크하면 문서에서 읽은 업무 문장과 판정 이유를 기록합니다. 파일 자체는 이 동의로 저장되지 않으며, \"내 정보 삭제\"를 누르면 기록도 지워집니다.",
       working: "자료를 분석하고 있습니다",
       workingNote: "1~2분 걸립니다. 이 화면을 닫지 말아 주세요.",
       errorTitle: "분석을 마치지 못했습니다",

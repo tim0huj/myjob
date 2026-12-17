@@ -152,7 +152,9 @@ ALTER TABLE shared_file ENABLE ROW LEVEL SECURITY;
 ALTER TABLE shared_report ADD COLUMN IF NOT EXISTS delete_token TEXT;
 
 -- One row per analysis run: how the method behaved (ids, counts, weights, timings),
--- kept to improve it. Holds no document text, titles or reasons. See Trace in web/lib/analyze.ts.
+-- kept to improve it. It holds the person's wording (statements, titles, reasons) only when
+-- they agreed to that (has_text); delete_token then lets their browser delete the row.
+-- See Trace in web/lib/analyze.ts.
 CREATE TABLE IF NOT EXISTS analysis_log (
     id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -164,3 +166,5 @@ CREATE TABLE IF NOT EXISTS analysis_log (
     trace          JSONB NOT NULL
 );
 ALTER TABLE analysis_log ENABLE ROW LEVEL SECURITY;
+ALTER TABLE analysis_log ADD COLUMN IF NOT EXISTS has_text BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE analysis_log ADD COLUMN IF NOT EXISTS delete_token TEXT;

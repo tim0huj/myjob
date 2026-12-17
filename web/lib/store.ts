@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import postgres from "postgres";
 import type { SkillCandidate, Store } from "./analyze";
 
@@ -57,10 +58,28 @@ export class PostgresStore implements Store {
     return new Map(rows.map((row) => [row.id as string, row.name_en as string]));
   }
 
-  // Keeps the record of one analysis (see Trace in lib/analyze.ts): no document text.
-  async saveLog(log: { method: string; outcome: string; ms: number; inputTokens: number; outputTokens: number; trace: object }) {
-    await this.sql`
-      INSERT INTO analysis_log (method_version, outcome, duration_ms, input_tokens, output_tokens, trace)
-      VALUES (${log.method}, ${log.outcome}, ${log.ms}, ${log.inputTokens}, ${log.outputTokens}, ${this.sql.json(log.trace as postgres.JSONValue)})`;
+  // Keeps the record of one analysis (see Trace in lib/analyze.ts). A record that holds the
+  // person's wording gets a token, so the browser that made it can delete it later.
+  async saveLog(log: {
+    method: string;
+    outcome: string;
+    ms: number;
+    inputTokens: number;
+    outputTokens: number;
+    trace: object;
+    hasText: boolean;
+  }) {
+    const token = log.hasText ? randomBytes(24).toString("base64url") : null;
+    const [row] = await this.sql`
+      INSERT INTO analysis_log (method_version, outcome, duration_ms, input_tokens, output_tokens, trace, has_text, delete_token)
+      VALUES (${log.method}, ${log.outcome}, ${log.ms}, ${log.inputTokens}, ${log.outputTokens},
+              ${this.sql.json(log.trace as postgres.JSONValue)}, ${log.hasText}, ${token})
+      RETURNING id`;
+    return token ? { id: row.id as string, token } : null;
+  }
+
+  async deleteLog(id: string, token: string) {
+    const rows = await this.sql`DELETE FROM analysis_log WHERE id = ${id} AND delete_token = ${token} RETURNING id`;
+    return rows.length > 0;
   }
 }

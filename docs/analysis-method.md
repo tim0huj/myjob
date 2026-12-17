@@ -35,8 +35,12 @@ Bump `METHOD_VERSION` in `analyze.ts` and add a line under "History" whenever th
 Every analysis from the web page writes one row to `analysis_log`: method version, outcome, duration,
 token counts, and a trace (`Trace` in `analyze.ts`) with, per statement, its time weight, search terms,
 number of candidates, chosen skills with confidence, and assigned occupations; the occupation
-candidates and where each came from; and the final shares and levels. It holds no statement text,
-titles or reasons, because documents are kept only with the person's consent.
+candidates and where each came from; and the final shares and levels.
+
+By default it holds no statement text, titles or reasons. When the person ticks "I agree to this
+analysis being used to improve the service" on the form, the trace also keeps the wording (`text`:
+job titles, roles with dates, the statements, the reasons), `has_text` is true, and the browser gets
+a token so that "Delete my data" removes the row. The uploaded files are never part of the record.
 
 Useful questions the log can answer: how often statements find no skill; which occupations are chosen
 from which kind of candidate; how results move between method versions; cost and duration per run.

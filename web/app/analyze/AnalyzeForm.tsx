@@ -20,10 +20,12 @@ type View = "form" | "working" | "result";
 
 // Share links made in this browser, with the token that lets it delete them.
 const SHARED_KEY = "myjob-shared";
+// Analysis records that hold this person's wording (they agreed to it), deletable the same way.
+const LOGS_KEY = "myjob-logs";
 type SharedRecord = { id: string; token: string };
-const readShared = (): SharedRecord[] => {
+const readShared = (key = SHARED_KEY): SharedRecord[] => {
   try {
-    return JSON.parse(localStorage.getItem(SHARED_KEY) ?? "[]");
+    return JSON.parse(localStorage.getItem(key) ?? "[]");
   } catch {
     return [];
   }
@@ -53,6 +55,7 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
   const [report, setReport] = useState<Report | null>(null);
   const [leaveTo, setLeaveTo] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
+  const [improve, setImprove] = useState(false);
   const [sharing, setSharing] = useState(false);
   const [shared, setShared] = useState<{ url: string; kept: boolean } | null>(null);
   const [copied, setCopied] = useState(false);
@@ -130,18 +133,26 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
     setCode("");
     setShowCode(false);
     setError(null);
-    const left: SharedRecord[] = [];
-    for (const record of readShared()) {
-      const ok = await fetch("/api/share", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(record),
-      }).then((response) => response.ok, () => false);
-      if (!ok) left.push(record);
+    let failed = false;
+    for (const [key, url] of [
+      [SHARED_KEY, "/api/share"],
+      [LOGS_KEY, "/api/analyze"],
+    ]) {
+      const left: SharedRecord[] = [];
+      for (const record of readShared(key)) {
+        const ok = await fetch(url, {
+          method: "DELETE",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(record),
+        }).then((response) => response.ok, () => false);
+        if (!ok) left.push(record);
+      }
+      if (left.length > 0) localStorage.setItem(key, JSON.stringify(left));
+      else localStorage.removeItem(key);
+      failed ||= left.length > 0;
     }
-    if (left.length > 0) localStorage.setItem(SHARED_KEY, JSON.stringify(left));
-    else localStorage.removeItem(SHARED_KEY);
-    setErased(left.length > 0 ? "failed" : "done");
+    setImprove(false);
+    setErased(failed ? "failed" : "done");
   }
 
   async function leave(deleteFiles: boolean) {
@@ -184,7 +195,7 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
       response = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, files: await payload(files) }),
+        body: JSON.stringify({ code, improve, files: await payload(files) }),
       });
     } catch {
       return stop("connection");
@@ -207,6 +218,7 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
         for (const line of lines.filter(Boolean)) {
           const event = JSON.parse(line);
           if (event.step) setStep(event.step);
+          if (event.log?.id) localStorage.setItem(LOGS_KEY, JSON.stringify([...readShared(LOGS_KEY), event.log]));
           if (event.error) return stop(known(event.error));
           if (event.report) {
             setReport(event.report);
@@ -372,6 +384,11 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
             </button>
           </span>
         </label>
+        <label className="check">
+          <input type="checkbox" checked={improve} onChange={(event) => setImprove(event.target.checked)} />
+          <span>{text.improve}</span>
+        </label>
+        <p className="muted">{text.improveNote}</p>
         <button type="submit">{text.submit}</button>
       </form>
       )}

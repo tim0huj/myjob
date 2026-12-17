@@ -101,7 +101,8 @@ export interface Store {
 }
 
 // What happened inside one analysis, kept for improving the method. It holds ids,
-// numbers and catalogue terms only: no statement text, titles or reasons.
+// numbers and catalogue terms only. The wording (`text`) is added only when the
+// person agreed to their analysis being used for improvement (Options.keepText).
 export type Trace = {
   method: string;
   documents?: { kind: string; format: "pdf" | "text" }[];
@@ -121,9 +122,16 @@ export type Trace = {
   occupation_candidates?: { id: string; from: "skills" | "titles" | "terms" }[];
   occupations?: { id: string; share: number; years?: number }[];
   skills?: { id: string; weight: number; level?: number; years?: number }[];
+  text?: {
+    job_titles: string[];
+    roles: { title: string; start: string | null; end: string | null }[];
+    statements: string[]; // same order as `statements` above
+    occupation_reasons?: Record<string, string>;
+    skill_reasons?: Record<string, string>;
+  };
 };
 
-export type Options = { onStep?: (step: Step) => void; today?: Date; trace?: Trace };
+export type Options = { onStep?: (step: Step) => void; today?: Date; trace?: Trace; keepText?: boolean };
 
 export type Step = "extract" | "search" | "skills" | "occupations";
 
@@ -203,7 +211,7 @@ export async function analyse(
   store: Store,
   options: Options = {},
 ): Promise<Report> {
-  const { onStep = () => {}, today = new Date(), trace } = options;
+  const { onStep = () => {}, today = new Date(), trace, keepText = false } = options;
   onStep("extract");
   const numbered: Part[] = documents.flatMap((doc, i): Part[] => {
     const open = `<document number="${i + 1}" kind="${doc.kind}">`;
@@ -243,6 +251,13 @@ export async function analyse(
       candidates: 0,
       skills: [],
     }));
+    if (keepText) {
+      trace.text = {
+        job_titles: extraction.job_titles,
+        roles: extraction.roles.map(({ title, start, end }) => ({ title, start, end })),
+        statements: statements.map((s) => s.text),
+      };
+    }
   }
 
   onStep("search");
@@ -454,6 +469,12 @@ export async function analyse(
       ...("level" in skill ? { level: skill.level } : {}),
       ...("years" in skill ? { years: skill.years } : {}),
     }));
+  }
+  if (trace?.text) {
+    trace.text.occupation_reasons = Object.fromEntries(
+      [...occupations, ...minor].map((item) => [item.id, item.evidence?.[0] ?? ""]),
+    );
+    trace.text.skill_reasons = Object.fromEntries(rated.map((skill) => [skill.id, ("reason" in skill ? skill.reason : undefined) ?? ""]));
   }
   rated.sort((a, b) => (b.level ?? 0) - (a.level ?? 0) || b.share - a.share);
 

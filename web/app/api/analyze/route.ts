@@ -13,6 +13,7 @@ const MAX_CHARACTERS = 30000; // text documents together
 
 const Body = z.object({
   code: z.string(),
+  improve: z.boolean().optional(), // agreed to the wording being recorded for improving the analysis
   files: z
     .array(
       z.object({
@@ -52,19 +53,12 @@ export async function POST(request: Request) {
       const llm = new ClaudeLlm();
       const trace: Trace = { method: METHOD_VERSION };
       const started = Date.now();
-      let outcome = "ok";
-      try {
-        send({ step: "extract" });
-        await store.ping();
-        const report = await analyse(documents, llm, store, { onStep: (step) => send({ step }), trace });
-        if (report.statements === 0) send({ error: (outcome = "nothing_found") });
-        else send({ report });
-      } catch (error) {
-        console.error("analysis failed", error);
-        send({ error: (outcome = reasonFor(error)) });
-      } finally {
-        // The record of how this run went, for improving the method. Never blocks the answer.
-        await store
+      const keepText = body.data.improve === true;
+      // The record of how this run went, for improving the method. A failure to save it
+      // never blocks the answer. With consent it holds the wording too, and the browser
+      // gets what it needs to delete it again.
+      const record = (outcome: string) =>
+        store
           .saveLog({
             method: METHOD_VERSION,
             outcome,
@@ -72,8 +66,23 @@ export async function POST(request: Request) {
             inputTokens: llm.inputTokens,
             outputTokens: llm.outputTokens,
             trace,
+            hasText: trace.text !== undefined,
           })
-          .catch((error) => console.error("analysis log not saved", error));
+          .catch((error) => {
+            console.error("analysis log not saved", error);
+            return null;
+          });
+      try {
+        send({ step: "extract" });
+        await store.ping();
+        const report = await analyse(documents, llm, store, { onStep: (step) => send({ step }), trace, keepText });
+        if (report.statements === 0) send({ error: "nothing_found", log: await record("nothing_found") });
+        else send({ report, log: await record("ok") });
+      } catch (error) {
+        console.error("analysis failed", error);
+        const reason = reasonFor(error);
+        send({ error: reason, log: await record(reason) });
+      } finally {
         await store.close().catch(() => {});
         controller.close();
       }
@@ -82,4 +91,22 @@ export async function POST(request: Request) {
   return new Response(stream, {
     headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" },
   });
+}
+
+const Removal = z.object({ id: z.uuid(), token: z.string().min(1).max(100) });
+
+// "Delete my data": removes a run's record that holds the person's wording.
+export async function DELETE(request: Request) {
+  const body = Removal.safeParse(await request.json().catch(() => null));
+  if (!body.success) return fail(400, "invalid");
+  if (!process.env.DATABASE_URL) return fail(503, "not_configured");
+  const store = new PostgresStore(process.env.DATABASE_URL);
+  try {
+    return Response.json({ deleted: await store.deleteLog(body.data.id, body.data.token) });
+  } catch (error) {
+    console.error("delete failed", error);
+    return fail(500, "failed");
+  } finally {
+    await store.close().catch(() => {});
+  }
 }
