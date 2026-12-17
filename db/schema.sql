@@ -162,6 +162,73 @@ CREATE TABLE IF NOT EXISTS usage_count (
 );
 ALTER TABLE usage_count ENABLE ROW LEVEL SECURITY;
 
+-- The mind map built on top of the unified tables (pipeline: mapbuild.py).
+-- These tables always hold the current version; older versions are kept as
+-- snapshot files (GitHub releases named map-vN) and can be published again.
+
+-- One row per published version of the map.
+CREATE TABLE IF NOT EXISTS map_version (
+    version      INTEGER PRIMARY KEY,
+    published_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    built_at     TIMESTAMPTZ,
+    content_hash TEXT NOT NULL,           -- sha256 of the snapshot's tables
+    git_sha      TEXT,                    -- the code that built it
+    sources      JSONB NOT NULL,          -- {"esco": "1.2.1", "onet": "31.1"}
+    params       JSONB NOT NULL,          -- thresholds and the vector model used
+    counts       JSONB NOT NULL,          -- rows per table
+    changes      JSONB NOT NULL,          -- what changed against the version before
+    note         TEXT,
+    is_current   BOOLEAN NOT NULL DEFAULT false
+);
+CREATE UNIQUE INDEX IF NOT EXISTS map_version_current_idx ON map_version (is_current) WHERE is_current;
+
+-- Upper levels of the skill side of the map: ESCO's skill groups, and O*NET's
+-- software categories under them.
+CREATE TABLE IF NOT EXISTS skill_group (
+    id          TEXT PRIMARY KEY,         -- 'sgrp_S1.2', 'sgrp_onet_spreadsheet_software'
+    name_en     TEXT NOT NULL,
+    description TEXT,
+    code        TEXT,                     -- the ESCO group code, if any
+    parent_id   TEXT,
+    source      TEXT NOT NULL
+);
+ALTER TABLE skill ADD COLUMN IF NOT EXISTS group_id TEXT;  -- the skill's main group
+
+-- Connections of the map. kind 'broader' points from a skill to a parent (a skill
+-- group or a broader skill). 'skill_related' and 'occupation_related' have no
+-- direction and are stored once, with from_id < to_id.
+CREATE TABLE IF NOT EXISTS map_edge (
+    kind    TEXT NOT NULL CHECK (kind IN ('broader', 'skill_related', 'occupation_related')),
+    from_id TEXT NOT NULL,
+    to_id   TEXT NOT NULL,
+    weight  REAL NOT NULL CHECK (weight >= 0 AND weight <= 1),
+    sources TEXT NOT NULL,                -- what the edge rests on, joined by '+': 'esco+together'
+    PRIMARY KEY (kind, from_id, to_id)
+);
+CREATE INDEX IF NOT EXISTS map_edge_to_idx ON map_edge (kind, to_id);
+
+-- Which source skills were merged into another skill as duplicates, and why.
+CREATE TABLE IF NOT EXISTS skill_merge (
+    source      TEXT NOT NULL,
+    source_code TEXT NOT NULL,
+    name        TEXT NOT NULL,
+    skill_id    TEXT NOT NULL,
+    method      TEXT NOT NULL,            -- 'name' | 'label' | 'meaning'
+    score       REAL NOT NULL,
+    PRIMARY KEY (source, source_code)
+);
+
+-- Text vectors already computed, so a rebuild only computes the new ones.
+CREATE TABLE IF NOT EXISTS text_vector (
+    model     TEXT NOT NULL,
+    text_hash TEXT NOT NULL,
+    vector    BYTEA NOT NULL,             -- float16 values
+    PRIMARY KEY (model, text_hash)
+);
+
+ALTER TABLE map_version ENABLE ROW LEVEL SECURITY;
+ALTER TABLE text_vector ENABLE ROW LEVEL SECURITY;
+
 -- One row per analysis run: how the method behaved (ids, counts, weights, timings),
 -- kept to improve it. It holds the person's wording (statements, titles, reasons) only when
 -- they agreed to that (has_text); delete_token then lets their browser delete the row.

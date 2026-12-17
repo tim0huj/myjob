@@ -41,6 +41,7 @@ class Unified:
     skills: list[tuple] = field(default_factory=list)  # id, name_en, description, kind
     aliases: list[tuple] = field(default_factory=list)  # target_type, target_id, lang, label, source, source_code
     links: list[tuple] = field(default_factory=list)  # occupation_id, skill_id, weight, relation, source
+    merges: list[tuple] = field(default_factory=list)  # source, source_code, name, skill_id, method, score
 
 
 def parse_isco_groups(directory: Path, lang: str = "en") -> list[IscoGroup]:
@@ -134,6 +135,10 @@ class Unifier:
         self._aliases: set[tuple] = set()
         # Normalised ESCO preferred skill name -> unified id; None where two skills share a name.
         self._esco_skill_by_name: dict[str, str | None] = {}
+        # Source code -> unified id, for every skill and for the O*NET occupations
+        # (an O*NET occupation can stand for several unified occupations).
+        self.skill_ids: dict[str, str] = {}
+        self.onet_occupation_ids: dict[str, list[str]] = {}
 
     def _alias(self, target_type: str, target_id: str, lang: str, label: str, source: str, code: str) -> None:
         key = (target_type, target_id, lang, label, source)
@@ -167,7 +172,7 @@ class Unifier:
         skill_by_code: dict[str, str] = {}
         for record in sorted(skills, key=lambda r: r.code):
             new_id = self._skill_ids.get(record.code)
-            skill_by_code[record.code] = new_id
+            skill_by_code[record.code] = self.skill_ids[record.code] = new_id
             name = normalise_label(record.name)
             self._esco_skill_by_name[name] = None if name in self._esco_skill_by_name else new_id
             out.skills.append((new_id, record.name, record.description, record.kind))
@@ -186,8 +191,14 @@ class Unifier:
         skills: Iterable[SkillRecord],
         relations: Iterable[RelationRecord],
         crosswalk: Iterable[CrosswalkRow],
+        duplicates: Mapping[str, tuple[str, str, float]] | None = None,
     ) -> dict[str, int]:
-        """Merges O*NET onto the ESCO base. Returns counts for the run log."""
+        """Merges O*NET onto the ESCO base. Returns counts for the run log.
+
+        duplicates: O*NET skill code -> (ESCO skill code, method, score) for the O*NET
+        skills that are the same as an ESCO skill (see dedupe.py). Without it, only
+        skills with the same name are merged.
+        """
         out = self.out
         # O*NET code -> [(unified occupation id, match factor, exact?)], and a fallback ISCO parent.
         targets: dict[str, dict[str, tuple[float, bool]]] = {}
@@ -229,19 +240,29 @@ class Unifier:
         skill_by_code: dict[str, tuple[str, str]] = {}
         counts["skills_merged"] = 0
         for record in sorted(skills, key=lambda r: r.code):
-            same = self._esco_skill_by_name.get(normalise_label(record.name))
-            if same:  # ESCO already has a skill of this name: reuse it
+            if duplicates is None:
+                same = self._esco_skill_by_name.get(normalise_label(record.name))
+                method, score = "name", 1.0
+            else:
+                esco_code, method, score = duplicates.get(record.code, (None, "", 0.0))
+                same = self.skill_ids.get(esco_code) if esco_code else None
+            if same:  # ESCO already has this skill: reuse it
                 counts["skills_merged"] += 1
                 skill_by_code[record.code] = (same, record.kind)
+                out.merges.append((record.source, record.code, record.name, same, method, score))
                 for label in record.labels:
                     self._alias("skill", same, label.lang, label.text, MATCHED_SOURCE, record.code)
                 continue
             new_id = self._skill_ids.get(record.code)
             skill_by_code[record.code] = (new_id, record.kind)
+            self.skill_ids[record.code] = new_id
             out.skills.append((new_id, record.name, record.description, record.kind))
             for label in record.labels:
                 self._alias("skill", new_id, label.lang, label.text, record.source, record.code)
 
+        self.onet_occupation_ids = {
+            code: sorted(t for t, (_, exact) in matched.items() if exact) for code, matched in targets.items()
+        }
         links: dict[tuple[str, str], tuple[float, str]] = {}
         for relation in relations:
             skill = skill_by_code.get(relation.skill_code)

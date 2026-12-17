@@ -1,30 +1,46 @@
 name: Load taxonomy
 
-# Run by hand from the Actions tab. Needs the repository secret DATABASE_URL
-# (for Supabase, the "Session pooler" connection string: runners have no IPv6).
+# Rebuilds the map every week, and can be run by hand from the Actions tab.
+# Needs the repository secret DATABASE_URL (for Supabase, the "Session pooler"
+# connection string: runners have no IPv6).
+#
+# A rebuild only becomes a new version when its content differs from the current
+# one. Each version is kept as a release named map-vN with the snapshot attached.
 on:
+  schedule:
+    - cron: "0 18 * * 0" # Mondays 03:00 in Korea
   workflow_dispatch:
     inputs:
       onet_version:
-        description: O*NET database version
-        default: "31.1"
+        description: O*NET database version, or "latest"
+        default: latest
         required: true
       task:
-        description: "load = rebuild the map, analyze = run the sample analysis, schema = only apply db/schema.sql"
+        description: "load = rebuild the map, restore = publish an old version again, analyze = run the sample analysis, schema = only apply db/schema.sql"
         type: choice
-        options: [load, analyze, schema]
+        options: [load, restore, analyze, schema]
         default: load
+      version:
+        description: "restore only: the version number to publish again"
+        required: false
 
 permissions:
   contents: read
 
+concurrency:
+  group: map-${{ github.event_name == 'schedule' || inputs.task == 'load' || inputs.task == 'restore' }}
+  cancel-in-progress: false
+
 jobs:
   load:
-    if: inputs.task != 'analyze' && inputs.task != 'schema'
+    if: github.event_name == 'schedule' || inputs.task == 'load'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # to keep each version as a release
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
-      ONET_VERSION: ${{ inputs.onet_version }}
+      ONET_VERSION: ${{ inputs.onet_version || 'latest' }}
+      GH_TOKEN: ${{ github.token }}
     steps:
       - name: Check DATABASE_URL
         run: |
@@ -72,9 +88,19 @@ jobs:
         with:
           python-version: "3.13"
       - name: Install pipeline
-        run: pip install -e pipeline
+        run: pip install -e "pipeline[model]"
       - name: Apply schema
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql
+      - name: Find the latest O*NET version
+        if: env.ONET_VERSION == 'latest'
+        run: |
+          version=$(curl -fsSL https://www.onetcenter.org/database.html | grep -oE 'O\*NET [0-9]+\.[0-9]+ Database' | head -1 | grep -oE '[0-9]+\.[0-9]+')
+          if [ -z "$version" ]; then
+            echo "::error::Could not read the current O*NET version from onetcenter.org."
+            exit 1
+          fi
+          echo "O*NET $version"
+          echo "ONET_VERSION=$version" >> "$GITHUB_ENV"
       - name: Download O*NET
         run: |
           file="db_$(echo "$ONET_VERSION" | tr . _)_text"
@@ -89,10 +115,25 @@ jobs:
           python -m myjob_pipeline.load esco --dir data/esco --version 1.2.1 --lang en
       - name: Download ESCO-O*NET crosswalk
         run: curl -fsSL -o data/onet_esco_crosswalk.csv "https://esco.ec.europa.eu/system/files/2023-08/ONET_%28Occupations%29_0_updated.csv"
-      - name: Unify (ESCO base, O*NET merged in)
+      - name: Build the map
         run: >
-          python -m myjob_pipeline.unify --esco-dir data/esco --lang en
-          --onet-dir "$ONET_DIR" --crosswalk data/onet_esco_crosswalk.csv
+          python -m myjob_pipeline.mapbuild build --esco-dir data/esco --esco-version 1.2.1 --lang en
+          --onet-dir "$ONET_DIR" --onet-version "$ONET_VERSION"
+          --crosswalk data/onet_esco_crosswalk.csv --out data/map
+      - name: Publish the map
+        id: publish
+        run: python -m myjob_pipeline.mapbuild publish --dir data/map
+      - name: Keep the version as a release
+        run: |
+          tag="map-v${{ steps.publish.outputs.version }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists."
+            exit 0
+          fi
+          tar -czf "myjob-$tag.tar.gz" -C data/map .
+          python -m myjob_pipeline.mapbuild notes --version "${{ steps.publish.outputs.version }}" > notes.md
+          gh release create "$tag" "myjob-$tag.tar.gz" data/map/manifest.json \
+            --title "Map version ${{ steps.publish.outputs.version }}" --notes-file notes.md --target "$GITHUB_SHA"
       - name: Apply search functions
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/search.sql
       - name: Search check
@@ -104,14 +145,16 @@ jobs:
           SELECT * FROM search_occupations('I work as a data analist at a bank', 8);
           SQL
       - name: Count rows
-        run: psql "$DATABASE_URL" -c "SELECT source, version, kind, count(*) FROM source_record GROUP BY 1, 2, 3 ORDER BY 1, 2, 3"
+        run: |
+          python -m myjob_pipeline.mapbuild versions
+          psql "$DATABASE_URL" -c "SELECT source, version, kind, count(*) FROM source_record GROUP BY 1, 2, 3 ORDER BY 1, 2, 3"
           psql "$DATABASE_URL" -c "SELECT 'occupation' AS table, count(*) FROM occupation UNION ALL SELECT 'skill', count(*) FROM skill UNION ALL SELECT 'alias', count(*) FROM alias UNION ALL SELECT 'occupation_skill', count(*) FROM occupation_skill"
           psql "$DATABASE_URL" -c "SELECT source, count(*) FROM occupation_skill GROUP BY 1 ORDER BY 1"
 
   # Runs the document analysis on the fictional sample documents. Needs the
   # repository secrets DATABASE_URL and ANTHROPIC_API_KEY (three Claude API calls).
   analyze:
-    if: inputs.task == 'analyze'
+    if: github.event_name == 'workflow_dispatch' && inputs.task == 'analyze'
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -147,9 +190,55 @@ jobs:
         working-directory: web
         run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_engineer_en.txt
 
+  # Puts an old version of the map back: downloads its snapshot from the release
+  # map-vN and publishes it as a new version with the old content.
+  restore:
+    if: github.event_name == 'workflow_dispatch' && inputs.task == 'restore'
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ inputs.version }}
+    permissions:
+      contents: write
+    steps:
+      - name: Check the version number
+        run: |
+          case "$VERSION" in
+            ''|*[!0-9]*) echo "::error::Give the version to restore as a number, for example 3."; exit 1 ;;
+          esac
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pipeline
+        run: pip install -e pipeline
+      - name: Apply schema
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql
+      - name: Download the snapshot
+        run: |
+          gh release download "map-v$VERSION" --pattern "myjob-map-v$VERSION.tar.gz"
+          mkdir -p data/map && tar -xzf "myjob-map-v$VERSION.tar.gz" -C data/map
+      - name: Publish it again
+        id: publish
+        run: python -m myjob_pipeline.mapbuild publish --dir data/map --note "restored from version $VERSION"
+      - name: Keep the version as a release
+        run: |
+          tag="map-v${{ steps.publish.outputs.version }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists."
+            exit 0
+          fi
+          tar -czf "myjob-$tag.tar.gz" -C data/map .
+          python -m myjob_pipeline.mapbuild notes --version "${{ steps.publish.outputs.version }}" > notes.md
+          gh release create "$tag" "myjob-$tag.tar.gz" data/map/manifest.json \
+            --title "Map version ${{ steps.publish.outputs.version }}" --notes-file notes.md --target "$GITHUB_SHA"
+      - name: List versions
+        run: python -m myjob_pipeline.mapbuild versions
+
   # Applies db/schema.sql and nothing else (new tables, no data reload).
   schema:
-    if: inputs.task == 'schema'
+    if: github.event_name == 'workflow_dispatch' && inputs.task == 'schema'
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -159,3 +248,5 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql
       - name: Row level security
         run: psql "$DATABASE_URL" -c "SELECT relname, relrowsecurity FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' ORDER BY 1"
+      - name: Columns of analysis_log
+        run: psql "$DATABASE_URL" -c "SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'analysis_log' ORDER BY ordinal_position"
