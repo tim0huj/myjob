@@ -1,15 +1,60 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import postgres from "postgres";
 
 const digest = (value: string) => createHash("sha256").update(value).digest();
 
-// Every analysis costs money, so until there are user accounts the site only
-// works for people who know ACCESS_CODE.
+// The access code is paused: the site works without it unless
+// ACCESS_CODE_REQUIRED=1 is set. While it is off, usage limits (below) keep
+// the cost of the paid analysis bounded.
+export const codeRequired = () => process.env.ACCESS_CODE_REQUIRED === "1";
+
 export function allowed(code: string) {
+  if (!codeRequired()) return true;
   const expected = process.env.ACCESS_CODE;
   return Boolean(expected) && timingSafeEqual(digest(code), digest(expected!));
 }
 
 export const configured = () =>
-  Boolean(process.env.ACCESS_CODE && process.env.DATABASE_URL && process.env.ANTHROPIC_API_KEY);
+  Boolean(process.env.DATABASE_URL && process.env.ANTHROPIC_API_KEY && (!codeRequired() || process.env.ACCESS_CODE));
 
 export const fail = (status: number, error: string) => Response.json({ error }, { status });
+
+type Kind = "analyze" | "share";
+
+const limit = (name: string, fallback: number) => {
+  const value = Number(process.env[name]);
+  return Number.isInteger(value) && value >= 0 ? value : fallback;
+};
+
+// Per day (UTC): what one visitor may do, and what the whole site may do.
+const LIMITS: Record<Kind, () => { visitor: number; site: number }> = {
+  analyze: () => ({ visitor: limit("ANALYSES_PER_VISITOR_PER_DAY", 5), site: limit("ANALYSES_PER_DAY", 200) }),
+  share: () => ({ visitor: limit("SHARES_PER_VISITOR_PER_DAY", 20), site: limit("SHARES_PER_DAY", 1000) }),
+};
+
+// The visitor is the caller's network address, stored only as a hash.
+function visitor(request: Request) {
+  const address = request.headers.get("x-forwarded-for")?.split(",")[0].trim() || "unknown";
+  return digest(`${process.env.DATABASE_URL}|${address}`).toString("hex").slice(0, 32);
+}
+
+// Counts one use and says whether it is still within today's limits:
+// null when it is, otherwise the error to answer with.
+export async function overLimit(request: Request, kind: Kind): Promise<"visitor_limit" | "site_limit" | null> {
+  const { visitor: perVisitor, site } = LIMITS[kind]();
+  const who = visitor(request);
+  const sql = postgres(process.env.DATABASE_URL!, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 15 });
+  try {
+    const [total] = await sql`
+      SELECT coalesce(sum(uses), 0)::int AS uses FROM usage_count WHERE day = current_date AND kind = ${kind}`;
+    if (total.uses >= site) return "site_limit";
+    // The count only moves while under the limit, so a refused try costs nothing.
+    const rows = await sql`
+      INSERT INTO usage_count AS u (day, kind, visitor, uses) VALUES (current_date, ${kind}, ${who}, 1)
+      ON CONFLICT (day, kind, visitor) DO UPDATE SET uses = u.uses + 1 WHERE u.uses < ${perVisitor}
+      RETURNING uses`;
+    return rows.length > 0 && perVisitor > 0 ? null : "visitor_limit";
+  } finally {
+    await sql.end({ timeout: 5 }).catch(() => {});
+  }
+}

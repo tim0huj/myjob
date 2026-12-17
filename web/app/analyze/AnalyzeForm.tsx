@@ -5,15 +5,13 @@ import { useEffect, useState } from "react";
 import { ReportView } from "@/components/ReportView";
 import type { Report } from "../report";
 import { t, type Lang } from "../text";
-import { clearTemp, loadTemp, putTemp, removeTemp, toBase64, type Slot } from "./tempFiles";
+import { ACCEPT, accepted, clearTemp, loadTemp, MAX_BYTES, putTemp, removeTemp, toBase64, type Slot } from "./tempFiles";
 
 type FormText = ReturnType<typeof t>["form"];
 type Step = keyof FormText["steps"];
 type ErrorKey = keyof FormText["errors"];
 type Files = Partial<Record<Slot, File>>;
 
-const MAX_BYTES = 3_000_000;
-const ACCEPT = ".pdf,.docx,.txt,.md";
 const SLOTS: Slot[] = ["resume", "job_description"];
 const STEPS = ["extract", "search", "skills", "occupations"] as const;
 type View = "form" | "working" | "result";
@@ -38,7 +36,14 @@ const payload = (files: Files) =>
     })),
   );
 
-export function AnalyzeForm({ lang }: { lang: Lang }) {
+type Props = {
+  lang: Lang;
+  codeRequired: boolean;
+  // Arriving from the front page with a resume just dropped there: start at once.
+  autoStart: boolean;
+};
+
+export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
   const text = t(lang).form;
   const router = useRouter();
   const [files, setFiles] = useState<Files>({});
@@ -63,12 +68,17 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
   useEffect(() => {
     loadTemp()
       .then((found) => {
-        if (Object.keys(found).length > 0) {
-          setFiles(found);
-          setRestored(true);
-        }
+        if (Object.keys(found).length === 0) return;
+        setFiles(found);
+        if (autoStart && found.resume && !codeRequired) {
+          // Drop the marker so a reload does not run (and pay for) it again.
+          router.replace(`/analyze?lang=${lang}`);
+          void analyse(found);
+        } else setRestored(true);
       })
       .catch(() => {});
+    // Runs once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Closing the tab or reloading: the browser only allows its own generic question here.
@@ -101,7 +111,7 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
     if (!file) return;
     const others = SLOTS.filter((s) => s !== slot).reduce((sum, s) => sum + (files[s]?.size ?? 0), 0);
     if (file.size + others > MAX_BYTES) return setError("too_long");
-    if (!ACCEPT.split(",").some((ending) => file.name.toLowerCase().endsWith(ending))) return setError("unsupported");
+    if (!accepted(file.name)) return setError("unsupported");
     setFiles((current) => ({ ...current, [slot]: file }));
     await putTemp(slot, file).catch(() => {});
   }
@@ -170,12 +180,12 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
     window.scrollTo(0, 0);
   }
 
-  async function analyse() {
+  async function analyse(using: Files = files) {
     setStopped(false);
     setError(null);
     setReport(null);
     setShared(null);
-    if (!files.resume) return setError("invalid");
+    if (!using.resume) return setError("invalid");
     setStep("extract");
     setView("working");
     window.scrollTo(0, 0);
@@ -184,7 +194,7 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
       response = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, files: await payload(files) }),
+        body: JSON.stringify({ code, files: await payload(using) }),
       });
     } catch {
       return stop("connection");
@@ -343,6 +353,7 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
         <p className="muted">
           {text.fileHint} {hasFiles && text.tempNote}
         </p>
+        {codeRequired && (
         <label className="field">
           <span className="label">{text.code}</span>
           <span className="secret">
@@ -372,6 +383,7 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
             </button>
           </span>
         </label>
+        )}
         <button type="submit">{text.submit}</button>
       </form>
       )}

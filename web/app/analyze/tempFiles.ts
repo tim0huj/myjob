@@ -3,6 +3,10 @@
 
 export type Slot = "resume" | "job_description";
 
+export const MAX_BYTES = 3_000_000;
+export const ACCEPT = ".pdf,.docx,.txt,.md";
+export const accepted = (name: string) => ACCEPT.split(",").some((ending) => name.toLowerCase().endsWith(ending));
+
 const open = () =>
   new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open("myjob-temp", 1);
