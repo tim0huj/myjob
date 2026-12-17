@@ -10,9 +10,9 @@ on:
         default: "31.1"
         required: true
       task:
-        description: "load = rebuild the map, analyze = run the sample analysis"
+        description: "load = rebuild the map, analyze = run the sample analysis, schema = only apply db/schema.sql"
         type: choice
-        options: [load, analyze]
+        options: [load, analyze, schema]
         default: load
 
 permissions:
@@ -20,7 +20,7 @@ permissions:
 
 jobs:
   load:
-    if: inputs.task != 'analyze'
+    if: inputs.task != 'analyze' && inputs.task != 'schema'
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -143,3 +143,16 @@ jobs:
         with:
           name: sample-report
           path: report*.json
+
+  # Applies db/schema.sql and nothing else (new tables, no data reload).
+  schema:
+    if: inputs.task == 'schema'
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply schema
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql
+      - name: Row level security
+        run: psql "$DATABASE_URL" -c "SELECT relname, relrowsecurity FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' ORDER BY 1"

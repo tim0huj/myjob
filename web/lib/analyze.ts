@@ -39,11 +39,13 @@ export const OccupationJudgement = z.object({
   occupations: z.array(z.object({ occupation_id: z.string(), reason: z.string() })),
 });
 
-export type InputDocument = { kind: DocumentKind; text: string };
+// A document is plain text, or a PDF (base64) that Claude reads directly.
+export type InputDocument = { kind: DocumentKind } & ({ text: string } | { pdf: string });
+export type Part = { text: string } | { pdf: string };
 export type SkillCandidate = { skillId: string; name: string; kind: string };
 
 export interface Llm {
-  ask<S extends z.ZodType>(system: string, user: string, answer: S): Promise<z.infer<S>>;
+  ask<S extends z.ZodType>(system: string, user: string | Part[], answer: S): Promise<z.infer<S>>;
 }
 
 export interface Store {
@@ -96,9 +98,12 @@ export async function analyse(
   thisYear = new Date().getFullYear(),
 ): Promise<Report> {
   onStep("extract");
-  const numbered = documents
-    .map((doc, i) => `<document number="${i + 1}" kind="${doc.kind}">\n${doc.text.trim()}\n</document>`)
-    .join("\n\n");
+  const numbered: Part[] = documents.flatMap((doc, i): Part[] => {
+    const open = `<document number="${i + 1}" kind="${doc.kind}">`;
+    return "pdf" in doc
+      ? [{ text: `${open}\n(the PDF that follows)` }, { pdf: doc.pdf }, { text: "</document>" }]
+      : [{ text: `${open}\n${doc.text.trim()}\n</document>` }];
+  });
   const extraction = await llm.ask(EXTRACT_SYSTEM, numbered, Extraction);
   const statements = extraction.statements.filter((s) => s.document >= 1 && s.document <= documents.length);
 
