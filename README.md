@@ -13,10 +13,8 @@ English-first, with Korean and other languages.
   - `myjob_pipeline/onet.py`: parser for the O*NET text download.
   - `myjob_pipeline/load.py`: loads parsed records into `source_record`.
   - `myjob_pipeline/unify.py`: builds `occupation`, `skill`, `alias` and `occupation_skill` (ESCO base, ISCO-08 tree, O*NET merged in through the official crosswalk).
-  - `myjob_pipeline/scoring.py`: turns matched evidence into occupation and skill shares.
-  - `myjob_pipeline/analyze.py`: analyses a person's documents into top occupations and skills (Claude API + `db/search.sql` + `scoring.py`).
   - `samples/`: fictional documents for trying the analysis.
-- `web/`: Next.js web app. Shows the report screen (occupation ring, skill bars, evidence) with sample results.
+- `web/`: Next.js web app: file upload, the analysis itself (`web/lib/analyze.ts`, `web/lib/scoring.ts`) and the report screen.
 
 ## Loading the taxonomy sources
 
@@ -38,24 +36,33 @@ Add `--dry-run` to parse and print counts without a database.
 ## Analysing documents
 
 ```
+cd web && npm install
 export DATABASE_URL=...  ANTHROPIC_API_KEY=...
-python -m myjob_pipeline.analyze --doc resume=cv.txt --doc job_description=jd.txt
+npx tsx scripts/analyze.ts resume=cv.txt job_description=jd.txt
 ```
 
 Document kinds: `resume`, `job_description`, `work_description`, `work_log`, `kpi`, `output`, `interview`.
-Claude extracts work statements, the database proposes candidate skills, Claude picks among them,
-and `scoring.py` computes the shares. In GitHub Actions, run `Load taxonomy` with task `analyze`
-to try it on the sample documents.
+
+1. Claude splits the documents into work statements and lists the roles with their dates.
+2. The database proposes candidate skills for each statement and Claude picks among them.
+3. Each statement counts for the time it lasted: the statements of one role share that role's length.
+4. Claude chooses the occupations and assigns every statement to one of them; an occupation's share is
+   the career time assigned to it.
+5. Claude rates the top skills from 1 to 5 on the NIH Proficiency Scale
+   (https://hr.nih.gov/about/faq/working-nih/competencies/what-nih-proficiency-scale) from their evidence.
+
+In GitHub Actions, run `Load taxonomy` with task `analyze` to try it on the sample documents.
 
 ## Tests
 
 ```sh
 cd pipeline && .venv/bin/python -m pytest
+cd web && npm test
 ```
 
 ## Status
 
-Done: schema, ESCO and O*NET parsers, loader into `source_record`, share calculation (`scoring.py`).
+Done: schema, ESCO and O*NET parsers, loader into `source_record`, analysis and web app (`web/`).
 Next: ISCO-08 and Korean (KSCO, NCS) parsers, unification into `occupation` / `skill`,
 map coordinates, then the analysis MVP and web app.
 

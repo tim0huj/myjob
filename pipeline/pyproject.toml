@@ -3,7 +3,7 @@ name = "myjob-pipeline"
 version = "0.1.0"
 description = "Builds the MYJOB occupation and skill taxonomy"
 requires-python = ">=3.11"
-dependencies = ["psycopg[binary]>=3.2", "anthropic>=2.22", "pydantic>=2"]
+dependencies = ["psycopg[binary]>=3.2"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]

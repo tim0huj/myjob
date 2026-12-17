@@ -126,23 +126,22 @@ jobs:
             fi
           done
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-node@v4
         with:
-          python-version: "3.13"
-      - name: Install pipeline
-        run: pip install -e pipeline
+          node-version: 22
+      - name: Install web app
+        working-directory: web
+        run: npm ci
+      # Same code as the web page (web/lib/analyze.ts).
       - name: Analyse sample documents
+        working-directory: web
         run: >
-          python -m myjob_pipeline.analyze
-          --doc resume=pipeline/samples/resume_en.txt
-          --doc job_description=pipeline/samples/job_description_en.txt
-          --json report.json
+          npx tsx scripts/analyze.ts
+          resume=../pipeline/samples/resume_en.txt
+          job_description=../pipeline/samples/job_description_en.txt
       - name: Analyse Korean sample document
-        run: python -m myjob_pipeline.analyze --doc resume=pipeline/samples/resume_ko.txt --json report_ko.json
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sample-report
-          path: report*.json
+        working-directory: web
+        run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_ko.txt
 
   # Applies db/schema.sql and nothing else (new tables, no data reload).
   schema:

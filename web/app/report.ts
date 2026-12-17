@@ -1,5 +1,13 @@
-// Shape of the JSON written by `python -m myjob_pipeline.analyze --json`.
-export type Share = { id: string; name: string; share: number; evidence: string[] };
+// What an analysis returns (lib/analyze.ts). Reports shared before levels existed lack the optional fields.
+export type Share = {
+  id: string;
+  name: string;
+  share: number;
+  evidence: string[];
+  years?: number; // occupations: career years spent on it; skills: years over which it was used
+  level?: number; // skills: 1 to 5 on the NIH Proficiency Scale
+  reason?: string; // skills: what decided the level
+};
 
 export type Report = {
   job_titles: string[];
