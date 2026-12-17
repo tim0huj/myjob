@@ -10,6 +10,11 @@ export class PostgresStore implements Store {
     this.sql = postgres(url, { max: 4, prepare: false, idle_timeout: 5, connect_timeout: 15 });
   }
 
+  // Fails fast when the connection settings are wrong, before any paid work starts.
+  async ping() {
+    await this.sql`SELECT 1`;
+  }
+
   close() {
     return this.sql.end({ timeout: 5 });
   }

@@ -15,6 +15,8 @@ type Files = Partial<Record<Slot, File>>;
 const MAX_BYTES = 3_000_000;
 const ACCEPT = ".pdf,.docx,.txt,.md";
 const SLOTS: Slot[] = ["resume", "job_description"];
+const STEPS = ["extract", "search", "skills", "occupations"] as const;
+type View = "form" | "working" | "result";
 
 // Share links made in this browser, with the token that lets it delete them.
 const SHARED_KEY = "myjob-shared";
@@ -43,9 +45,11 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
   const [restored, setRestored] = useState(false);
   const [code, setCode] = useState("");
   const [showCode, setShowCode] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [step, setStep] = useState<Step | null>(null);
+  const [view, setView] = useState<View>("form");
+  const busy = view === "working";
+  const [step, setStep] = useState<Step>("extract");
   const [error, setError] = useState<ErrorKey | null>(null);
+  const [stopped, setStopped] = useState(false); // the error ended a running analysis
   const [report, setReport] = useState<Report | null>(null);
   const [leaveTo, setLeaveTo] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
@@ -90,6 +94,7 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
   }, [hasFiles]);
 
   async function choose(slot: Slot, file: File | undefined) {
+    setStopped(false);
     setError(null);
     setRestored(false);
     setErased(null);
@@ -120,6 +125,7 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
     setFiles({});
     setRestored(false);
     setReport(null);
+    setView("form");
     setShared(null);
     setCode("");
     setShowCode(false);
@@ -146,27 +152,53 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
     router.push(to);
   }
 
+  const known = (key: unknown): ErrorKey => (typeof key === "string" && key in text.errors ? (key as ErrorKey) : "failed");
+
+  // Back to the form with the reason shown on top of it.
+  function stop(reason: ErrorKey) {
+    setStopped(true);
+    setError(reason);
+    setView("form");
+    window.scrollTo(0, 0);
+  }
+
+  function startOver() {
+    setReport(null);
+    setShared(null);
+    setError(null);
+    setView("form");
+    window.scrollTo(0, 0);
+  }
+
   async function analyse() {
+    setStopped(false);
     setError(null);
     setReport(null);
     setShared(null);
     if (!files.resume) return setError("invalid");
-    setBusy(true);
     setStep("extract");
+    setView("working");
+    window.scrollTo(0, 0);
+    let response: Response;
     try {
-      const response = await fetch("/api/analyze", {
+      response = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code, files: await payload(files) }),
       });
-      if (!response.ok || !response.body) {
-        const body = await response.json().catch(() => ({}));
-        return setError(body.error in text.errors ? body.error : "failed");
-      }
+    } catch {
+      return stop("connection");
+    }
+    if (!response.ok || !response.body) {
+      const body = await response.json().catch(() => ({}));
+      if (body.error) return stop(known(body.error));
+      // No explanation from the site itself: the platform cut the request off.
+      return stop(response.status === 413 ? "too_long" : response.status === 504 ? "timeout" : "busy");
+    }
+    try {
       // The answer arrives as one JSON object per line.
       const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
       let buffer = "";
-      let finished = false;
       for (;;) {
         const { value, done } = await reader.read();
         buffer += value ?? "";
@@ -175,23 +207,20 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
         for (const line of lines.filter(Boolean)) {
           const event = JSON.parse(line);
           if (event.step) setStep(event.step);
+          if (event.error) return stop(known(event.error));
           if (event.report) {
             setReport(event.report);
-            finished = true;
-          }
-          if (event.error) {
-            setError(event.error in text.errors ? event.error : "failed");
-            finished = true;
+            setView("result");
+            window.scrollTo(0, 0);
+            return;
           }
         }
         if (done) break;
       }
-      if (!finished) setError("failed");
+      // The stream ended without a result: the time limit was reached.
+      stop("timeout");
     } catch {
-      setError("failed");
-    } finally {
-      setBusy(false);
-      setStep(null);
+      stop("connection");
     }
   }
 
@@ -227,12 +256,42 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
         </button>
       </div>
 
-      <section className="intro">
-        <h1>{text.title}</h1>
-        <p className="muted">{text.intro}</p>
-      </section>
+      {view === "form" && (
+        <section className="intro">
+          <h1>{text.title}</h1>
+          <p className="muted">{text.intro}</p>
+        </section>
+      )}
 
-      {restored && (
+      {view === "working" && (
+        <section className="card working" role="status" aria-live="polite">
+          <div className="reader" aria-hidden="true">
+            <span /><span /><span /><span />
+            <i />
+          </div>
+          <h1>{text.working}</h1>
+          <p className="muted">{text.workingNote}</p>
+          <ol className="steps">
+            {STEPS.map((name, index) => {
+              const at = STEPS.indexOf(step);
+              return (
+                <li key={name} className={index < at ? "done" : index === at ? "now" : undefined}>
+                  {text.steps[name]}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
+
+      {view === "form" && error && (
+        <div className="card problem" role="alert">
+          {stopped && <h2>{text.errorTitle}</h2>}
+          <p>{text.errors[error]}</p>
+        </div>
+      )}
+
+      {view === "form" && restored && (
         <div className="card notice" role="status">
           <p>{text.restored.title}</p>
           <div className="actions">
@@ -246,6 +305,7 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
         </div>
       )}
 
+      {view === "form" && (
       <form
         className="card form"
         onSubmit={(event) => {
@@ -312,22 +372,11 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
             </button>
           </span>
         </label>
-        <button type="submit" disabled={busy}>
-          {text.submit}
-        </button>
-        {busy && (
-          <p className="status" role="status">
-            {text.working} {step && `(${text.steps[step]})`}
-          </p>
-        )}
-        {error && (
-          <p className="error" role="alert">
-            {text.errors[error]}
-          </p>
-        )}
+        <button type="submit">{text.submit}</button>
       </form>
+      )}
 
-      {report && (
+      {view === "result" && report && (
         <>
           <ReportView report={report} lang={lang} tag={text.result} />
           <section className="card form">
@@ -358,9 +407,17 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
                 <button type="button" disabled={sharing} onClick={share}>
                   {sharing ? text.share.saving : text.share.button}
                 </button>
+                {error && (
+                  <p className="error" role="alert">
+                    {text.errors[error]}
+                  </p>
+                )}
               </>
             )}
           </section>
+          <button type="button" className="quiet again" onClick={startOver}>
+            {text.again}
+          </button>
         </>
       )}
 
