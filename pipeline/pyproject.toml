@@ -3,10 +3,12 @@ name = "myjob-pipeline"
 version = "0.1.0"
 description = "Builds the MYJOB occupation and skill taxonomy"
 requires-python = ">=3.11"
-dependencies = ["psycopg[binary]>=3.2"]
+dependencies = ["psycopg[binary]>=3.2", "numpy>=2", "scipy>=1.14"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
+# The sentence-embedding model that the published map is built with.
+model = ["fastembed>=0.7"]
 
 [build-system]
 requires = ["setuptools>=68"]

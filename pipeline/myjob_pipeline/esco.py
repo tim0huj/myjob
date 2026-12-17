@@ -6,6 +6,7 @@ additional languages only add labels.
 """
 
 import csv
+from dataclasses import dataclass
 from collections.abc import Iterator
 from pathlib import Path
 
@@ -85,3 +86,34 @@ def parse_relations(directory: Path, lang: str = "en") -> Iterator[RelationRecor
             relation=relation,
             weight=RELATION_WEIGHT[relation],
         )
+
+
+@dataclass(frozen=True)
+class SkillGroup:
+    code: str  # the source's own id (URI)
+    group_code: str  # "S1.2", "0611", "T"
+    name: str
+    description: str = ""
+
+
+def parse_skill_groups(directory: Path, lang: str = "en") -> Iterator[SkillGroup]:
+    """The groups of the ESCO skills hierarchy: skills (S), knowledge (ISCED-F), transversal (T), language (L)."""
+    for row in _concepts(directory / f"skillGroups_{lang}.csv"):
+        yield SkillGroup(
+            code=row["conceptUri"],
+            group_code=(row.get("code") or "").strip(),
+            name=row["preferredLabel"].strip(),
+            description=(row.get("description") or "").strip(),
+        )
+
+
+def parse_skill_broader(directory: Path, lang: str = "en") -> Iterator[tuple[str, str]]:
+    """(narrower URI, broader URI) pairs between skills and skill groups. A concept can have several."""
+    for row in _rows(directory / f"broaderRelationsSkillPillar_{lang}.csv"):
+        yield row["conceptUri"], row["broaderUri"]
+
+
+def parse_skill_relations(directory: Path, lang: str = "en") -> Iterator[tuple[str, str, str]]:
+    """(skill URI, related skill URI, 'essential' | 'optional') links that ESCO publishes between skills."""
+    for row in _rows(directory / f"skillSkillRelations_{lang}.csv"):
+        yield row["originalSkillUri"], row["relatedSkillUri"], row["relationType"].strip()

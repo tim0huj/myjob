@@ -13,6 +13,9 @@ English-first, with Korean and other languages.
   - `myjob_pipeline/onet.py`: parser for the O*NET text download.
   - `myjob_pipeline/load.py`: loads parsed records into `source_record`.
   - `myjob_pipeline/unify.py`: builds `occupation`, `skill`, `alias` and `occupation_skill` (ESCO base, ISCO-08 tree, O*NET merged in through the official crosswalk).
+  - `myjob_pipeline/dedupe.py`: finds the O*NET skills that ESCO already has, so they are merged instead of listed twice.
+  - `myjob_pipeline/connect.py`: the mind map: skill groups, parents, related skills and related occupations.
+  - `myjob_pipeline/mapbuild.py`, `snapshot.py`: builds the whole map as a snapshot and publishes it as a numbered version.
   - `samples/`: fictional documents for trying the analysis.
 - `web/`: Next.js web app: file upload, the analysis itself (`web/lib/analyze.ts`, `web/lib/scoring.ts`) and the report screen.
 
@@ -32,6 +35,35 @@ psql "$DATABASE_URL" -f ../db/schema.sql
 ```
 
 Add `--dry-run` to parse and print counts without a database.
+
+## The map and its versions
+
+The map is everything the analysis and the future world map rest on: occupations under
+the ISCO-08 tree, skills under ESCO's skill groups (O*NET's software under O*NET's
+software categories), the occupation-skill links, and the connections between skills
+and between occupations (`map_edge`).
+
+```sh
+cd pipeline && .venv/bin/pip install -e ".[dev,model]"
+.venv/bin/python -m myjob_pipeline.mapbuild build --esco-dir ../data/esco --onet-dir ../data/onet \
+    --onet-version 31.1 --crosswalk ../data/onet_esco_crosswalk.csv --out ../data/map
+.venv/bin/python -m myjob_pipeline.mapbuild publish --dir ../data/map   # needs DATABASE_URL
+.venv/bin/python -m myjob_pipeline.mapbuild versions
+```
+
+- `build` writes a snapshot folder: one gzipped CSV per table and a `manifest.json` with a
+  content hash. Add `--vectors hash` to build without downloading the embedding model
+  (spelling only, for trying things out).
+- `publish` loads a snapshot into the database as the next version and records it in
+  `map_version`. The same content is never published twice, and a snapshot that would
+  shrink the map by more than 10% is refused unless `--force` is given.
+- The `Load taxonomy` workflow does both every Monday 03:00 (Korea) and when run by hand.
+  It reads the current O*NET version from onetcenter.org. Each new version is kept as a
+  GitHub release `map-vN` with the snapshot attached.
+- To go back, run the workflow with task `restore` and the version number: that snapshot
+  is published again as a new version.
+
+The database holds the current version only; `map_version` lists all of them.
 
 ## Analysing documents
 
@@ -62,10 +94,10 @@ cd web && npm test
 
 ## Status
 
-Done: schema, ESCO and O*NET parsers, loader into `source_record`, analysis and web app (`web/`).
-Next: ISCO-08 and Korean (KSCO, NCS) parsers, unification into `occupation` / `skill`,
-map coordinates, then the analysis MVP and web app.
+Done: schema, ESCO and O*NET parsers, loader into `source_record`, the unified map with
+merged duplicates, skill groups and connections, map versions, analysis and web app (`web/`).
+Next: Korean sources (KSCO, NCS), map coordinates, and using the connections in the web app.
 
 Both parsers have been run against the real downloads: O*NET 31.1 (1,016 occupations,
 8,821 skills and tools, 93,701 links) and ESCO 1.2.1 (3,039 occupations, 13,939 skills,
-126,051 links), and the `Load taxonomy` workflow has loaded both into `source_record`.
+126,051 links).
