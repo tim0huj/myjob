@@ -23,23 +23,29 @@ export type Period = { start: number; end: number };
 
 const DATE = /^(\d{4})(?:-(\d{1,2}))?$/;
 
-// "2020-02" or "2020". A bare year starts in January and ends after December.
-function month(value: string | null, asEnd: boolean): number | null {
+type Month = { at: number; bare: boolean }; // bare: only the year was given
+
+function month(value: string | null): Month | null {
   const match = value ? DATE.exec(value.trim()) : null;
   if (!match) return null;
-  const year = Number(match[1]);
-  const index = match[2] ? Math.min(12, Math.max(1, Number(match[2]))) - 1 : asEnd ? 11 : 0;
-  return year * 12 + index + (asEnd ? 1 : 0);
+  const index = match[2] ? Math.min(12, Math.max(1, Number(match[2]))) - 1 : 0;
+  return { at: Number(match[1]) * 12 + index, bare: !match[2] };
 }
 
 export const monthOf = (date: Date) => date.getFullYear() * 12 + date.getMonth() + 1;
 
-// The period a start/end pair describes, or null when there is no usable start.
+// The period a start/end pair ("2020-02" or "2020") describes, or null when there is no usable start.
+// An end month is included. An end given only as a year is taken at the same point in the year as
+// the start, so "2018 - 2022" is four years; a single year ("2014", "2014 - 2014") is half a year.
 export function period(start: string | null, end: string | null, ongoing: boolean, now: number): Period | null {
-  const from = month(start, false);
-  if (from === null || from >= now) return null;
-  const to = ongoing ? now : (month(end, true) ?? from + 1);
-  return { start: from, end: Math.min(now, Math.max(to, from + 1)) };
+  const from = month(start);
+  if (!from || from.at >= now) return null;
+  const last = month(end);
+  let to = from.at + (from.bare ? 6 : 1);
+  if (ongoing) to = now;
+  else if (last && !last.bare) to = last.at + 1;
+  else if (last && last.at > from.at - (from.at % 12)) to = last.at + (from.at % 12);
+  return { start: from.at, end: Math.min(now, Math.max(to, from.at + 1)) };
 }
 
 export const years = (p: Period) => (p.end - p.start) / 12;

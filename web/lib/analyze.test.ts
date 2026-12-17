@@ -6,8 +6,10 @@ import { occupationSharesByTime, period, span, timeWeights } from "./scoring";
 
 const NOW = 2026 * 12 + 12; // through December 2026
 
-test("periods: a bare year runs January to December, ongoing runs to now", () => {
-  assert.deepEqual(period("2020", "2021", false, NOW), { start: 2020 * 12, end: 2022 * 12 });
+test("periods: a year range counts whole years, ongoing runs to now", () => {
+  assert.deepEqual(period("2018", "2022", false, NOW), { start: 2018 * 12, end: 2022 * 12 });
+  assert.deepEqual(period("2014", "2014", false, NOW), { start: 2014 * 12, end: 2014 * 12 + 6 });
+  assert.deepEqual(period("2020-02", "2021-01", false, NOW), { start: 2020 * 12 + 1, end: 2021 * 12 + 1 });
   assert.deepEqual(period("2020-02", null, true, NOW), { start: 2020 * 12 + 1, end: NOW });
   assert.equal(period(null, "2021", false, NOW), null);
 });
@@ -55,7 +57,7 @@ class FakeLlm implements Llm {
         {
           job_titles: ["Team lead", "Welder"],
           roles: [
-            { title: "Welder", start: "2010", end: "2019", ongoing: false },
+            { title: "Welder", start: "2010", end: "2020", ongoing: false },
             { title: "Team lead", start: "2025-01", end: null, ongoing: true },
           ],
           statements: [
