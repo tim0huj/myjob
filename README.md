@@ -7,12 +7,15 @@ English-first, with Korean and other languages.
 ## Layout
 
 - `db/schema.sql`: PostgreSQL schema (taxonomy tables and user tables). Needs pgvector.
+- `db/search.sql`: `search_skills(text)` and `search_occupations(text)`, which find labels inside free text (pg_trgm).
 - `pipeline/`: Python package that builds the occupation and skill taxonomy.
   - `myjob_pipeline/esco.py`: parser for the ESCO CSV download.
   - `myjob_pipeline/onet.py`: parser for the O*NET text download.
   - `myjob_pipeline/load.py`: loads parsed records into `source_record`.
   - `myjob_pipeline/unify.py`: builds `occupation`, `skill`, `alias` and `occupation_skill` (ESCO base, ISCO-08 tree, O*NET merged in through the official crosswalk).
   - `myjob_pipeline/scoring.py`: turns matched evidence into occupation and skill shares.
+  - `myjob_pipeline/analyze.py`: analyses a person's documents into top occupations and skills (Claude API + `db/search.sql` + `scoring.py`).
+  - `samples/`: fictional documents for trying the analysis.
 - `web/`: Next.js web app. Shows the report screen (occupation ring, skill bars, evidence) with sample results.
 
 ## Loading the taxonomy sources
@@ -31,6 +34,18 @@ psql "$DATABASE_URL" -f ../db/schema.sql
 ```
 
 Add `--dry-run` to parse and print counts without a database.
+
+## Analysing documents
+
+```
+export DATABASE_URL=...  ANTHROPIC_API_KEY=...
+python -m myjob_pipeline.analyze --doc resume=cv.txt --doc job_description=jd.txt
+```
+
+Document kinds: `resume`, `job_description`, `work_description`, `work_log`, `kpi`, `output`, `interview`.
+Claude extracts work statements, the database proposes candidate skills, Claude picks among them,
+and `scoring.py` computes the shares. In GitHub Actions, run `Load taxonomy` with task `analyze`
+to try it on the sample documents.
 
 ## Tests
 
