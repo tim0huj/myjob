@@ -14,7 +14,10 @@ export type Report = {
   statements: number;
   matched_statements: number;
   occupations: Share[];
-  other_occupations: number;
+  other_occupations: number; // everything outside `occupations`
+  // The named part of that: occupations beyond the top three or under 5%. The remainder
+  // of other_occupations is work that fits none of the occupations.
+  minor_occupations?: { id: string; name: string; share: number; years?: number }[];
   skills: Share[];
 };
 

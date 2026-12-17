@@ -13,7 +13,7 @@ export const DOCUMENT_WEIGHT = {
 
 export type DocumentKind = keyof typeof DOCUMENT_WEIGHT;
 
-const MIN_OCCUPATION_SHARE = 0.05;
+export const MIN_OCCUPATION_SHARE = 0.05;
 // A statement with no dates at all (a tools list, a requirement) counts as this many years.
 export const UNDATED_YEARS = 0.25;
 export const OTHER = "other";
@@ -111,22 +111,15 @@ export function skillShares(evidence: Evidence[]): Map<string, number> {
   return normalise(scores);
 }
 
-// Folds shares under 5% into "other".
-function foldSmall(shares: Map<string, number>): Map<string, number> {
-  const kept = new Map([...shares].filter(([key, value]) => key !== OTHER && value >= MIN_OCCUPATION_SHARE));
-  const other = [...shares].filter(([key]) => !kept.has(key)).reduce((sum, [, value]) => sum + value, 0);
-  if (other > 0) kept.set(OTHER, other);
-  return kept;
-}
-
 // Each piece of work belongs to one occupation (or to none: OTHER) and counts for its weight.
+// Every occupation is returned, largest first; the caller decides which ones to show in full.
 export function occupationSharesByTime(work: { occupationId: string | null; weight: number }[]): Map<string, number> {
   const scores = new Map<string, number>();
   for (const item of work) {
     const key = item.occupationId ?? OTHER;
     scores.set(key, (scores.get(key) ?? 0) + item.weight);
   }
-  return foldSmall(normalise(scores));
+  return normalise(scores);
 }
 
 // Used when the work could not be assigned: how far the person's skills overlap
@@ -141,8 +134,8 @@ export function occupationShares(
     for (const [skillId, share] of skills) score += share * (weights.get(skillId) ?? 0);
     scores.set(occupationId, score);
   }
-  return foldSmall(normalise(scores));
+  return normalise(scores);
 }
 
-export const top = (shares: Map<string, number>, n: number) =>
-  [...shares].filter(([key]) => key !== OTHER).slice(0, n);
+export const top = (shares: Map<string, number>, n: number, atLeast = 0) =>
+  [...shares].filter(([key, value]) => key !== OTHER && value >= atLeast).slice(0, n);

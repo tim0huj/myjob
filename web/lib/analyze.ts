@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { Report } from "@/app/report";
 import {
   DOCUMENT_WEIGHT,
-  OTHER,
+  MIN_OCCUPATION_SHARE,
   monthOf,
   occupationShares,
   occupationSharesByTime,
@@ -22,7 +22,8 @@ import {
 const SKILL_CANDIDATES = 25;
 const OCCUPATION_CANDIDATES = 15;
 const MAX_SKILLS_PER_STATEMENT = 5;
-const MAX_OCCUPATIONS = 5;
+const MAX_OCCUPATIONS = 8;
+const MAX_MINOR = 8;
 const TOP_OCCUPATIONS = 3;
 const TOP_SKILLS = 7;
 const SEARCHES_AT_ONCE = 4;
@@ -112,7 +113,7 @@ Prefer the specific skill over a broad one when both fit. Use only skill_id valu
 
 const OCCUPATION_SYSTEM = `You decide which occupations a person's work belongs to. You get their job titles, their work statements, and candidate occupations from ESCO and O*NET that share skills with them.
 
-Choose the occupations that the statements show the person actually doing, at most ${MAX_OCCUPATIONS}. A person can hold several at once or move between them over a career (for example an analyst who later manages a team), but do not choose occupations that only share a general skill, or two candidates that are the same job under different names: keep the closer one. Use only occupation_id values from the candidate list. Give a one-sentence reason for each.
+Choose the occupations that the statements show the person actually doing, at most ${MAX_OCCUPATIONS}. A person can hold several at once or move between them over a career (for example an analyst who later manages a team), and a short placement in another line of work counts too, but do not choose occupations that only share a general skill, or two candidates that are the same job under different names: keep the closer one. Use only occupation_id values from the candidate list. Give a one-sentence reason for each.
 
 Then, in assignments, give every statement the one chosen occupation that piece of work belongs to most, or null when it belongs to none of them. The time the person spent on each statement is added up per occupation, so assign each statement by the work it describes, not by the job title it sits under.`;
 
@@ -229,6 +230,7 @@ export async function analyse(
   const topSkills = top(skills, TOP_SKILLS);
   let occupations: Report["occupations"] = [];
   let other = 0;
+  let minor: NonNullable<Report["minor_occupations"]> = [];
   let levels = new Map<string, { level: number; reason: string }>();
   if (skills.size > 0) {
     onStep("occupations");
@@ -297,15 +299,22 @@ export async function analyse(
               })),
             )
           : occupationShares(skills, new Map(chosen.map((id) => [id, linked.get(id) ?? new Map()])));
-      occupations = top(shares, TOP_OCCUPATIONS).map(([id, share]) => ({
+      const withYears = (id: string) => (spent.has(id) ? { years: round(spent.get(id)!) } : {});
+      occupations = top(shares, TOP_OCCUPATIONS, MIN_OCCUPATION_SHARE).map(([id, share]) => ({
         id,
         name: names.get(id)!,
         share,
         evidence: [reasons.get(id)!],
-        ...(spent.has(id) ? { years: round(spent.get(id)!) } : {}),
+        ...withYears(id),
       }));
+      // The rest of the chosen occupations: beyond the top three, or under 5%.
+      const shown = new Set(occupations.map((item) => item.id));
+      minor = top(shares, Infinity)
+        .filter(([id]) => !shown.has(id))
+        .slice(0, MAX_MINOR)
+        .map(([id, share]) => ({ id, name: names.get(id)!, share, ...withYears(id) }));
       other = 1 - occupations.reduce((sum, item) => sum + item.share, 0);
-      if (!shares.has(OTHER) && other < 1e-9) other = 0;
+      if (other < 1e-9) other = 0;
     }
 
     levels = new Map(
@@ -336,6 +345,7 @@ export async function analyse(
     matched_statements: matched.size,
     occupations,
     other_occupations: Math.max(0, other),
+    minor_occupations: minor,
     skills: rated,
   };
 }

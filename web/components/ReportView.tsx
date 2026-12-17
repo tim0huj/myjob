@@ -16,6 +16,8 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
   if (report.other_occupations > 0.0005) {
     slices.push({ key: "other", label: text.other, value: report.other_occupations, color: "var(--other)" });
   }
+  const minor = report.minor_occupations ?? [];
+  const unplaced = minor.length > 0 ? report.other_occupations - minor.reduce((sum, item) => sum + item.share, 0) : 0;
   const largest = Math.max(...report.skills.map((skill) => skill.share), 0);
   const LEVELS = [1, 2, 3, 4, 5] as const;
 
@@ -53,6 +55,20 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
                   </div>
                 </li>
               ))}
+              {report.other_occupations > 0.0005 && (
+                <li>
+                  <span className="swatch" style={{ background: "var(--other)" }} />
+                  <div>
+                    <strong>{text.other}</strong> <span className="muted">{percent(report.other_occupations)}</span>
+                    <p>
+                      {[
+                        ...minor.map((item) => `${item.name} ${percent(item.share)}`),
+                        ...(unplaced > 0.0005 ? [`${text.unplaced} ${percent(unplaced)}`] : []),
+                      ].join(" · ")}
+                    </p>
+                  </div>
+                </li>
+              )}
             </ol>
           </>
         ) : (

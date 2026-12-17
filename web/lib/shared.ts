@@ -18,6 +18,10 @@ export const ReportShape = z.object({
   matched_statements: z.number(),
   occupations: z.array(Share).max(5),
   other_occupations: z.number(),
+  minor_occupations: z
+    .array(z.object({ id: z.string(), name: z.string(), share: z.number(), years: z.number().optional() }))
+    .max(10)
+    .optional(),
   skills: z.array(Share).max(10),
 });
 

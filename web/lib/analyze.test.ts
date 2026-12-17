@@ -36,7 +36,7 @@ test("a role counts for its length however many statements describe it", () => {
   assert.deepEqual(weights[4], { years: 0.25, dated: false });
 });
 
-test("occupation shares follow the time assigned, small ones fold into other", () => {
+test("occupation shares follow the time assigned, unassigned work is other", () => {
   const shares = occupationSharesByTime([
     { occupationId: "a", weight: 8 },
     { occupationId: "b", weight: 1.7 },
@@ -44,8 +44,8 @@ test("occupation shares follow the time assigned, small ones fold into other", (
     { occupationId: null, weight: 0.1 },
   ]);
   assert.ok(Math.abs(shares.get("a")! - 0.8) < 1e-9);
-  assert.ok(Math.abs(shares.get("other")! - 0.03) < 1e-9);
-  assert.equal(shares.has("c"), false);
+  assert.ok(Math.abs(shares.get("c")! - 0.02) < 1e-9);
+  assert.ok(Math.abs(shares.get("other")! - 0.01) < 1e-9);
 });
 
 // A long first job in one occupation and a short second job in another.
@@ -61,6 +61,7 @@ class FakeLlm implements Llm {
             { title: "Team lead", start: "2025-01", end: null, ongoing: true },
           ],
           statements: [
+            { document: 1, role: 2, text: "Checked one weld.", search_terms: [], start: "2025-01", end: "2025-01", ongoing: false },
             { document: 1, role: 1, text: "Welded steel frames.", search_terms: ["welding"], start: null, end: null, ongoing: false },
             { document: 1, role: 2, text: "Planned the team's shifts.", search_terms: ["planning"], start: null, end: null, ongoing: false },
             { document: 1, role: 2, text: "Trained new welders.", search_terms: ["training"], start: null, end: null, ongoing: false },
@@ -71,9 +72,9 @@ class FakeLlm implements Llm {
         SkillJudgement,
         {
           results: [
-            { statement: 1, skills: [{ skill_id: "weld", confidence: 1 }] },
-            { statement: 2, skills: [{ skill_id: "plan", confidence: 1 }] },
-            { statement: 3, skills: [{ skill_id: "weld", confidence: 0.6 }, { skill_id: "made-up", confidence: 1 }] },
+            { statement: 2, skills: [{ skill_id: "weld", confidence: 1 }] },
+            { statement: 3, skills: [{ skill_id: "plan", confidence: 1 }] },
+            { statement: 4, skills: [{ skill_id: "weld", confidence: 0.6 }, { skill_id: "made-up", confidence: 1 }] },
           ],
         },
       ],
@@ -83,12 +84,14 @@ class FakeLlm implements Llm {
           occupations: [
             { occupation_id: "welder", reason: "Welds." },
             { occupation_id: "supervisor", reason: "Leads." },
+            { occupation_id: "inspector", reason: "Inspects." },
             { occupation_id: "made-up", reason: "No." },
           ],
           assignments: [
-            { statement: 1, occupation_id: "welder" },
-            { statement: 2, occupation_id: "supervisor" },
+            { statement: 1, occupation_id: "inspector" },
+            { statement: 2, occupation_id: "welder" },
             { statement: 3, occupation_id: "supervisor" },
+            { statement: 4, occupation_id: "supervisor" },
           ],
         },
       ],
@@ -111,6 +114,7 @@ const store: Store = {
     new Map([
       ["welder", new Map([["weld", 1]])],
       ["supervisor", new Map([["plan", 1]])],
+      ["inspector", new Map([["weld", 0.5]])],
     ]),
   occupationNames: async (ids) => new Map(ids.map((id) => [id, id])),
 };
@@ -119,9 +123,11 @@ test("ten years of welding outweigh two years of leading, and skills get levels"
   const report = await analyse([{ kind: "resume", text: "cv" }], new FakeLlm(), store, () => {}, new Date(2026, 11, 17));
   assert.deepEqual(report.occupations.map((o) => [o.name, Math.round(o.share * 1000) / 1000, o.years]), [
     ["welder", 0.833, 10],
-    ["supervisor", 0.167, 2],
+    ["supervisor", 0.163, 2],
   ]);
-  assert.equal(report.other_occupations, 0);
+  // One month of inspection is under 5%: listed by name, not in the ring.
+  assert.deepEqual(report.minor_occupations!.map((o) => o.name), ["inspector"]);
+  assert.ok(Math.abs(report.other_occupations - report.minor_occupations![0].share) < 1e-9);
   assert.deepEqual(report.skills.map((s) => [s.id, s.level, s.years]), [
     ["plan", 5, 2], // a level outside 1..5 is clamped
     ["weld", 4, 12],
