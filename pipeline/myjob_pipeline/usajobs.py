@@ -12,6 +12,7 @@ named as the source and that results are not presented as official.
 
 import datetime as dt
 import json
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -34,7 +35,11 @@ TEXT_FIELDS = (
     "majorDutiesList",
     "requirementsQualifications",
     "requirementsEducation",
-    "requirementsConditionsOfEmployment",
+)
+
+# Wording that most announcements carry and that reads like a skill without being one.
+_BOILERPLATE = re.compile(
+    r"Office of Personnel Management|E-Verify|application process|Public Law|Selective Service", re.IGNORECASE
 )
 
 Fetch = Callable[[str], dict]
@@ -110,7 +115,7 @@ def to_posting(row: dict, texts: dict | None) -> Posting | None:
     opened = _date(_field(row, "positionOpenDate"))
     if not number or not title or not opened:
         return None
-    parts = [clean_text(str(_field(texts, name) or "")) for name in TEXT_FIELDS] if texts else []
+    parts = [_BOILERPLATE.sub(" ", clean_text(str(_field(texts, name) or ""))) for name in TEXT_FIELDS] if texts else []
     return Posting(
         source=SOURCE,
         source_id=str(number),

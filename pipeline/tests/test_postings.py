@@ -34,6 +34,13 @@ SKILLS = [
     ("skl_acc", "accounting", "knowledge", True),
     ("skl_comm", "communication", "skill", True),
     ("skl_sheets", "use spreadsheets software", "skill", True),
+    ("skl_sheets", "MS Excel", "skill", False),
+    ("skl_docs", "provide technical documentation", "skill", True),
+    ("skl_docs", "provide documents", "skill", False),
+    ("skl_act", "Act!", "tool", True),
+    ("skl_gas", "natural gas", "knowledge", True),
+    ("skl_gas", "NG", "knowledge", False),
+    ("skl_science", "Science", "skill", True),
 ]
 
 
@@ -68,6 +75,9 @@ def test_skills_are_found_by_name_only_where_the_name_is_unmistakable():
     assert find("Experience in Project Management and accounting; strong communication") == {"skl_pm", "skl_acc"}
     assert find("Must use spreadsheet software daily") == {"skl_sheets"}
     assert find("sql") == set()
+    # other labels count only when written like a product; loose paraphrases do not
+    assert find("Builds reports in MS Excel and must provide documents") == {"skl_sheets"}
+    assert find("Managing programs under the Authorization Act of the National Guard (NG). Science degree") == set()
 
 
 def posting(number, title, text="", day=3):
@@ -102,7 +112,7 @@ def fake_usajobs(url):
     if "announcementtext" in url:
         return {
             "paging": {"metadata": {"totalCount": 1, "pageSize": 1000, "continuationToken": None}, "next": None},
-            "data": [{"usajobsControlNumber": 11, "duties": "<p>Writes SQL.</p>", "howToApply": "Send a resume."}],
+            "data": [{"usajobsControlNumber": 11, "duties": "<p>Writes SQL. The Office of Personnel Management decides.</p>", "howToApply": "Send a resume."}],
         }
     if "continuationtoken=abc" in url:
         return {"paging": {"metadata": {"continuationToken": None}}, "data": [
@@ -122,5 +132,5 @@ def fake_usajobs(url):
 def test_usajobs_pages_are_followed_and_texts_joined():
     found = list(usajobs.collect(dt.date(2026, 11, 1), dt.date(2026, 11, 2), fetch=fake_usajobs, pause=0))
     assert [(p.source_id, p.title, p.codes) for p in found] == [("11", "Data Analyst", ("1530",)), ("12", "Nurse", ("0610",))]
-    assert found[0].text == "Writes SQL." and found[0].closed == dt.date(2026, 11, 15)
+    assert found[0].text.split(" The ")[0] == "Writes SQL." and found[0].closed == dt.date(2026, 11, 15)
     assert found[0].url == "https://www.usajobs.gov/job/11" and found[1].text == ""

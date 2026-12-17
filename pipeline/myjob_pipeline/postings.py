@@ -26,7 +26,6 @@ from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from .dedupe import _stem
 from .unify import normalise_label
 from .vectors import MODEL, Vectors, top_k
 
@@ -159,8 +158,25 @@ _AMBIGUOUS_NAMES = frozenset(
 )
 
 
+def _singular(word: str) -> str:
+    """The word without a plural ending. Nothing more is cut: with "-ing" and "-ation" gone,
+    "managing programs" would read as "manage programming"."""
+    if len(word) > 4 and word.endswith("ies"):
+        return word[:-3] + "y"
+    if len(word) > 4 and word.endswith(("ses", "xes", "ches", "shes")):
+        return word[:-2]
+    if len(word) > 3 and word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        return word[:-1]
+    return word
+
+
 def _phrase_key(words: Iterable[str]) -> tuple[str, ...]:
-    return tuple(_stem(w) for w in words)
+    return tuple(_singular(w) for w in words)
+
+
+def _is_proper(label: str) -> bool:
+    """Written like a product or a standard: with a capital or a digit somewhere."""
+    return any(c.isupper() or c.isdigit() for c in label)
 
 
 class SkillMatcher:
@@ -168,12 +184,18 @@ class SkillMatcher:
 
     labels: (skill id, label, kind, is the skill's own name) for every English label.
 
-    A label of several words matches whatever its capitalisation or word endings
+    Only a skill's own name counts, and of its other labels only those written like a
+    product or a standard ("MS Excel"): the other labels of ESCO are loose paraphrases
+    ("provide documents" for "provide technical documentation") that ordinary sentences
+    contain by chance.
+
+    A name of several words matches whatever its capitalisation, singular or plural
     ("spreadsheets software" and "Spreadsheet Software"), with the words in the same order.
-    A one-word label matches only when it can hardly mean anything else: a name
-    written with capitals, digits or signs that appears exactly so ("SQL", "C++",
-    "JavaScript"), a capitalised product name away from the start of a sentence
-    ("Tableau"), or the own name of a field of knowledge ("accounting").
+    A one-word name matches only when it can hardly mean anything else: written with
+    capitals, digits or signs and appearing exactly so ("SQL", "C++", "JavaScript"), a
+    capitalised tool name away from the start of a sentence ("Tableau"), or the name of
+    a field of knowledge written in lower case ("accounting", but not O*NET's broad
+    "Administrative" or "Design").
     """
 
     def __init__(self, labels: Iterable[tuple[str, str, str, bool]]):
@@ -182,8 +204,9 @@ class SkillMatcher:
         self._exact: dict[str, str] = {}  # one word, as written
         self._plain: dict[str, str] = {}  # one word, any capitalisation
         for skill_id, label, kind, is_name in sorted(labels):
-            words = _WORD.findall(re.sub(r"\s*\([^)]*\)", "", label))
-            if not words or len(words) > MAX_PHRASE_WORDS:
+            bare = re.sub(r"\s*\([^)]*\)", "", label).strip()
+            words = _WORD.findall(bare)
+            if not words or len(words) > MAX_PHRASE_WORDS or not (is_name or _is_proper(bare)):
                 continue
             if len(words) > 1:
                 key = _phrase_key(w.lower() for w in words)
@@ -192,12 +215,13 @@ class SkillMatcher:
                     named.setdefault(key, skill_id)
                 continue
             word = words[0]
-            if len(word) < 2 or word in _AMBIGUOUS_NAMES:
+            if not is_name or word != bare or len(word) < 2 or word in _AMBIGUOUS_NAMES:
                 continue
-            if word.lower() != word:
+            marked = word[1:].lower() != word[1:] or not word.isalpha()
+            if marked or (word[0].isupper() and kind == "tool"):
                 self._exact.setdefault(word, skill_id)
-            elif is_name and kind == "knowledge" and len(word) >= 5:
-                self._plain.setdefault(word, skill_id)
+            elif kind == "knowledge" and word.islower() and len(word) >= 5:
+                self._plain.setdefault(word.lower(), skill_id)
         # A phrase that several skills share means the one it is the name of, or nothing.
         self._phrases = {
             key: (next(iter(ids)) if len(ids) == 1 else named.get(key)) for key, ids in phrases.items()
@@ -209,7 +233,7 @@ class SkillMatcher:
         found: set[str] = set()
         for line in text.split("\n"):
             tokens = [(m.group(), m.start()) for m in _WORD.finditer(line)]
-            stems = [_stem(word.lower()) for word, _ in tokens]
+            stems = [_singular(word.lower()) for word, _ in tokens]
             for i, (word, start) in enumerate(tokens):
                 for size in range(min(self._longest, len(tokens) - i), 1, -1):
                     skill_id = self._phrases.get(tuple(stems[i : i + size]))
