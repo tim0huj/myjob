@@ -184,11 +184,11 @@ jobs:
           job_description=../pipeline/samples/job_description_en.txt
       - name: Analyse Korean sample document
         working-directory: web
-        run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_ko.txt
+        run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_ko.txt survey=ko
       # Long product development career on PLC-based equipment: must not come out as electromechanics.
       - name: Analyse engineer sample document
         working-directory: web
-        run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_engineer_en.txt
+        run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_engineer_en.txt survey=en
 
   # Puts an old version of the map back: downloads its snapshot from the release
   # map-vN and publishes it as a new version with the old content.

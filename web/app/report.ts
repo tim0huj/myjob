@@ -8,6 +8,10 @@ export type Share = {
   level?: number; // skills: 1 to 5 on the NIH Proficiency Scale
   reason?: string; // skills: what decided the level
   group?: string; // occupations: the broad occupational group (ISCO-08 sub-major group)
+  // Set once the follow-up survey changed or confirmed this entry (lib/survey.ts).
+  // skills: `document` is the level estimated from the documents, `answer` the level the
+  // person chose. occupations: `document` is the share before the survey.
+  survey?: { document?: number; answer?: number };
 };
 
 export type Report = {
@@ -20,6 +24,8 @@ export type Report = {
   // of other_occupations is work that fits none of the occupations.
   minor_occupations?: (Omit<Share, "evidence"> & { evidence?: string[] })[];
   skills: Share[];
+  // Present when the person's survey answers were applied: how many questions they answered.
+  survey?: { version: string; answered: number };
 };
 
 export const percent = (value: number) => `${(value * 100).toFixed(1)}%`;

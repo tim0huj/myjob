@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ReportView } from "@/components/ReportView";
+import { Survey } from "@/components/Survey";
 import type { Report } from "../report";
 import { t, type Lang } from "../text";
 import { ACCEPT, accepted, clearTemp, loadTemp, MAX_BYTES, putTemp, removeTemp, toBase64, type Slot } from "./tempFiles";
@@ -58,6 +59,8 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
   const [error, setError] = useState<ErrorKey | null>(null);
   const [stopped, setStopped] = useState(false); // the error ended a running analysis
   const [report, setReport] = useState<Report | null>(null);
+  // The report from the documents alone; `report` may carry survey corrections on top.
+  const [base, setBase] = useState<Report | null>(null);
   const [leaveTo, setLeaveTo] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
   const [improve, setImprove] = useState(false);
@@ -232,6 +235,7 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
           if (event.error) return stop(known(event.error));
           if (event.report) {
             setReport(event.report);
+            setBase(event.report);
             setView("result");
             window.scrollTo(0, 0);
             return;
@@ -408,6 +412,18 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
       {view === "result" && report && (
         <>
           <ReportView report={report} lang={lang} tag={text.result} />
+          {base && base.skills.length > 0 && (
+            <Survey
+              key={lang}
+              original={base}
+              lang={lang}
+              code={code}
+              onChange={(next) => {
+                setReport(next);
+                setShared(null); // a link made earlier shows the earlier numbers
+              }}
+            />
+          )}
           <section className="card form">
             <h2>{text.share.title}</h2>
             {shared ? (
