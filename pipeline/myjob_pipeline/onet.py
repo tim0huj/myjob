@@ -1,6 +1,9 @@
 """Parser for the O*NET database text download (onetcenter.org, tab-delimited files).
 
-Files used: "Occupation Data.txt", "Skills.txt", "Knowledge.txt", "Technology Skills.txt".
+Database 31.0 and later split skills into "Essential Skills.txt", "Transferable Skills.txt"
+and "Software Skills.txt"; earlier releases have "Skills.txt" and "Technology Skills.txt".
+Both layouts are read. Other files used: "Occupation Data.txt", "Knowledge.txt" and,
+for alternative job titles, "Job Titles.txt".
 """
 
 import csv
@@ -23,15 +26,32 @@ def _rows(path: Path) -> Iterator[dict[str, str]]:
         yield from csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE)
 
 
+def _job_titles(directory: Path) -> dict[str, list[str]]:
+    path = directory / "Job Titles.txt"
+    titles: dict[str, list[str]] = {}
+    if path.exists():
+        for row in _rows(path):
+            titles.setdefault(row["O*NET-SOC Code"], []).append(row["Job Title"].strip())
+    return titles
+
+
 def parse_occupations(directory: Path) -> Iterator[OccupationRecord]:
+    job_titles = _job_titles(directory)
     for row in _rows(directory / "Occupation Data.txt"):
+        code = row["O*NET-SOC Code"]
         title = row["Title"].strip()
+        labels = [Label("en", title, preferred=True)]
+        seen = {title.lower()}
+        for alt in job_titles.get(code, []):
+            if alt and alt.lower() not in seen:
+                seen.add(alt.lower())
+                labels.append(Label("en", alt))
         yield OccupationRecord(
             source=SOURCE,
-            code=row["O*NET-SOC Code"],
+            code=code,
             name=title,
             description=row["Description"].strip(),
-            labels=(Label("en", title, preferred=True),),
+            labels=tuple(labels),
         )
 
 
@@ -67,7 +87,7 @@ def _parse_technology(path: Path) -> tuple[dict[str, SkillRecord], list[Relation
     skills: dict[str, SkillRecord] = {}
     relations: dict[tuple[str, str], RelationRecord] = {}
     for row in _rows(path):
-        name = row["Example"].strip()
+        name = (row.get("Workplace Example") or row["Example"]).strip()
         code = f"tech:{name.lower()}"
         skills.setdefault(
             code,
@@ -76,7 +96,7 @@ def _parse_technology(path: Path) -> tuple[dict[str, SkillRecord], list[Relation
                 code,
                 name,
                 "tool",
-                description=row.get("Commodity Title", "").strip(),
+                description=(row.get("Element Name") or row.get("Commodity Title") or "").strip(),
                 labels=(Label("en", name, preferred=True),),
             ),
         )
@@ -97,10 +117,16 @@ def parse_skills_and_relations(
     """Returns every skill, knowledge area and tool, with its links to occupations."""
     skills: dict[str, SkillRecord] = {}
     relations: list[RelationRecord] = []
+    if (directory / "Essential Skills.txt").exists():
+        skill_files = ["Essential Skills.txt", "Transferable Skills.txt"]
+        technology_file = "Software Skills.txt"
+    else:
+        skill_files = ["Skills.txt"]
+        technology_file = "Technology Skills.txt"
     parts = [
-        _parse_elements(directory / "Skills.txt", "skill"),
+        *(_parse_elements(directory / name, "skill") for name in skill_files),
         _parse_elements(directory / "Knowledge.txt", "knowledge"),
-        _parse_technology(directory / "Technology Skills.txt"),
+        _parse_technology(directory / technology_file),
     ]
     for part_skills, part_relations in parts:
         skills.update(part_skills)
