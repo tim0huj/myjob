@@ -1,20 +1,109 @@
 {
-  "job_titles": ["Purchasing Team Manager", "Trade Team Staff"],
-  "statements": 11,
-  "matched_statements": 11,
+  "job_titles": [
+    "Purchasing Manager",
+    "Staff (Trade Team)"
+  ],
+  "statements": 9,
+  "matched_statements": 9,
   "occupations": [
-    {"id": "occ_000527", "name": "purchaser", "share": 0.410, "evidence": ["They handle purchase orders and goods receipts in SAP, source new suppliers and secure alternative suppliers when deliveries are delayed."]},
-    {"id": "occ_000702", "name": "purchasing manager", "share": 0.306, "evidence": ["As Purchasing Team Manager they negotiate supplier prices, review purchase contracts and report on purchasing performance."]},
-    {"id": "occ_002087", "name": "supply chain manager", "share": 0.285, "evidence": ["Their trade role covers import logistics: they prepare customs clearance documents, coordinate transport with freight forwarders and align supply schedules with production planning."]}
+    {
+      "id": "occ_000702",
+      "name": "purchasing manager",
+      "share": 0.5454545454545454,
+      "evidence": [
+        "As Purchasing Manager the person negotiated supplier prices, sourced and audited suppliers, managed contracts and reported purchasing performance."
+      ],
+      "years": 6
+    },
+    {
+      "id": "occ_001220",
+      "name": "import export specialist",
+      "share": 0.45454545454545453,
+      "evidence": [
+        "As Trade Team Staff the person prepared customs clearance documents, managed shipping schedules with forwarders and communicated with overseas clients."
+      ],
+      "years": 5
+    }
   ],
   "other_occupations": 0,
   "skills": [
-    {"id": "skl_008699", "name": "perform procurement processes", "share": 0.090, "evidence": ["Negotiated annual unit prices with 12 semiconductor component suppliers, reducing purchasing costs by 8%.", "Manages purchase orders and goods receipts using SAP ERP.", "Identifies and sources new suppliers."]},
-    {"id": "skl_000939", "name": "identify suppliers", "share": 0.071, "evidence": ["Identifies and sources new suppliers.", "Secures alternative suppliers when delivery delays occur."]},
-    {"id": "skl_013951", "name": "Coordination", "share": 0.045, "evidence": ["Coordinates schedules with the production planning team when delivery delays occur.", "Managed transport schedules with freight forwarders for import shipments."]},
-    {"id": "skl_019034", "name": "Microsoft Excel", "share": 0.037, "evidence": ["Prepares monthly purchasing performance reports in Excel."]},
-    {"id": "skl_020910", "name": "SAP ERP", "share": 0.037, "evidence": ["Manages purchase orders and goods receipts using SAP ERP."]},
-    {"id": "skl_006985", "name": "negotiate price", "share": 0.036, "evidence": ["Negotiated annual unit prices with 12 semiconductor component suppliers, reducing purchasing costs by 8%."]},
-    {"id": "skl_010892", "name": "negotiate supplier arrangements", "share": 0.035, "evidence": ["Negotiated annual unit prices with 12 semiconductor component suppliers, reducing purchasing costs by 8%."]}
+    {
+      "id": "skl_005218",
+      "name": "negotiate terms with suppliers",
+      "share": 0.05292042336338691,
+      "evidence": [
+        "Negotiated annual unit prices with 12 semiconductor component suppliers, reducing purchasing costs by 8%.",
+        "Reviews draft purchase contracts and negotiates terms with the legal team."
+      ],
+      "level": 3,
+      "reason": "As Purchasing Manager they independently negotiated annual prices with 12 suppliers, cutting costs by 8%, which is solid practical application but shows no method improvement or training of others.",
+      "years": 6
+    },
+    {
+      "id": "skl_011995",
+      "name": "arrange customs documents",
+      "share": 0.04557036456291651,
+      "evidence": [
+        "Prepared customs clearance documents for imports from China and Vietnam."
+      ],
+      "level": 3,
+      "reason": "They prepared customs clearance documents for imports from China and Vietnam over five years of professional work, which is routine independent use.",
+      "years": 5
+    },
+    {
+      "id": "skl_001716",
+      "name": "Chinese",
+      "share": 0.04508036064288515,
+      "evidence": [
+        "Communicated with overseas clients by email and video conference in English and Chinese."
+      ],
+      "level": 3,
+      "reason": "They used Chinese professionally with overseas clients by email and video conference over several years.",
+      "years": 5
+    },
+    {
+      "id": "skl_006021",
+      "name": "English",
+      "share": 0.04508036064288515,
+      "evidence": [
+        "Communicated with overseas clients by email and video conference in English and Chinese."
+      ],
+      "level": 3,
+      "reason": "They used English professionally with overseas clients by email and video conference over several years.",
+      "years": 5
+    },
+    {
+      "id": "skl_007949",
+      "name": "communicate with shipment forwarders",
+      "share": 0.04410035280282243,
+      "evidence": [
+        "Managed shipping schedules with freight forwarders."
+      ],
+      "level": 3,
+      "reason": "They managed shipping schedules with freight forwarders as part of routine trade work, with no evidence of leading or improving the process.",
+      "years": 5
+    },
+    {
+      "id": "skl_000734",
+      "name": "communicate with customers",
+      "share": 0.04312034496275971,
+      "evidence": [
+        "Communicated with overseas clients by email and video conference in English and Chinese."
+      ],
+      "level": 3,
+      "reason": "They communicated regularly with overseas clients over five years, which is independent practical use with no sign of training others.",
+      "years": 5
+    },
+    {
+      "id": "skl_022350",
+      "name": "Video conference software",
+      "share": 0.041650333202665625,
+      "evidence": [
+        "Communicated with overseas clients by email and video conference in English and Chinese."
+      ],
+      "level": 3,
+      "reason": "They used video conferencing routinely for client communication in a professional setting, which is practical everyday use.",
+      "years": 5
+    }
   ]
 }
