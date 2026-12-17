@@ -122,3 +122,31 @@ def test_unmatched_onet_occupations_become_their_own_nodes():
     assert by_name["Unmapped Job"][0] == "occ_000004"
     assert ("occ_000004", "skl_000004", 0.5, "optional", "onet") in out.links
     assert "Data Scientists" not in by_name
+
+
+def test_onet_skill_with_an_esco_name_reuses_the_esco_skill():
+    from myjob_pipeline.models import OccupationRecord, RelationRecord, SkillRecord
+
+    unifier = unify.Unifier()
+    unifier.add_esco(
+        unify.parse_isco_groups(FIXTURES),
+        esco.parse_occupations(FIXTURES),
+        esco.parse_skills(FIXTURES),  # skl_000002 is the ESCO knowledge "statistics"
+        esco.parse_relations(FIXTURES),
+    )
+    counts = unifier.add_onet(
+        [OccupationRecord("onet", "99-0000.00", "Unmapped Job")],
+        [SkillRecord("onet", "tech:statistics", "Statistics (software)", "tool")],
+        [RelationRecord("onet", "99-0000.00", "tech:statistics", "optional", 0.5)],
+        [],
+    )
+    out = unifier.out
+    assert counts["skills_merged"] == 1
+    assert len(out.skills) == 2  # nothing new
+    assert out.links[-1] == ("occ_000003", "skl_000002", 0.5, "optional", "onet")
+
+
+def test_normalise_label():
+    assert unify.normalise_label("Ruby (computer programming)") == "ruby"
+    assert unify.normalise_label("Objective-C") == unify.normalise_label("Objective C")
+    assert unify.normalise_label("C++") != unify.normalise_label("C#")

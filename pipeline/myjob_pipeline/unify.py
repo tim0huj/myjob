@@ -81,6 +81,14 @@ MATCHED_SOURCE = "onet-match"
 # rates as important (weight 0.5 = importance 3 of 5) are worth linking.
 MIN_GENERAL_SKILL_WEIGHT = 0.5
 
+
+
+def normalise_label(text: str) -> str:
+    """Lower case, without a trailing "(...)" qualifier or punctuation: "Ruby (computer programming)" -> "ruby"."""
+    text = re.sub(r"\s*\([^)]*\)", "", text.lower())
+    return re.sub(r"[^a-z0-9+#.]+", " ", text).strip()
+
+
 _ISCO_URI = re.compile(r"/esco/isco/C(\d+)$")
 
 
@@ -124,6 +132,8 @@ class Unifier:
         self._esco_occupation: dict[str, str] = {}  # ESCO URI -> unified id
         self._esco_isco: dict[str, str | None] = {}  # ESCO URI -> ISCO code
         self._aliases: set[tuple] = set()
+        # Normalised ESCO preferred skill name -> unified id; None where two skills share a name.
+        self._esco_skill_by_name: dict[str, str | None] = {}
 
     def _alias(self, target_type: str, target_id: str, lang: str, label: str, source: str, code: str) -> None:
         key = (target_type, target_id, lang, label, source)
@@ -158,6 +168,8 @@ class Unifier:
         for record in sorted(skills, key=lambda r: r.code):
             new_id = self._skill_ids.get(record.code)
             skill_by_code[record.code] = new_id
+            name = normalise_label(record.name)
+            self._esco_skill_by_name[name] = None if name in self._esco_skill_by_name else new_id
             out.skills.append((new_id, record.name, record.description, record.kind))
             for label in record.labels:
                 self._alias("skill", new_id, label.lang, label.text, record.source, record.code)
@@ -215,7 +227,15 @@ class Unifier:
                 self._alias("occupation", new_id, label.lang, label.text, record.source, record.code)
 
         skill_by_code: dict[str, tuple[str, str]] = {}
+        counts["skills_merged"] = 0
         for record in sorted(skills, key=lambda r: r.code):
+            same = self._esco_skill_by_name.get(normalise_label(record.name))
+            if same:  # ESCO already has a skill of this name: reuse it
+                counts["skills_merged"] += 1
+                skill_by_code[record.code] = (same, record.kind)
+                for label in record.labels:
+                    self._alias("skill", same, label.lang, label.text, MATCHED_SOURCE, record.code)
+                continue
             new_id = self._skill_ids.get(record.code)
             skill_by_code[record.code] = (new_id, record.kind)
             out.skills.append((new_id, record.name, record.description, record.kind))
@@ -283,12 +303,25 @@ def existing_ids(conn, target_type: str) -> dict[str, str]:
 
 
 def write(conn, unified: Unified) -> dict[str, int]:
+    """Replaces the unified tables with this build, in one transaction.
+
+    The tables are derived entirely from the sources, so rows that this build no
+    longer produces are removed. Ids survive because they were read before this call.
+    """
     counts = {}
     with conn.cursor() as cur:
-        for name, sql in _SQL.items():
-            rows = getattr(unified, name)
-            cur.executemany(sql, rows)
-            counts[name] = len(rows)
+        for name in ("occupations", "skills"):
+            cur.executemany(_SQL[name], getattr(unified, name))
+        cur.execute("DELETE FROM occupation_skill")
+        cur.execute("DELETE FROM alias")
+        cur.execute("DELETE FROM skill WHERE id <> ALL(%s)", ([row[0] for row in unified.skills],))
+        counts["skills_removed"] = cur.rowcount
+        cur.execute("DELETE FROM occupation WHERE id <> ALL(%s)", ([row[0] for row in unified.occupations],))
+        counts["occupations_removed"] = cur.rowcount
+        for name in ("aliases", "links"):
+            cur.executemany(_SQL[name], getattr(unified, name))
+        for name in _SQL:
+            counts[name] = len(getattr(unified, name))
     conn.commit()
     return counts
 
