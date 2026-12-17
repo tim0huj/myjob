@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PrintButton } from "@/components/PrintButton";
 import { ReportView } from "@/components/ReportView";
 import { loadShared } from "@/lib/shared";
 import { t, type Lang } from "../../text";
@@ -30,6 +31,7 @@ async function SharedPage({ params }: Pick<PageProps<"/r/[id]">, "params">) {
         </nav>
       </header>
       <ReportView report={saved.report} lang={lang} tag={text.shared} />
+      <PrintButton label={text.pdf.button} note={text.pdf.note} title={text.pdf.title(saved.report.job_titles[0] ?? "")} />
     </main>
   );
 }

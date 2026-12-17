@@ -55,6 +55,10 @@ from which kind of candidate; how results move between method versions; cost and
   (feedback: "PLC" pulled verification and validation work towards electromechanics); secondary
   occupation at 20%; occupation candidates also from names proposed by meaning; ISCO group shown;
   run record added.
+- 2026-12-18.1: KPI, work output and work log files and a spoken interview are read as well as the
+  resume and job description. The reading step is told what each kind is evidence of (a KPI shows
+  the work behind the target, a log's repeated lines are one activity) and to attach them to the
+  resume's roles. Their weights were already set: KPI, output and work log 1.0, interview 0.8.
 
 ## Known limits
 
