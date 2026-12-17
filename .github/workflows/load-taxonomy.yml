@@ -9,12 +9,18 @@ on:
         description: O*NET database version
         default: "31.1"
         required: true
+      task:
+        description: "load = rebuild the map, analyze = run the sample analysis"
+        type: choice
+        options: [load, analyze]
+        default: load
 
 permissions:
   contents: read
 
 jobs:
   load:
+    if: inputs.task != 'analyze'
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
@@ -101,3 +107,39 @@ jobs:
         run: psql "$DATABASE_URL" -c "SELECT source, version, kind, count(*) FROM source_record GROUP BY 1, 2, 3 ORDER BY 1, 2, 3"
           psql "$DATABASE_URL" -c "SELECT 'occupation' AS table, count(*) FROM occupation UNION ALL SELECT 'skill', count(*) FROM skill UNION ALL SELECT 'alias', count(*) FROM alias UNION ALL SELECT 'occupation_skill', count(*) FROM occupation_skill"
           psql "$DATABASE_URL" -c "SELECT source, count(*) FROM occupation_skill GROUP BY 1 ORDER BY 1"
+
+  # Runs the document analysis on the fictional sample documents. Needs the
+  # repository secrets DATABASE_URL and ANTHROPIC_API_KEY (three Claude API calls).
+  analyze:
+    if: inputs.task == 'analyze'
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - name: Check secrets
+        run: |
+          for name in DATABASE_URL ANTHROPIC_API_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is not set."
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pipeline
+        run: pip install -e pipeline
+      - name: Analyse sample documents
+        run: >
+          python -m myjob_pipeline.analyze
+          --doc resume=pipeline/samples/resume_en.txt
+          --doc job_description=pipeline/samples/job_description_en.txt
+          --json report.json
+      - name: Analyse Korean sample document
+        run: python -m myjob_pipeline.analyze --doc resume=pipeline/samples/resume_ko.txt --json report_ko.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sample-report
+          path: report*.json
