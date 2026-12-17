@@ -28,6 +28,15 @@ def _rows(path: Path) -> Iterator[dict[str, str]]:
         yield from csv.DictReader(f)
 
 
+def _concepts(path: Path) -> Iterator[dict[str, str]]:
+    """Concept rows, once each: the published files repeat a few concepts."""
+    seen: set[str] = set()
+    for row in _rows(path):
+        if row["conceptUri"] not in seen:
+            seen.add(row["conceptUri"])
+            yield row
+
+
 def _labels(row: dict[str, str], lang: str) -> tuple[Label, ...]:
     labels = [Label(lang, row["preferredLabel"].strip(), preferred=True)]
     seen = {labels[0].text.lower()}
@@ -40,7 +49,7 @@ def _labels(row: dict[str, str], lang: str) -> tuple[Label, ...]:
 
 
 def parse_occupations(directory: Path, lang: str = "en") -> Iterator[OccupationRecord]:
-    for row in _rows(directory / f"occupations_{lang}.csv"):
+    for row in _concepts(directory / f"occupations_{lang}.csv"):
         yield OccupationRecord(
             source=SOURCE,
             code=row["conceptUri"],
@@ -52,7 +61,7 @@ def parse_occupations(directory: Path, lang: str = "en") -> Iterator[OccupationR
 
 
 def parse_skills(directory: Path, lang: str = "en") -> Iterator[SkillRecord]:
-    for row in _rows(directory / f"skills_{lang}.csv"):
+    for row in _concepts(directory / f"skills_{lang}.csv"):
         skill_type = (row.get("skillType") or "").strip()
         yield SkillRecord(
             source=SOURCE,

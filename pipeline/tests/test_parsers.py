@@ -65,3 +65,10 @@ def test_onet_31_layout_reads_split_skill_files_and_job_titles():
     python = next(s for s in skills if s.code == "tech:python")
     assert python.description == "Object or component oriented development software"
     assert len(relations) == 4
+
+
+def test_esco_repeated_concept_rows_are_read_once(tmp_path):
+    header = "conceptType,conceptUri,iscoGroup,preferredLabel,altLabels,description\n"
+    row = "Occupation,http://data.europa.eu/esco/occupation/a1,2511,data analyst,,x\n"
+    (tmp_path / "occupations_en.csv").write_text(header + row + row)
+    assert len(list(esco.parse_occupations(tmp_path))) == 1

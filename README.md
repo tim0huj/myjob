@@ -41,6 +41,6 @@ Done: schema, ESCO and O*NET parsers, loader into `source_record`, share calcula
 Next: ISCO-08 and Korean (KSCO, NCS) parsers, unification into `occupation` / `skill`,
 map coordinates, then the analysis MVP and web app.
 
-The O*NET parser has been run against the real 31.1 download (1,016 occupations, 8,821
-skills and tools, 93,701 links). The ESCO parser is tested only against hand-made
-fixtures, and the loader's database write has not been run against PostgreSQL.
+Both parsers have been run against the real downloads: O*NET 31.1 (1,016 occupations,
+8,821 skills and tools, 93,701 links) and ESCO 1.2.1 (3,039 occupations, 13,939 skills,
+126,051 links). The loader's database write has not yet succeeded against PostgreSQL.
