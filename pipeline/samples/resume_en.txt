@@ -1,0 +1,17 @@
+Alex Morgan (fictional sample)
+Senior Data Analyst
+
+Northwind Retail Bank, Senior Data Analyst, 2022 - present
+- Build and maintain Tableau dashboards on branch sales and customer churn for the retail banking leadership team.
+- Write SQL in PostgreSQL and BigQuery to prepare monthly performance reports; cut report preparation from 3 days to 4 hours by automating it in Python (pandas, Airflow).
+- Designed and analysed A/B tests for the mobile app onboarding flow with the product team; the winning variant raised account activation by 6%.
+- Lead a team of three junior analysts: plan the weekly work, review their queries and coach them.
+- Present findings and recommendations to non-technical managers every month.
+
+Brightcart (e-commerce), Marketing Analyst, 2018 - 2022
+- Built a customer churn prediction model with scikit-learn (logistic regression, gradient boosting) used to target retention campaigns.
+- Managed Google Ads and email campaign budgets and reported return on ad spend weekly.
+- Segmented customers by purchase behaviour to support CRM campaigns in Salesforce.
+
+Education
+BSc Statistics, 2018
