@@ -118,3 +118,35 @@ CREATE TABLE IF NOT EXISTS contribution (
     target_id  TEXT,
     created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+
+-- Reports people chose to share by link, and the files they agreed to keep with them.
+CREATE TABLE IF NOT EXISTS shared_report (
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    report     JSONB NOT NULL,
+    lang       TEXT NOT NULL DEFAULT 'en',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS shared_file (
+    id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    report_id  UUID NOT NULL REFERENCES shared_report (id) ON DELETE CASCADE,
+    kind       TEXT NOT NULL,
+    filename   TEXT NOT NULL,
+    content    BYTEA NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- Supabase serves the public schema over its REST API. Row level security with
+-- no policies keeps personal tables reachable only through the database connection.
+ALTER TABLE app_user ENABLE ROW LEVEL SECURITY;
+ALTER TABLE user_document ENABLE ROW LEVEL SECURITY;
+ALTER TABLE statement ENABLE ROW LEVEL SECURITY;
+ALTER TABLE evidence ENABLE ROW LEVEL SECURITY;
+ALTER TABLE profile ENABLE ROW LEVEL SECURITY;
+ALTER TABLE pin ENABLE ROW LEVEL SECURITY;
+ALTER TABLE contribution ENABLE ROW LEVEL SECURITY;
+ALTER TABLE shared_report ENABLE ROW LEVEL SECURITY;
+ALTER TABLE shared_file ENABLE ROW LEVEL SECURITY;
+
+-- Lets the browser that created a shared report delete it later ("delete my data").
+ALTER TABLE shared_report ADD COLUMN IF NOT EXISTS delete_token TEXT;

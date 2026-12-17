@@ -1,0 +1,35 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { ReportView } from "@/components/ReportView";
+import { loadShared } from "@/lib/shared";
+import { t, type Lang } from "../../text";
+
+export default function Shared({ params }: PageProps<"/r/[id]">) {
+  return (
+    <Suspense>
+      <SharedPage params={params} />
+    </Suspense>
+  );
+}
+
+async function SharedPage({ params }: Pick<PageProps<"/r/[id]">, "params">) {
+  const { id } = await params;
+  const saved = process.env.DATABASE_URL ? await loadShared(id) : null;
+  if (!saved) notFound();
+  const lang: Lang = saved.lang === "ko" ? "ko" : "en";
+  const text = t(lang);
+  return (
+    <main className="viz-root">
+      <header>
+        <p className="brand">MYJOB</p>
+        <nav>
+          <Link href={`/analyze?lang=${lang}`} className="primary">
+            {text.analyzeLink}
+          </Link>
+        </nav>
+      </header>
+      <ReportView report={saved.report} lang={lang} tag={text.shared} />
+    </main>
+  );
+}

@@ -1,39 +1,161 @@
 "use client";
 
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { ReportView } from "@/components/ReportView";
 import type { Report } from "../report";
 import { t, type Lang } from "../text";
+import { clearTemp, loadTemp, putTemp, removeTemp, toBase64, type Slot } from "./tempFiles";
 
-type Step = keyof ReturnType<typeof t>["form"]["steps"];
-type ErrorKey = keyof ReturnType<typeof t>["form"]["errors"];
+type FormText = ReturnType<typeof t>["form"];
+type Step = keyof FormText["steps"];
+type ErrorKey = keyof FormText["errors"];
+type Files = Partial<Record<Slot, File>>;
+
+const MAX_BYTES = 3_000_000;
+const ACCEPT = ".pdf,.docx,.txt,.md";
+const SLOTS: Slot[] = ["resume", "job_description"];
+
+// Share links made in this browser, with the token that lets it delete them.
+const SHARED_KEY = "myjob-shared";
+type SharedRecord = { id: string; token: string };
+const readShared = (): SharedRecord[] => {
+  try {
+    return JSON.parse(localStorage.getItem(SHARED_KEY) ?? "[]");
+  } catch {
+    return [];
+  }
+};
+
+const payload = (files: Files) =>
+  Promise.all(
+    SLOTS.filter((slot) => files[slot]).map(async (slot) => ({
+      kind: slot,
+      name: files[slot]!.name,
+      data: await toBase64(files[slot]!),
+    })),
+  );
 
 export function AnalyzeForm({ lang }: { lang: Lang }) {
   const text = t(lang).form;
+  const router = useRouter();
+  const [files, setFiles] = useState<Files>({});
+  const [restored, setRestored] = useState(false);
+  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<Step | null>(null);
   const [error, setError] = useState<ErrorKey | null>(null);
   const [report, setReport] = useState<Report | null>(null);
+  const [leaveTo, setLeaveTo] = useState<string | null>(null);
+  const [consent, setConsent] = useState(false);
+  const [sharing, setSharing] = useState(false);
+  const [shared, setShared] = useState<{ url: string; kept: boolean } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [erased, setErased] = useState<"done" | "failed" | null>(null);
+  const hasFiles = Object.keys(files).length > 0;
 
-  async function submit(form: FormData) {
-    const resume = String(form.get("resume") ?? "").trim();
-    const jd = String(form.get("jd") ?? "").trim();
+  // Files left from an earlier visit: show them and ask what to do.
+  useEffect(() => {
+    loadTemp()
+      .then((found) => {
+        if (Object.keys(found).length > 0) {
+          setFiles(found);
+          setRestored(true);
+        }
+      })
+      .catch(() => {});
+  }, []);
+
+  // Closing the tab or reloading: the browser only allows its own generic question here.
+  useEffect(() => {
+    if (!hasFiles) return;
+    const warn = (event: BeforeUnloadEvent) => event.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [hasFiles]);
+
+  // Links inside the site: ask whether to delete the files first.
+  useEffect(() => {
+    if (!hasFiles) return;
+    const intercept = (event: MouseEvent) => {
+      const link = (event.target as Element).closest?.("a[href]");
+      const href = link?.getAttribute("href");
+      if (!href || !href.startsWith("/") || link?.hasAttribute("data-stay")) return;
+      event.preventDefault();
+      setLeaveTo(href);
+    };
+    document.addEventListener("click", intercept, true);
+    return () => document.removeEventListener("click", intercept, true);
+  }, [hasFiles]);
+
+  async function choose(slot: Slot, file: File | undefined) {
+    setError(null);
+    setRestored(false);
+    setErased(null);
+    if (!file) return;
+    const others = SLOTS.filter((s) => s !== slot).reduce((sum, s) => sum + (files[s]?.size ?? 0), 0);
+    if (file.size + others > MAX_BYTES) return setError("too_long");
+    if (!ACCEPT.split(",").some((ending) => file.name.toLowerCase().endsWith(ending))) return setError("unsupported");
+    setFiles((current) => ({ ...current, [slot]: file }));
+    await putTemp(slot, file).catch(() => {});
+  }
+
+  async function remove(slot: Slot) {
+    setFiles((current) => Object.fromEntries(Object.entries(current).filter(([key]) => key !== slot)));
+    await removeTemp(slot).catch(() => {});
+  }
+
+  async function removeAll() {
+    setFiles({});
+    setRestored(false);
+    await clearTemp().catch(() => {});
+  }
+
+  // "Delete my data": the files kept in this browser, what is on screen, and
+  // every report (with its files) this browser stored for sharing.
+  async function eraseAll() {
+    setErased(null);
+    await clearTemp().catch(() => {});
+    setFiles({});
+    setRestored(false);
+    setReport(null);
+    setShared(null);
+    setCode("");
+    setError(null);
+    const left: SharedRecord[] = [];
+    for (const record of readShared()) {
+      const ok = await fetch("/api/share", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(record),
+      }).then((response) => response.ok, () => false);
+      if (!ok) left.push(record);
+    }
+    if (left.length > 0) localStorage.setItem(SHARED_KEY, JSON.stringify(left));
+    else localStorage.removeItem(SHARED_KEY);
+    setErased(left.length > 0 ? "failed" : "done");
+  }
+
+  async function leave(deleteFiles: boolean) {
+    const to = leaveTo!;
+    if (deleteFiles) await clearTemp().catch(() => {});
+    setFiles({}); // also switches the leave checks off
+    setLeaveTo(null);
+    router.push(to);
+  }
+
+  async function analyse() {
     setError(null);
     setReport(null);
-    if (!resume) return setError("invalid");
+    setShared(null);
+    if (!files.resume) return setError("invalid");
     setBusy(true);
     setStep("extract");
     try {
       const response = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          code: String(form.get("code") ?? ""),
-          documents: [
-            { kind: "resume", text: resume },
-            ...(jd ? [{ kind: "job_description", text: jd }] : []),
-          ],
-        }),
+        body: JSON.stringify({ code, files: await payload(files) }),
       });
       if (!response.ok || !response.body) {
         const body = await response.json().catch(() => ({}));
@@ -71,30 +193,104 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
     }
   }
 
+  async function share() {
+    setError(null);
+    setSharing(true);
+    try {
+      const response = await fetch("/api/share", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, lang, report, files: consent ? await payload(files) : [] }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body.id) return setError(body.error in text.errors ? body.error : "failed");
+      localStorage.setItem(SHARED_KEY, JSON.stringify([...readShared(), { id: body.id, token: body.token }]));
+      // Stored with the report or not, the temporary copies in the browser go now.
+      await clearTemp().catch(() => {});
+      setFiles({});
+      setShared({ url: `${window.location.origin}/r/${body.id}`, kept: consent });
+    } catch {
+      setError("failed");
+    } finally {
+      setSharing(false);
+    }
+  }
+
   return (
     <>
+      <div className="erase">
+        <p className="muted">{erased ? text.erase[erased] : text.erase.note}</p>
+        <button type="button" className="quiet" disabled={busy || sharing} onClick={eraseAll}>
+          {text.erase.button}
+        </button>
+      </div>
+
       <section className="intro">
         <h1>{text.title}</h1>
         <p className="muted">{text.intro}</p>
       </section>
+
+      {restored && (
+        <div className="card notice" role="status">
+          <p>{text.restored.title}</p>
+          <div className="actions">
+            <button type="button" onClick={() => setRestored(false)}>
+              {text.restored.keep}
+            </button>
+            <button type="button" className="quiet" onClick={removeAll}>
+              {text.restored.remove}
+            </button>
+          </div>
+        </div>
+      )}
+
       <form
         className="card form"
         onSubmit={(event) => {
-          event.preventDefault(); // keep what was typed if the analysis fails
-          void submit(new FormData(event.currentTarget));
+          event.preventDefault();
+          void analyse();
         }}
       >
-        <label>
-          {text.resume}
-          <textarea name="resume" rows={12} required disabled={busy} />
-        </label>
-        <label>
-          {text.jd}
-          <textarea name="jd" rows={5} disabled={busy} />
-        </label>
-        <label>
-          {text.code}
-          <input name="code" type="password" autoComplete="off" required disabled={busy} />
+        {SLOTS.map((slot) => (
+          <div key={slot} className="field">
+            <span className="label">{slot === "resume" ? text.resume : text.jd}</span>
+            {files[slot] ? (
+              <div className="file">
+                <span className="name">{files[slot]!.name}</span>
+                <span className="muted">{Math.max(1, Math.round(files[slot]!.size / 1024))} KB</span>
+                <button type="button" className="quiet" disabled={busy} onClick={() => remove(slot)}>
+                  {text.remove}
+                </button>
+              </div>
+            ) : (
+              <label className="picker">
+                <input
+                  type="file"
+                  accept={ACCEPT}
+                  disabled={busy}
+                  onChange={(event) => {
+                    void choose(slot, event.target.files?.[0]);
+                    event.target.value = "";
+                  }}
+                />
+                <span>{text.choose}</span>
+              </label>
+            )}
+          </div>
+        ))}
+        <p className="muted">
+          {text.fileHint} {hasFiles && text.tempNote}
+        </p>
+        <label className="field">
+          <span className="label">{text.code}</span>
+          <input
+            type="password"
+            autoComplete="off"
+            required
+            disabled={busy}
+            value={code}
+            onChange={(event) => setCode(event.target.value)}
+          />
         </label>
         <button type="submit" disabled={busy}>
           {text.submit}
@@ -110,7 +306,63 @@ export function AnalyzeForm({ lang }: { lang: Lang }) {
           </p>
         )}
       </form>
-      {report && <ReportView report={report} lang={lang} tag={text.result} />}
+
+      {report && (
+        <>
+          <ReportView report={report} lang={lang} tag={text.result} />
+          <section className="card form">
+            <h2>{text.share.title}</h2>
+            {shared ? (
+              <>
+                <p>{shared.kept ? text.share.filesKept : text.share.filesDeleted}</p>
+                <p className="link">
+                  {text.share.done}{" "}
+                  <a href={shared.url} data-stay target="_blank" rel="noreferrer">
+                    {shared.url}
+                  </a>
+                </p>
+                <button
+                  type="button"
+                  onClick={() => navigator.clipboard.writeText(shared.url).then(() => setCopied(true))}
+                >
+                  {copied ? text.share.copied : text.share.copy}
+                </button>
+              </>
+            ) : (
+              <>
+                <label className="check">
+                  <input type="checkbox" checked={consent} onChange={(event) => setConsent(event.target.checked)} />
+                  <span>{text.share.consent}</span>
+                </label>
+                <p className="muted">{text.share.consentNote}</p>
+                <button type="button" disabled={sharing} onClick={share}>
+                  {sharing ? text.share.saving : text.share.button}
+                </button>
+              </>
+            )}
+          </section>
+        </>
+      )}
+
+      {leaveTo && (
+        <div className="overlay">
+          <div className="dialog" role="alertdialog" aria-modal="true" aria-labelledby="leave-title">
+            <h2 id="leave-title">{text.leave.title}</h2>
+            <p className="muted">{text.leave.body}</p>
+            <div className="actions">
+              <button type="button" onClick={() => leave(true)}>
+                {text.leave.remove}
+              </button>
+              <button type="button" className="quiet" onClick={() => leave(false)}>
+                {text.leave.keep}
+              </button>
+              <button type="button" className="quiet" onClick={() => setLeaveTo(null)}>
+                {text.leave.cancel}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }

@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import type { z } from "zod";
-import type { Llm } from "./analyze";
+import type { Llm, Part } from "./analyze";
 
 export class Refused extends Error {}
 
@@ -11,7 +11,7 @@ export class ClaudeLlm implements Llm {
   inputTokens = 0;
   outputTokens = 0;
 
-  async ask<S extends z.ZodType>(system: string, user: string, answer: S): Promise<z.infer<S>> {
+  async ask<S extends z.ZodType>(system: string, user: string | Part[], answer: S): Promise<z.infer<S>> {
     const response = await this.client.beta.messages.parse({
       model: "claude-opus-5-5",
       max_tokens: 16000,
@@ -22,7 +22,22 @@ export class ClaudeLlm implements Llm {
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       system,
-      messages: [{ role: "user", content: user }],
+      messages: [
+        {
+          role: "user",
+          content:
+            typeof user === "string"
+              ? user
+              : user.map((part) =>
+                  "pdf" in part
+                    ? {
+                        type: "document" as const,
+                        source: { type: "base64" as const, media_type: "application/pdf" as const, data: part.pdf },
+                      }
+                    : { type: "text" as const, text: part.text },
+                ),
+        },
+      ],
     });
     this.inputTokens += response.usage.input_tokens;
     this.outputTokens += response.usage.output_tokens;
