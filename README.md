@@ -11,6 +11,8 @@ English-first, with Korean and other languages.
   - `myjob_pipeline/esco.py`: parser for the ESCO CSV download.
   - `myjob_pipeline/onet.py`: parser for the O*NET text download.
   - `myjob_pipeline/load.py`: loads parsed records into `source_record`.
+  - `myjob_pipeline/unify.py`: builds `occupation`, `skill`, `alias` and `occupation_skill` (ESCO base, ISCO-08 tree).
+  - `myjob_pipeline/scoring.py`: turns matched evidence into occupation and skill shares.
 
 ## Loading the taxonomy sources
 

@@ -1,0 +1,5 @@
+conceptType,conceptUri,code,preferredLabel,status,altLabels,inScheme,description
+ISCOGroup,http://data.europa.eu/esco/isco/C2511,2511,Systems analysts,released,,,Analyse systems.
+ISCOGroup,http://data.europa.eu/esco/isco/C2,2,Professionals,released,,,
+ISCOGroup,http://data.europa.eu/esco/isco/C25,25,ICT professionals,released,,,
+ISCOGroup,http://data.europa.eu/esco/isco/C251,251,Software developers and analysts,released,,,
