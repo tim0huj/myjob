@@ -1,3 +1,5 @@
+import type { Avatar } from "@/lib/avatar";
+
 // What an analysis returns (lib/analyze.ts). Reports shared before levels existed lack the optional fields.
 export type Share = {
   id: string;
@@ -20,6 +22,7 @@ export type Report = {
   // of other_occupations is work that fits none of the occupations.
   minor_occupations?: (Omit<Share, "evidence"> & { evidence?: string[] })[];
   skills: Share[];
+  avatar?: Avatar; // the caricature, once the person has made one
 };
 
 export const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
