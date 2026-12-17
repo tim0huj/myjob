@@ -157,6 +157,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 .minor { margin-top: 4px; }
 .minor summary { cursor: pointer; }
 .minor ul { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 10px; }
+.reasons .minor li { display: block; }
 .minor li p { margin: 2px 0 0; }
 .expertise { margin: 14px 0 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--series-1) 10%, transparent); font-size: 0.95rem; }
 .sources ul { padding-left: 18px; display: grid; gap: 8px; font-size: 0.92rem; }

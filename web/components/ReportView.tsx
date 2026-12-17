@@ -64,7 +64,7 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
                   <div>
                     <strong>{text.other}</strong> <span className="muted">{percent(report.other_occupations)}</span>
                     {(minor.length > 0 || unplaced > 0.0005) && (
-                      <details className="minor" open={minor.length <= 2}>
+                      <details className="minor">
                         <summary>
                           {[
                             ...minor.map((item) => `${item.name} ${percent(item.share)}`),
