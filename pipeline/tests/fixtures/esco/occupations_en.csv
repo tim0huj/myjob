@@ -1,0 +1,5 @@
+conceptType,conceptUri,iscoGroup,preferredLabel,altLabels,description
+Occupation,http://data.europa.eu/esco/occupation/a1,2511,data analyst,"data analysts
+analytics specialist
+Data Analyst",Collects and interprets data.
+Occupation,http://data.europa.eu/esco/occupation/b2,,project manager,,Plans projects.

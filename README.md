@@ -1,0 +1,45 @@
+# MYJOB
+
+A service that reads a person's resume, KPIs, outputs, job description, work logs and
+voice interview, and shows which combination of occupations and skills their job is.
+English-first, with Korean and other languages.
+
+## Layout
+
+- `db/schema.sql`: PostgreSQL schema (taxonomy tables and user tables). Needs pgvector.
+- `pipeline/`: Python package that builds the occupation and skill taxonomy.
+  - `myjob_pipeline/esco.py`: parser for the ESCO CSV download.
+  - `myjob_pipeline/onet.py`: parser for the O*NET text download.
+  - `myjob_pipeline/load.py`: loads parsed records into `source_record`.
+
+## Loading the taxonomy sources
+
+Download the sources by hand (both are free):
+
+- ESCO: https://esco.ec.europa.eu/en/use-esco/download (classification, CSV, one folder per language)
+- O*NET: https://www.onetcenter.org/database.html (text files)
+
+```sh
+cd pipeline
+python -m venv .venv && .venv/bin/pip install -e ".[dev]"
+psql "$DATABASE_URL" -f ../db/schema.sql
+.venv/bin/python -m myjob_pipeline.load esco --dir ../data/esco --version 1.2.1 --lang en
+.venv/bin/python -m myjob_pipeline.load onet --dir ../data/onet --version 31.1
+```
+
+Add `--dry-run` to parse and print counts without a database.
+
+## Tests
+
+```sh
+cd pipeline && .venv/bin/python -m pytest
+```
+
+## Status
+
+Done: schema, ESCO and O*NET parsers, loader into `source_record`.
+Next: ISCO-08 and Korean (KSCO, NCS) parsers, unification into `occupation` / `skill`,
+map coordinates, then the analysis MVP and web app.
+
+The parsers are tested against small hand-made fixtures, not yet against the real
+downloads, and the loader's database write has not been run against PostgreSQL.

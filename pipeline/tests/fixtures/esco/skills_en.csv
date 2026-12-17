@@ -1,0 +1,3 @@
+conceptType,conceptUri,skillType,reuseLevel,preferredLabel,altLabels,description
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/s1,skill/competence,cross-sector,perform data analysis,analyse data,Collect data and statistics.
+KnowledgeSkillCompetence,http://data.europa.eu/esco/skill/s2,knowledge,sector-specific,statistics,,The study of statistical theory.

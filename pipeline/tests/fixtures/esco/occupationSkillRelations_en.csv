@@ -1,0 +1,3 @@
+occupationUri,relationType,skillType,skillUri
+http://data.europa.eu/esco/occupation/a1,essential,skill/competence,http://data.europa.eu/esco/skill/s1
+http://data.europa.eu/esco/occupation/a1,optional,knowledge,http://data.europa.eu/esco/skill/s2

@@ -1,0 +1,120 @@
+-- MYJOB database schema (PostgreSQL 15+, pgvector).
+-- Taxonomy tables are filled by the pipeline; user tables by the web app.
+
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- Raw rows exactly as each source published them, so every unified item can be traced back.
+CREATE TABLE IF NOT EXISTS source_record (
+    id          BIGSERIAL PRIMARY KEY,
+    source      TEXT NOT NULL,            -- 'esco', 'onet', 'isco', 'ksco', 'ncs', ...
+    version     TEXT NOT NULL,
+    kind        TEXT NOT NULL,            -- 'occupation', 'skill', 'relation'
+    source_code TEXT NOT NULL,            -- the source's own id (URI or code)
+    raw         JSONB NOT NULL,
+    loaded_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE (source, version, kind, source_code)
+);
+
+CREATE TABLE IF NOT EXISTS occupation (
+    id          TEXT PRIMARY KEY,         -- 'occ_000123'
+    name_en     TEXT NOT NULL,
+    description TEXT,
+    isco_code   TEXT,
+    parent_id   TEXT REFERENCES occupation (id),
+    map_x       DOUBLE PRECISION,
+    map_y       DOUBLE PRECISION,
+    embedding   vector(1024)
+);
+
+CREATE TABLE IF NOT EXISTS skill (
+    id          TEXT PRIMARY KEY,         -- 'skl_004567'
+    name_en     TEXT NOT NULL,
+    description TEXT,
+    kind        TEXT NOT NULL CHECK (kind IN ('knowledge', 'skill', 'tool', 'attitude')),
+    embedding   vector(1024)
+);
+
+-- Every label an occupation or skill is known by, per language and per source.
+CREATE TABLE IF NOT EXISTS alias (
+    id          BIGSERIAL PRIMARY KEY,
+    target_type TEXT NOT NULL CHECK (target_type IN ('occupation', 'skill')),
+    target_id   TEXT NOT NULL,
+    lang        TEXT NOT NULL,
+    label       TEXT NOT NULL,
+    source      TEXT NOT NULL,
+    source_code TEXT,
+    UNIQUE (target_type, target_id, lang, label, source)
+);
+CREATE INDEX IF NOT EXISTS alias_label_idx ON alias (lower(label));
+
+CREATE TABLE IF NOT EXISTS occupation_skill (
+    occupation_id TEXT NOT NULL REFERENCES occupation (id),
+    skill_id      TEXT NOT NULL REFERENCES skill (id),
+    weight        REAL NOT NULL CHECK (weight >= 0 AND weight <= 1),
+    relation      TEXT NOT NULL CHECK (relation IN ('essential', 'optional')),
+    source        TEXT NOT NULL,
+    PRIMARY KEY (occupation_id, skill_id, source)
+);
+
+CREATE TABLE IF NOT EXISTS app_user (
+    id         UUID PRIMARY KEY,
+    email      TEXT UNIQUE NOT NULL,
+    nickname   TEXT NOT NULL,
+    locale     TEXT NOT NULL DEFAULT 'en',
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS user_document (
+    id            UUID PRIMARY KEY,
+    user_id       UUID NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
+    kind          TEXT NOT NULL CHECK (kind IN ('resume', 'kpi', 'output', 'work_description',
+                                               'interview', 'job_description', 'work_log')),
+    lang          TEXT,
+    text_redacted TEXT NOT NULL,
+    file_key      TEXT,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS statement (
+    id          UUID PRIMARY KEY,
+    document_id UUID NOT NULL REFERENCES user_document (id) ON DELETE CASCADE,
+    action      TEXT NOT NULL,
+    object      TEXT,
+    tools       TEXT[],
+    period      TEXT,
+    outcome     TEXT
+);
+
+CREATE TABLE IF NOT EXISTS evidence (
+    id           UUID PRIMARY KEY,
+    statement_id UUID NOT NULL REFERENCES statement (id) ON DELETE CASCADE,
+    skill_id     TEXT NOT NULL REFERENCES skill (id),
+    confidence   REAL NOT NULL CHECK (confidence >= 0 AND confidence <= 1),
+    weight       REAL NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS profile (
+    user_id        UUID PRIMARY KEY REFERENCES app_user (id) ON DELETE CASCADE,
+    occupations    JSONB NOT NULL,        -- [{"id": "occ_...", "share": 0.45}, ...]
+    skills         JSONB NOT NULL,
+    career_years   REAL,
+    caricature_key TEXT,
+    updated_at     TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS pin (
+    user_id    UUID PRIMARY KEY REFERENCES app_user (id) ON DELETE CASCADE,
+    x          DOUBLE PRECISION NOT NULL,
+    y          DOUBLE PRECISION NOT NULL,
+    color      TEXT NOT NULL,
+    is_public  BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS contribution (
+    id         BIGSERIAL PRIMARY KEY,
+    user_id    UUID NOT NULL REFERENCES app_user (id) ON DELETE CASCADE,
+    kind       TEXT NOT NULL CHECK (kind IN ('alias_added', 'link_strengthened', 'new_candidate')),
+    target_id  TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);

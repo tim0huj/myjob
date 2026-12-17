@@ -1,0 +1,4 @@
+O*NET-SOC Code	Element ID	Element Name	Scale ID	Data Value
+15-2051.00	2.A.1.a	Reading Comprehension	IM	4.00
+15-2051.00	2.A.1.a	Reading Comprehension	LV	4.50
+15-2051.00	2.B.3.k	Troubleshooting	IM	2.00
