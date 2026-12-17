@@ -50,3 +50,18 @@ def test_load_rows_have_unique_keys_and_json_payload():
     rows = [load.to_row(r, "test") for r in records]
     assert len({row[:4] for row in rows}) == len(rows) == 17
     assert json.loads(rows[0][4])["name"] == "data analyst"
+
+
+def test_onet_31_layout_reads_split_skill_files_and_job_titles():
+    (occupation,) = onet.parse_occupations(FIXTURES / "onet31")
+    assert [l.text for l in occupation.labels] == ["Data Scientists", "Data Science Analyst"]
+    skills, relations = onet.parse_skills_and_relations(FIXTURES / "onet31")
+    assert {s.code: s.kind for s in skills} == {
+        "2.A.1.a": "skill",
+        "2.B.1.a": "skill",
+        "2.C.4.a": "knowledge",
+        "tech:python": "tool",
+    }
+    python = next(s for s in skills if s.code == "tech:python")
+    assert python.description == "Object or component oriented development software"
+    assert len(relations) == 4

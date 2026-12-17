@@ -1,0 +1,2 @@
+O*NET-SOC Code	Element ID	Element Name	Scale ID	Data Value
+15-2051.00	2.C.4.a	Mathematics	IM	5.00
