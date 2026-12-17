@@ -1,0 +1,29 @@
+Jordan Lee (fictional sample)
+Product Development Engineer
+
+Profile
+Engineer working on PLC-based industrial water treatment systems. Takes products through a gate-based
+development process from requirements to handover.
+
+Helix Water Systems, Senior Development Engineer, March 2021 - Present
+- Plan and carry out verification and validation of new filtration modules against ISO and IEC standards, and write the V&V reports.
+- Own the development roadmap for the next module generation, aligned with the customer roadmap.
+- Lead the technical side of the high-flow module project as technical lead (since January 2024).
+- Track field failures and reliability data and feed them into new product requirements.
+- Write training material and run seminars for the engineering team on validation methods.
+
+Helix Water Systems, Development Engineer, June 2018 - February 2021
+- Verification and validation testing of the integrated dosing and filtration product.
+- Compliance documentation, safety integrity (SIL) analysis and technical handover to the sustaining engineering team.
+- Built a test rig and the validation facility for the integrated system (2019).
+
+Helix Water Systems, Graduate Programme, June 2016 - May 2018
+- Technical and quality documentation for a new automated coating cell, as manufacturing engineer (June 2016 - November 2016).
+- Launch support and feature definition for a new filter cartridge with the marketing team (July 2017 - October 2017).
+- Functional and compliance testing of the full integrated system, as development engineer (November 2017 - May 2018).
+
+Tools
+3D CAD (CATIA V5), CFD (ANSYS), LabVIEW, Minitab, Python
+
+Education
+BEng Mechanical Engineering, 2016
