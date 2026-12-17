@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { allowed, configured, fail } from "@/lib/access";
+import { allowed, configured, fail, overLimit } from "@/lib/access";
 import { deleteShared, ReportShape, saveShared } from "@/lib/shared";
 
 const MAX_BASE64 = 4_000_000;
@@ -27,6 +27,8 @@ export async function POST(request: Request) {
   if (!allowed(body.data.code)) return fail(401, "wrong_code");
   if (body.data.files.reduce((sum, file) => sum + file.data.length, 0) > MAX_BASE64) return fail(413, "too_long");
   try {
+    const over = await overLimit(request, "share");
+    if (over) return fail(429, over);
     return Response.json(await saveShared(body.data.report, body.data.lang, body.data.files));
   } catch (error) {
     console.error("share failed", error);

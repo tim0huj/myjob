@@ -1,0 +1,47 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { ReportView } from "@/components/ReportView";
+import type { Report } from "../report";
+import en from "./en.json";
+import ko from "./ko.json";
+import { t, type Lang } from "../text";
+
+const samples: Record<string, Report> = { en, ko };
+
+export default function Samples({ searchParams }: PageProps<"/samples">) {
+  return (
+    <Suspense>
+      <SamplePage searchParams={searchParams} />
+    </Suspense>
+  );
+}
+
+async function SamplePage({ searchParams }: Pick<PageProps<"/samples">, "searchParams">) {
+  const params = await searchParams;
+  const lang: Lang = params.lang === "ko" ? "ko" : "en";
+  const sampleKey = params.sample === "ko" ? "ko" : "en";
+  const text = t(lang);
+
+  return (
+    <main className="viz-root">
+      <header>
+        <p className="brand">MYJOB</p>
+        <nav>
+          <Link href={`/?lang=${lang}`}>{text.homeLink}</Link>
+          {(["en", "ko"] as const).map((key) => (
+            <Link key={key} href={`/samples?sample=${key}&lang=${lang}`} aria-current={key === sampleKey}>
+              {text.samples[key]}
+            </Link>
+          ))}
+          <Link href={`/analyze?lang=${lang}`} className="primary">
+            {text.analyzeLink}
+          </Link>
+          <span className="spacer" />
+          <Link href={`/samples?sample=${sampleKey}&lang=en`} aria-current={lang === "en"}>English</Link>
+          <Link href={`/samples?sample=${sampleKey}&lang=ko`} aria-current={lang === "ko"}>한국어</Link>
+        </nav>
+      </header>
+      <ReportView report={samples[sampleKey]} lang={lang} tag={text.sample} note={text.sampleNote} />
+    </main>
+  );
+}

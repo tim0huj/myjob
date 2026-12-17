@@ -21,10 +21,18 @@ npm run build && npm run lint && npm test
 - After the report, "Create share link" stores the report (`shared_report`) and gives a `/r/<id>` link.
   The files are stored with it (`shared_file`) only if the consent box is ticked; either way the browser copies are deleted.
 
-It needs three environment variables, set in Vercel under Settings > Environment Variables:
+It needs two environment variables, set in Vercel under Settings > Environment Variables:
 
 - `DATABASE_URL`: the Supabase session pooler connection string.
 - `ANTHROPIC_API_KEY`: Claude API key. Each analysis makes four calls.
-- `ACCESS_CODE`: any phrase. Visitors must type it to run an analysis, because each one costs money.
 
-Without all three the page answers that the analysis is not set up.
+Without both the page answers that the analysis is not set up.
+
+The access code is paused. To bring it back, set `ACCESS_CODE_REQUIRED=1` and `ACCESS_CODE` (any phrase); visitors must then type it to run an analysis.
+
+Each analysis costs money, so use is counted per day (UTC) in the `usage_count` table, per visitor (a hash of the network address) and for the whole site. Defaults, each changeable with an environment variable:
+
+- `ANALYSES_PER_VISITOR_PER_DAY`: 5
+- `ANALYSES_PER_DAY`: 200
+- `SHARES_PER_VISITOR_PER_DAY`: 20
+- `SHARES_PER_DAY`: 1000
