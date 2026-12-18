@@ -247,6 +247,19 @@ ALTER TABLE analysis_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE analysis_log ADD COLUMN IF NOT EXISTS has_text BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE analysis_log ADD COLUMN IF NOT EXISTS delete_token TEXT;
 
+-- One row per filled-in follow-up survey: for each skill the level the documents
+-- suggested, the level the person chose and the level shown afterwards; for each
+-- occupation the share before and after. Ids and numbers only, no wording, and
+-- nothing that links it to a person or to an analysis. See summary() in web/lib/survey.ts.
+CREATE TABLE IF NOT EXISTS survey_response (
+    id             UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    created_at     TIMESTAMPTZ NOT NULL DEFAULT now(),
+    survey_version TEXT NOT NULL,
+    lang           TEXT NOT NULL,
+    answers        JSONB NOT NULL
+);
+ALTER TABLE survey_response ENABLE ROW LEVEL SECURITY;
+
 -- The full map: where each skill sits (occupations already have map_x and map_y).
 -- Filled by the pipeline (layout.py), from 0 to 1000 on both axes.
 ALTER TABLE skill ADD COLUMN IF NOT EXISTS map_x DOUBLE PRECISION;

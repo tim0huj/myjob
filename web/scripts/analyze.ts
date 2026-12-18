@@ -1,16 +1,23 @@
 // Runs one analysis from the command line, with the same code as the web page:
 //   npx tsx scripts/analyze.ts resume=cv.txt job_description=jd.txt
+// Add survey=en or survey=ko to also print the follow-up survey made for the report.
 // Needs DATABASE_URL and ANTHROPIC_API_KEY. Prints a summary, then the report as JSON.
 import { readFile } from "node:fs/promises";
 import { analyse, METHOD_VERSION, type InputDocument, type Trace } from "../lib/analyze";
 import { ClaudeLlm } from "../lib/claude";
 import { DOCUMENT_WEIGHT, type DocumentKind } from "../lib/scoring";
 import { PostgresStore } from "../lib/store";
+import { makeQuestions } from "../lib/survey";
 
 async function main() {
   const documents: InputDocument[] = [];
+  let survey: "en" | "ko" | null = null;
   for (const arg of process.argv.slice(2)) {
     const [kind, path] = arg.split("=");
+    if (kind === "survey" && (path === "en" || path === "ko")) {
+      survey = path;
+      continue;
+    }
     if (!path || !(kind in DOCUMENT_WEIGHT)) throw new Error(`Expected KIND=PATH, got "${arg}"`);
     const data = await readFile(path);
     documents.push(
@@ -41,6 +48,19 @@ async function main() {
     console.log(`Tokens: ${llm.inputTokens} in, ${llm.outputTokens} out`);
     console.log(JSON.stringify(report));
     console.log(`TRACE ${JSON.stringify(trace)}`);
+    if (survey) {
+      const names = new Map([...report.skills, ...report.occupations, ...(report.minor_occupations ?? [])].map((x) => [x.id, x.name]));
+      for (const q of await makeQuestions(report, survey, llm)) {
+        if (q.kind === "share") console.log(`SURVEY share: ${names.get(q.occupation_id)}`);
+        else {
+          console.log(`SURVEY ${q.kind}: ${q.kind === "level" ? `[${names.get(q.skill_id)}] ` : ""}${q.text}`);
+          for (const option of q.options) {
+            console.log(typeof option === "string" ? `    - ${option}` : `    - ${option.text} -> ${names.get(option.occupation_id ?? "") ?? "none"}`);
+          }
+        }
+      }
+      console.log(`Tokens with survey: ${llm.inputTokens} in, ${llm.outputTokens} out`);
+    }
   } finally {
     await store.close();
   }

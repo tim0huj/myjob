@@ -12,6 +12,7 @@ const Share = z.object({
   level: z.number().int().min(1).max(5).optional(),
   reason: z.string().max(600).optional(),
   group: z.string().max(200).optional(),
+  survey: z.object({ document: z.number().optional(), answer: z.number().optional() }).optional(),
 });
 
 export const ReportShape = z.object({
@@ -26,6 +27,7 @@ export const ReportShape = z.object({
     .max(10)
     .optional(),
   skills: z.array(Share).max(10),
+  survey: z.object({ version: z.string().max(40), answered: z.number().int() }).optional(),
   avatar: AvatarShape.optional(),
 });
 

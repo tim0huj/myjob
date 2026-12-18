@@ -21,10 +21,26 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
   const minor = report.minor_occupations ?? [];
   const unplaced = minor.length > 0 ? report.other_occupations - minor.reduce((sum, item) => sum + item.share, 0) : 0;
   // "35.5% · about 3.4 years · Science and engineering professionals"
-  const facts = (item: { share: number; years?: number; group?: string }) =>
-    [percent(item.share), item.years ? text.careerYears(item.years) : null, item.group ?? null]
+  const facts = (item: { share: number; years?: number; group?: string; survey?: { document?: number } }) =>
+    [
+      percent(item.share),
+      item.years ? text.careerYears(item.years) : null,
+      item.group ?? null,
+      // After the survey: what the documents alone gave, when the share moved.
+      item.survey?.document !== undefined && Math.abs(item.survey.document - item.share) >= 0.001
+        ? text.survey.documentShare(percent(item.survey.document))
+        : null,
+    ]
       .filter(Boolean)
       .join(" · ");
+  // What the survey did to a skill's level, in words.
+  const surveyed = (skill: { level?: number; survey?: { document?: number; answer?: number } }) => {
+    const { document, answer } = skill.survey ?? {};
+    if (!skill.level || answer === undefined) return null;
+    if (document === undefined) return text.survey.set(skill.level);
+    if (answer > skill.level) return text.survey.capped(document, answer, skill.level);
+    return document === skill.level ? text.survey.confirmed(skill.level) : text.survey.changed(document, skill.level);
+  };
   const expert = report.skills.filter((skill) => (skill.level ?? 0) >= 4);
   const largest = Math.max(...report.skills.map((skill) => skill.share), 0);
   const LEVELS = [1, 2, 3, 4, 5] as const;
@@ -49,6 +65,7 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
           )}
           <p className="muted">{text.statements(report.statements, report.matched_statements)}</p>
           {note && <p className="note">{note}</p>}
+          {report.survey && <p className="note">{text.survey.reportNote(report.survey.answered)}</p>}
         </div>
       </section>
 
@@ -110,7 +127,11 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
 
       <section className="card">
         <h2>{text.skills}</h2>
-        <p className="muted">{report.skills.some((skill) => skill.level) ? text.skillsNote : text.skillsShareNote}</p>
+        <p className="muted">{!report.skills.some((skill) => skill.level)
+            ? text.skillsShareNote
+            : report.survey
+              ? text.survey.skillsNote2
+              : text.skillsNote}</p>
         {report.skills.length === 0 && <p className="empty">{text.none}</p>}
         {report.skills.some((skill) => skill.level) && (
           <p className="expertise">
@@ -138,6 +159,7 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
                     {skill.reason}
                     {skill.years ? ` (${text.usedYears(skill.years)})` : ""}
                   </p>
+                  {surveyed(skill) && <p className="why surveyed">{surveyed(skill)}</p>}
                 </>
               ) : (
                 <>
