@@ -1,7 +1,12 @@
 // Uploaded files wait in the browser's own storage (IndexedDB) until the person
 // deletes them or shares the report. Nothing here touches the server.
 
-export type Slot = "resume" | "job_description";
+// Every kind of material a person can add. "interview" is what they said or typed
+// about their work; it is kept as a small text file so it follows the same rules.
+export const SLOTS = ["resume", "job_description", "kpi", "output", "work_log", "interview"] as const;
+export type Slot = (typeof SLOTS)[number];
+export const INTERVIEW_FILE = "interview.txt";
+export const MAX_INTERVIEW = 8000; // characters
 
 export const MAX_BYTES = 3_000_000;
 export const ACCEPT = ".pdf,.docx,.txt,.md";
@@ -33,11 +38,8 @@ export const removeTemp = (slot: Slot) => run("readwrite", (store) => store.dele
 export const clearTemp = () => run("readwrite", (store) => store.clear());
 
 export async function loadTemp(): Promise<Partial<Record<Slot, File>>> {
-  const [resume, jd] = await Promise.all([
-    run<File | undefined>("readonly", (store) => store.get("resume")),
-    run<File | undefined>("readonly", (store) => store.get("job_description")),
-  ]);
-  return { ...(resume && { resume }), ...(jd && { job_description: jd }) };
+  const found = await Promise.all(SLOTS.map((slot) => run<File | undefined>("readonly", (store) => store.get(slot))));
+  return Object.fromEntries(SLOTS.flatMap((slot, i) => (found[i] ? [[slot, found[i]]] : [])));
 }
 
 export async function toBase64(file: File): Promise<string> {
