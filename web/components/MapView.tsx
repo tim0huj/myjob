@@ -69,7 +69,7 @@ function PinCardView({ pin, text }: { pin: Pin; text: MapText }) {
     <>
       <div className="pin-head">
         {card.avatar ? (
-          <Caricature avatar={card.avatar} title={text.card.caricature(card.occupation)} />
+          <Caricature avatar={card.avatar} title={text.card.caricature(card.occupation)} traitsLabel="" />
         ) : (
           // No caricature was made for this report: a plain figure in the pin's colour.
           <svg className="portrait" viewBox="0 0 48 48" role="img" aria-label={text.card.portrait}>

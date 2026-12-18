@@ -336,6 +336,7 @@ const text = {
         filesDeleted: "Your files were deleted.",
       },
     },
+    caricatureTraits: "Occupations in the mix (5% or more)",
     caricatureAlt: (job: string) => `Cartoon of the person dressed as: ${job}`,
     pdf: {
       button: "Save as PDF",
@@ -679,6 +680,7 @@ const text = {
         filesDeleted: "파일을 삭제했습니다.",
       },
     },
+    caricatureTraits: "직업 성향 (5% 이상)",
     caricatureAlt: (job: string) => `${job} 차림의 캐리커쳐`,
     pdf: {
       button: "PDF로 저장",

@@ -130,12 +130,37 @@
     "items": [
       "handshake",
       "speech",
-      "globe"
+      "globe",
+      "truck",
+      "calculator",
+      "clipboard",
+      "people"
     ],
     "skills": [
       "Negotiation",
       "Chinese",
-      "English"
+      "English",
+      "communicate with shipment forwarders",
+      "business communication",
+      "electronic communication",
+      "customs law"
+    ],
+    "traits": [
+      {
+        "name": "import export specialist",
+        "share": 0.45454545454545453,
+        "item": "globe"
+      },
+      {
+        "name": "purchasing manager",
+        "share": 0.35844155844155845,
+        "item": "cart"
+      },
+      {
+        "name": "purchaser",
+        "share": 0.187012987012987,
+        "item": "truck"
+      }
     ]
   }
 }
