@@ -1,3 +1,4 @@
+import { AiImpactCard } from "@/components/AiImpactCard";
 import { Caricature, CaricatureKey } from "@/components/Caricature";
 import { ContributionCard } from "@/components/ContributionCard";
 import { Donut } from "@/components/Donut";
@@ -69,6 +70,9 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
           {report.avatar && <CaricatureKey avatar={report.avatar} traitsLabel={text.caricatureTraits} />}
         </div>
       </section>
+
+      {/* In AI mode the AI indicator leads the report; otherwise it follows the skills. */}
+      <AiImpactCard report={report} lang={lang} className="only-ai" />
 
       <section className="card">
         <h2>{text.occupations}</h2>
@@ -203,6 +207,8 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
           </details>
         )}
       </section>
+
+      <AiImpactCard report={report} lang={lang} className="not-ai" />
 
       {report.contribution && <ContributionCard contribution={report.contribution} lang={lang} />}
 

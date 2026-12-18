@@ -126,7 +126,7 @@ const store: Store = {
       ["inspector", new Map([["weld", 0.5]])],
     ]),
   occupationNames: async (ids) => new Map(ids.map((id) => [id, id])),
-  occupationGroups: async () => new Map([["welder", "Metal trades workers"]]),
+  occupationGroups: async () => new Map([["welder", { name: "Metal trades workers", isco: "7212" }]]),
 };
 
 const trace: Trace = { method: "test" };

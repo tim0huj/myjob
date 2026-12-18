@@ -96,6 +96,44 @@ map's data; no model is asked, so it costs nothing and gives the same answer eve
 - Limits: a skill the person has but did not write down counts as missing; occupation and skill
   names are English only; the weights above are first choices, not yet tuned on real reports.
 
+## AI impact (AI impact version 2026-12-18.1)
+
+`web/lib/aiImpact.ts`, shown by `web/components/AiImpactCard.tsx` in every report, on the front
+page and on the map. No model call and no database read: it is worked out from the report itself.
+
+The frame is OpenAI's AI Jobs Transition Framework (April 2026,
+https://openai.com/index/modeling-ai-jobs-transition/). It asks three questions of an occupation
+and sorts it into four types. OpenAI reports the share of U.S. jobs in each:
+
+| Type | Rule | U.S. jobs |
+| --- | --- | --- |
+| High automation risk | high exposure, a person not clearly needed, demand does not make up for it | about 18% |
+| The job stays, the work changes (reorganize) | high exposure, a person stays central | about 24% |
+| Grows with AI | high exposure, demand grows enough when the work gets cheaper | about 12% |
+| Less immediate change | exposure is not high | about 46% |
+
+OpenAI published the framework, the shares and a few example occupations, but no list of
+occupations and no thresholds. So the scores are MYJOB's own estimates:
+
+- Each ISCO-08 group has five scores from 0 to 1: exposure, and accountability, relational and
+  physical need for a person, and demand response. They are set per sub-major group (2 digits) and
+  overridden for minor and unit groups (3 and 4 digits) where these differ; the longest code wins.
+  OpenAI's examples are the anchors and are checked in `aiImpact.test.ts`.
+- Rule: exposure under 0.5 is "less immediate change"; otherwise demand of 0.6 or more is "grows
+  with AI"; otherwise a need for a person of 0.6 or more (the strongest of the three) is
+  "reorganize"; otherwise "high automation risk".
+- A report's indicator weights its occupations (those under 5% included) by their share: the mix
+  of the four types, the largest type as the headline, and three scores out of 100 (AI exposure,
+  need for a person, room for demand to grow). Occupations without an ISCO code are left out.
+  Reports made before the code was stored are read from the name of their ISCO sub-major group.
+- Skills are read from their names with word lists, in this order: hands-on, stays with people,
+  AI can do much of it, otherwise stronger with AI.
+
+Limits: the scores are judgement, not measurement, and were not checked against OpenAI's own
+classification (not public). Of the 436 ISCO unit groups 9% come out as high risk, 25% as
+reorganize, 2% as growing and 64% as less change; these are counts of groups, not of jobs, so they
+do not have to match OpenAI's shares. The skill reading by name is coarse.
+
 ## Contribution to the data
 
 After a successful analysis the report shows how much it added to what MYJOB has learned from real

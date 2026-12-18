@@ -53,10 +53,10 @@ export class PostgresStore implements Store {
 
   async occupationGroups(occupationIds: string[]) {
     const rows = await this.sql`
-      SELECT o.id, g.name_en FROM occupation o
+      SELECT o.id, g.name_en, o.isco_code FROM occupation o
       JOIN occupation g ON g.id = 'isco_' || left(o.isco_code, 2)
       WHERE o.id = ANY(${occupationIds})`;
-    return new Map(rows.map((row) => [row.id as string, row.name_en as string]));
+    return new Map(rows.map((row) => [row.id as string, { name: row.name_en as string, isco: row.isco_code as string }]));
   }
 
   // Keeps the record of one analysis (see Trace in lib/analyze.ts). A record that holds the

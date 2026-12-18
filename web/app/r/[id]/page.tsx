@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { ModeSwitch } from "@/components/ModeSwitch";
 import { PrintButton } from "@/components/PrintButton";
 import { ReportView } from "@/components/ReportView";
 import { loadShared } from "@/lib/shared";
@@ -30,6 +31,8 @@ async function SharedPage({ params }: Pick<PageProps<"/r/[id]">, "params">) {
           <Link href={`/analyze?lang=${lang}`} className="primary">
             {text.analyzeLink}
           </Link>
+          <span className="spacer" />
+          <ModeSwitch lang={lang} compact />
         </nav>
       </header>
       <ReportView report={saved.report} lang={lang} tag={text.shared} />

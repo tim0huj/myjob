@@ -12,6 +12,7 @@ const Share = z.object({
   level: z.number().int().min(1).max(5).optional(),
   reason: z.string().max(600).optional(),
   group: z.string().max(200).optional(),
+  isco: z.string().regex(/^\d{1,4}$/).optional(),
   survey: z.object({ document: z.number().optional(), answer: z.number().optional() }).optional(),
 });
 
