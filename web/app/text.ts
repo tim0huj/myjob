@@ -326,7 +326,7 @@ const text = {
       share: {
         title: "Save and share",
         consent: "I agree to my uploaded files and my spoken account being stored with this report.",
-        consentNote: "If you do not tick this, your files are deleted when you share.",
+        consentNote: "If you do not tick this, your files are deleted when you share. On the shared page the names of companies, customers and people are covered.",
         button: "Create share link",
         saving: "Saving…",
         done: "Share link:",
@@ -670,7 +670,7 @@ const text = {
       share: {
         title: "저장과 공유",
         consent: "올린 파일과 말로 설명한 내용을 이 리포트와 함께 저장하는 데 동의합니다.",
-        consentNote: "체크하지 않으면 공유할 때 파일은 삭제됩니다.",
+        consentNote: "체크하지 않으면 공유할 때 파일은 삭제됩니다. 공유 페이지에서는 회사, 고객사, 사람 이름이 가려집니다.",
         button: "공유 링크 만들기",
         saving: "저장 중…",
         done: "공유 링크:",

@@ -3,7 +3,8 @@ import { Donut } from "@/components/Donut";
 import { percent, type Report } from "@/app/report";
 import { t, type Lang } from "@/app/text";
 
-const SERIES = ["var(--series-1)", "var(--series-2)", "var(--series-3)"];
+// One colour per occupation in the ring, in this fixed order (lib/analyze.ts shows at most eight).
+const SERIES = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--series-${n})`);
 
 // The report: occupation ring with reasons, then the top skills with their evidence.
 export function ReportView({ report, lang, tag, note }: { report: Report; lang: Lang; tag: string; note?: string }) {

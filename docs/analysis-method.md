@@ -17,7 +17,7 @@ Bump `METHOD_VERSION` in `analyze.ts` and add a line under "History" whenever th
    occupation names. The model chooses up to eight and assigns every statement to one of them by its
    verb and output, not by a tool or industry word that appears in it. A statement may name a
    secondary occupation, which takes 20% of its time. An occupation's share is the time assigned to it.
-   The top three at 5% or more are shown in the ring; the rest are listed under "Other occupations".
+   Every occupation at 5% or more is shown in the ring (at most eight); those under 5% are listed under "Other occupations".
 5. **Rate skills.** The seven skills with the most time behind them are rated 1 to 5 on the
    NIH Proficiency Scale from their evidence. Years of use alone do not raise a level above 3.
 
@@ -59,6 +59,14 @@ from which kind of candidate; how results move between method versions; cost and
   resume and job description. The reading step is told what each kind is evidence of (a KPI shows
   the work behind the target, a log's repeated lines are one activity) and to attach them to the
   resume's roles. Their weights were already set: KPI, output and work log 1.0, interview 0.8.
+- 2026-12-18.2: the reading step keeps the person's own part in the work ("supported", "managed"
+  never become "led"); a manager occupation needs evidence of being in charge, team members go to
+  the practitioner, technician or clerk occupation; twelve skills are rated together and two names
+  for one ability are merged before the top seven are cut; names of companies, customers and people
+  are listed by the reading step and covered on shared pages. Feedback: a team member's work came
+  out as "manufacturing manager", and "project management" appeared twice in the top skills.
+- 2026-12-18.3: every occupation at 5% or more is shown in the ring and the list, not only the top
+  three; only those under 5% are grouped as other. Feedback: a 6% or 12% line of work was hidden in "Other".
 
 ## Known limits
 
