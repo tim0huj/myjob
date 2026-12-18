@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { allowed, configured, fail, overLimit } from "@/lib/access";
-import { MAX_ITEMS } from "@/lib/avatar";
+import { MAX_ITEMS, MAX_TRAITS } from "@/lib/avatar";
 import { chooseAvatar, NoFace } from "@/lib/caricature";
 import { reasonFor } from "@/lib/reasons";
 
@@ -21,6 +21,7 @@ const Body = z.object({
   occupation: z.string().min(1).max(200),
   group: z.string().max(200).optional(),
   skills: z.array(z.string().min(1).max(200)).max(MAX_ITEMS),
+  occupations: z.array(z.object({ name: z.string().min(1).max(200), share: z.number().min(0).max(1) })).max(MAX_TRAITS).optional(),
 });
 
 // Chooses the avatar's parts. The photo lives only for the length of this

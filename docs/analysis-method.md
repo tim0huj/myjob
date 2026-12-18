@@ -17,7 +17,7 @@ Bump `METHOD_VERSION` in `analyze.ts` and add a line under "History" whenever th
    occupation names. The model chooses up to eight and assigns every statement to one of them by its
    verb and output, not by a tool or industry word that appears in it. A statement may name a
    secondary occupation, which takes 20% of its time. An occupation's share is the time assigned to it.
-   The top three at 5% or more are shown in the ring; the rest are listed under "Other occupations".
+   Every occupation at 5% or more is shown in the ring (at most eight); those under 5% are listed under "Other occupations".
 5. **Rate skills.** The seven skills with the most time behind them are rated 1 to 5 on the
    NIH Proficiency Scale from their evidence. Years of use alone do not raise a level above 3.
 
@@ -45,6 +45,25 @@ a token so that "Delete my data" removes the row. The uploaded files are never p
 Useful questions the log can answer: how often statements find no skill; which occupations are chosen
 from which kind of candidate; how results move between method versions; cost and duration per run.
 
+## Follow-up survey (survey version 2026-12-18.1)
+
+After a report the person can answer a survey made for it (`web/lib/survey.ts`, `/api/survey`).
+One model call writes the questions from the report; applying the answers is arithmetic in the browser.
+
+- Skills: one question per rated skill with five answer sentences, one per NIH level, written for
+  that skill, plus "I do not really use this skill". The answer becomes the level, except that a
+  self-rating raises a level by one step at most above what the documents show (a lower answer is
+  taken as given; "not used" removes the skill). Reason for the limit: self-ratings run high, and
+  levels 4 and 5 need evidence.
+- Occupations: for each occupation of 5% or more, "how much of your work was it
+  really?" with five answers that multiply its share by 0, 0.5, 1, 1.5 or 2. Up to three either/or
+  questions tell close occupations apart; choosing one side moves 30% of the other sides' share to
+  it. Shares are then brought back to 100%, and every occupation of 5% or more is shown again.
+- The report keeps what the documents alone gave (`survey.document`) next to every corrected value.
+- Table `survey_response` keeps, per filled-in survey, the document level, answer and final level of
+  each skill and the share of each occupation before and after. Ids and numbers only; it is not
+  linked to a person or to an analysis. Use it to tune the one-step limit and the factors.
+
 ## History
 
 - 2026-12-17.1: first version. Shares from skill overlap with a recency decay; skills shown as shares.
@@ -59,10 +78,18 @@ from which kind of candidate; how results move between method versions; cost and
   resume and job description. The reading step is told what each kind is evidence of (a KPI shows
   the work behind the target, a log's repeated lines are one activity) and to attach them to the
   resume's roles. Their weights were already set: KPI, output and work log 1.0, interview 0.8.
+- 2026-12-18.2: the reading step keeps the person's own part in the work ("supported", "managed"
+  never become "led"); a manager occupation needs evidence of being in charge, team members go to
+  the practitioner, technician or clerk occupation; twelve skills are rated together and two names
+  for one ability are merged before the top seven are cut; names of companies, customers and people
+  are listed by the reading step and covered on shared pages. Feedback: a team member's work came
+  out as "manufacturing manager", and "project management" appeared twice in the top skills.
+- 2026-12-18.3: every occupation at 5% or more is shown in the ring and the list, not only the top
+  three; only those under 5% are grouped as other. Feedback: a 6% or 12% line of work was hidden in "Other".
 
 ## Known limits
 
 - Occupation names vary somewhat between runs on the same documents.
 - Reasons and evidence are written in English whatever the page language.
-- Levels are an estimate from documents, not an assessment.
+- Levels are an estimate from documents, corrected by the survey when it is filled in; not an assessment.
 - Text search for candidates is slow (2 to 4 s per query) and noisy.

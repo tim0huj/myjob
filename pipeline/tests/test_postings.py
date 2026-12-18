@@ -4,7 +4,9 @@ from myjob_pipeline import usajobs
 from myjob_pipeline.postings import (
     OccupationMatcher,
     Posting,
+    SeriesMatcher,
     SkillMatcher,
+    onet_occupations,
     clean_text,
     count_month,
     month_file,
@@ -95,6 +97,40 @@ def test_month_is_counted_per_occupation_and_skill():
     assert stats.occupations == {"occ_1": 2}
     assert stats.pairs == {("occ_1", "skl_sql"): 2, ("occ_1", "skl_acc"): 1, ("", "skl_acc"): 1}
     assert stats.titles["chaplain"][:2] == ["Chaplain", 1] and stats.titles["chaplain"][2] is None
+
+
+class Row:
+    def __init__(self, onet_code, target, match, is_isco=False):
+        self.onet_code, self.target, self.match, self.is_isco = onet_code, target, match, is_isco
+
+
+def series_matcher():
+    aliases = [("occ_1", "esco", "uri:analyst"), ("occ_9", "esco", "uri:consultant"), ("occ_2", "onet-match", "29-1141.00"), ("occ_7", "onet", "33-3012.00")]
+    crosswalk = [Row("13-1111.00", "uri:consultant", "closeMatch"), Row("13-1111.00", "uri:analyst", "exactMatch")]
+    onet = onet_occupations(aliases, crosswalk)
+    assert onet == {"13-1111.00": ["occ_1", "occ_9"], "29-1141.00": ["occ_2"], "33-3012.00": ["occ_7"]}
+    table = [("0343", "MANAGEMENT AND PROGRAM ANALYSIS", "13-1111"), ("0610", "NURSING", "29-1141"),
+             ("0007", "CORRECTIONAL OFFICER", "33-3010"), ("0301", "MISCELLANEOUS ADMINISTRATION", "13-1199"), ("0023", "RECREATION", "39-YYYY")]
+    return SeriesMatcher(table, onet)
+
+
+def test_series_gives_an_occupation_only_for_one_exact_code():
+    series = series_matcher()
+    assert len(series) == 2
+    assert series.match(("0343",)).occupation_id == "occ_1" and series.match(("0343",)).method == "series"
+    assert series.match(("0007",)) is None and series.match(("0301",)) is None
+    assert series.match(("0343", "0610")) is None  # a posting open to several series
+
+
+def test_series_is_used_when_the_title_has_no_label():
+    rows = [
+        Posting("usajobs", "1", "Program Analyst", dt.date(2026, 11, 3), codes=("0343",)),
+        Posting("usajobs", "2", "Registered Nurse", dt.date(2026, 11, 3), codes=("0343",)),
+        Posting("usajobs", "3", "Program Analyst", dt.date(2026, 11, 3), codes=("9999",)),
+    ]
+    stats = count_month("usajobs", "2026-11", rows, OccupationMatcher(OCCUPATIONS), SkillMatcher(SKILLS), series_matcher())
+    assert stats.occupations == {"occ_1": 1, "occ_2": 1}  # the nurse keeps the occupation its title names
+    assert stats.titles["program analyst"][2].method == "series"
 
 
 def test_monthly_file_reads_back_and_is_the_same_for_the_same_postings(tmp_path):

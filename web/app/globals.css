@@ -8,6 +8,11 @@
   --series-1: #257de0;
   --series-2: #f47230;
   --series-3: #00b894;
+  --series-4: #f2a600;
+  --series-5: #ee7fac;
+  --series-6: #008a17;
+  --series-7: #6a4ce2;
+  --series-8: #ec4647;
   --other: #b8b8b4;
   --track: #ececea;
 }
@@ -21,6 +26,11 @@
     --series-1: #338ced;
     --series-2: #e76624;
     --series-3: #00a888;
+    --series-4: #d28e05;
+    --series-5: #e24d8b;
+    --series-6: #0aac23;
+    --series-7: #9887ef;
+    --series-8: #eb6263;
     --other: #5a5a5a;
     --track: #262626;
   }
@@ -243,6 +253,16 @@ main.home { max-width: 1040px; }
   .sheet em { display: none; }
 }
 
+/* Follow-up survey under a report */
+.survey h3 { margin: 18px 0 0; font-size: 1rem; }
+.survey fieldset { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 12px 0 0; display: grid; gap: 6px; min-width: 0; }
+.survey legend { display: grid; gap: 2px; padding: 0 6px; }
+.survey legend span { font-weight: 400; color: var(--text-secondary); font-size: 0.92rem; }
+.option { display: flex; gap: 10px; align-items: flex-start; padding: 6px 8px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; }
+.option:hover, .option:has(input:checked) { background: color-mix(in srgb, var(--series-1) 10%, transparent); }
+.option input { margin-top: 4px; flex: none; accent-color: var(--series-1); }
+.why.surveyed { border-left: 3px solid var(--series-1); padding-left: 8px; }
+
 /* Full map and pins */
 main.map-page { max-width: 1040px; }
 .map-page .lead { margin: 0 0 14px; }
@@ -325,12 +345,9 @@ a.button { justify-self: start; padding: 10px 22px; border-radius: 999px; backgr
 
 /* The caricature: at the top of a report, and the card where it is made. */
 .with-caricature { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
-.with-caricature > div { flex: 1; min-width: 240px; }
-.caricature { margin: 0; width: 260px; max-width: 100%; flex: none; }
-.caricature svg { display: block; width: 100%; height: auto; }
-.caricature figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin-top: 6px; font-size: 0.82rem; color: var(--text-secondary); }
-.caricature figcaption span { display: inline-flex; align-items: center; gap: 5px; }
-.caricature figcaption i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.with-caricature > div { flex: 1; min-width: 260px; }
+.caricature { margin: 0; width: 300px; max-width: 100%; flex: none; }
+.caricature > svg { display: block; width: 100%; height: auto; }
 .working .waiting { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); text-align: left; display: grid; gap: 10px; }
 .photo { display: grid; gap: 10px; }
 .photo .actions { margin-top: 0; align-items: center; }
@@ -383,3 +400,14 @@ details.more > summary ~ * { margin-top: 14px; }
   summary { cursor: default; list-style: none; }
   summary::-webkit-details-marker { display: none; }
 }
+.pin-head .caricature { width: 92px; }
+.caricature-key { margin-top: 16px; display: grid; gap: 14px; }
+.skill-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.85rem; }
+.skill-chips li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 7px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-1); }
+.skill-chips svg, .traits svg { flex: none; }
+.traits { font-size: 0.88rem; }
+.traits strong { display: block; color: var(--text-secondary); font-weight: 600; font-size: 0.82rem; }
+.traits ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 6px; }
+.traits li { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-1); }
+.traits li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.traits li b { font-variant-numeric: tabular-nums; }

@@ -6,7 +6,8 @@ import { PinMe, PINS_KEY } from "@/components/PinMe";
 import { PhotoPicker, type Photo } from "@/components/PhotoPicker";
 import { PrintButton } from "@/components/PrintButton";
 import { ReportView } from "@/components/ReportView";
-import { ACCESSORIES, BEARDS, HAIR_COLORS, HAIRS, MAX_ITEMS, OUTFITS, SKINS, type Avatar } from "@/lib/avatar";
+import { Survey } from "@/components/Survey";
+import { ACCESSORIES, BEARDS, HAIR_COLORS, HAIRS, MAX_ITEMS, MAX_TRAITS, OUTFITS, SKINS, TRAIT_SHARE, type Avatar } from "@/lib/avatar";
 import type { Report } from "../report";
 import { t, type Lang } from "../text";
 import {
@@ -88,6 +89,8 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
   const [error, setError] = useState<ErrorKey | null>(null);
   const [stopped, setStopped] = useState(false); // the error ended a running analysis
   const [report, setReport] = useState<Report | null>(null);
+  // The report from the documents alone; `report` may carry survey corrections on top.
+  const [base, setBase] = useState<Report | null>(null);
   const [leaveTo, setLeaveTo] = useState<string | null>(null);
   const [consent, setConsent] = useState(false);
   const [improve, setImprove] = useState(false);
@@ -280,6 +283,12 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
           occupation,
           group: forReport.occupations[0]?.group,
           skills: forReport.skills.slice(0, MAX_ITEMS).map((skill) => skill.name),
+          // Every occupation holding 5% or more of the career gets its own mark on the drawing.
+          occupations: [...forReport.occupations, ...(forReport.minor_occupations ?? [])]
+            .filter((item) => item.share >= TRAIT_SHARE)
+            .sort((a, b) => b.share - a.share)
+            .slice(0, MAX_TRAITS)
+            .map(({ name, share }) => ({ name, share })),
         }),
       });
       const body = await response.json().catch(() => ({}));
@@ -338,6 +347,7 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
           if (event.error) return stop(known(event.error));
           if (event.report) {
             setReport(event.report);
+            setBase(event.report);
             setView("result");
             window.scrollTo(0, 0);
             // A photo added while waiting: draw the caricature straight away.
@@ -593,6 +603,19 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
             </section>
           )}
           <ReportView report={report} lang={lang} tag={text.result} />
+          {base && base.skills.length > 0 && (
+            <Survey
+              key={lang}
+              original={base}
+              lang={lang}
+              code={code}
+              onChange={(next) => {
+                // The caricature belongs to the person, not to one version of the numbers.
+                setReport((current) => ({ ...next, avatar: current?.avatar }));
+                setShared(null); // a link made earlier shows the earlier numbers
+              }}
+            />
+          )}
           <PinMe report={report} lang={lang} />
           <section className="card form">
             <h2>{text.share.title}</h2>

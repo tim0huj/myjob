@@ -16,9 +16,9 @@ on:
         default: latest
         required: true
       task:
-        description: "load = rebuild the map, restore = publish an old version again, analyze = run the sample analysis, schema = only apply db/schema.sql"
+        description: "load = rebuild the map, restore = publish an old version again, analyze = run the sample analysis, schema = only apply db/schema.sql, shrink = empty the unused raw source table and give unused space back"
         type: choice
-        options: [load, restore, analyze, schema]
+        options: [load, restore, analyze, schema, shrink]
         default: load
       version:
         description: "restore only: the version number to publish again"
@@ -28,7 +28,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: map-${{ github.event_name == 'schedule' || inputs.task == 'load' || inputs.task == 'restore' }}
+  group: map-${{ github.event_name == 'schedule' || inputs.task == 'load' || inputs.task == 'restore' || inputs.task == 'shrink' }}
   cancel-in-progress: false
 
 jobs:
@@ -107,12 +107,14 @@ jobs:
           curl -fsSL -o onet.zip "https://www.onetcenter.org/dl_files/database/${file}.zip"
           unzip -q onet.zip -d data
           echo "ONET_DIR=data/${file}" >> "$GITHUB_ENV"
-      - name: Load O*NET
-        run: python -m myjob_pipeline.load onet --dir "$ONET_DIR" --version "$ONET_VERSION"
-      - name: Load ESCO
+      # The sources are only read and counted here. Their raw rows are not kept in the
+      # database: nothing reads them, and they took more than half of its space.
+      - name: Check O*NET
+        run: python -m myjob_pipeline.load onet --dir "$ONET_DIR" --version "$ONET_VERSION" --dry-run
+      - name: Check ESCO
         run: |
           unzip -q sources/esco-v1.2.1-en-csv.zip -d data/esco
-          python -m myjob_pipeline.load esco --dir data/esco --version 1.2.1 --lang en
+          python -m myjob_pipeline.load esco --dir data/esco --version 1.2.1 --lang en --dry-run
       # Kept in the repository: esco.ec.europa.eu sometimes refuses the runner (403).
       - name: Unpack ESCO-O*NET crosswalk
         run: gunzip -c sources/onet-esco-crosswalk-2022-09.csv.gz > data/onet_esco_crosswalk.csv
@@ -148,7 +150,6 @@ jobs:
       - name: Count rows
         run: |
           python -m myjob_pipeline.mapbuild versions
-          psql "$DATABASE_URL" -c "SELECT source, version, kind, count(*) FROM source_record GROUP BY 1, 2, 3 ORDER BY 1, 2, 3"
           psql "$DATABASE_URL" -c "SELECT 'occupation' AS table, count(*) FROM occupation UNION ALL SELECT 'skill', count(*) FROM skill UNION ALL SELECT 'alias', count(*) FROM alias UNION ALL SELECT 'occupation_skill', count(*) FROM occupation_skill"
           psql "$DATABASE_URL" -c "SELECT source, count(*) FROM occupation_skill GROUP BY 1 ORDER BY 1"
 
@@ -185,11 +186,15 @@ jobs:
           job_description=../pipeline/samples/job_description_en.txt
       - name: Analyse Korean sample document
         working-directory: web
-        run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_ko.txt
+        run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_ko.txt survey=ko
       # Long product development career on PLC-based equipment: must not come out as electromechanics.
       - name: Analyse engineer sample document
         working-directory: web
-        run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_engineer_en.txt
+        run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_engineer_en.txt survey=en
+      # Team-member roles written tersely: must not come out as manager occupations or "led".
+      - name: Analyse team member sample document
+        working-directory: web
+        run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_team_member_en.txt
 
   # Puts an old version of the map back: downloads its snapshot from the release
   # map-vN and publishes it as a new version with the old content.
@@ -254,3 +259,34 @@ jobs:
       # Numbers only: the trace and any kept text are never printed here.
       - name: Latest analysis_log rows
         run: psql "$DATABASE_URL" -c "SELECT created_at, method_version, outcome, duration_ms, input_tokens, output_tokens, has_text FROM analysis_log ORDER BY created_at DESC LIMIT 10"
+
+  # Frees database space. Empties source_record (raw ESCO and O*NET rows that no code
+  # reads; they can be loaded again from the source files with myjob_pipeline.load) and
+  # rewrites the tables that the weekly rebuild deletes and refills, which gives the
+  # space of their old rows back. Each table is locked for a few seconds while rewritten.
+  shrink:
+    if: github.event_name == 'workflow_dispatch' && inputs.task == 'shrink'
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      SIZES: >-
+        SELECT relname, pg_size_pretty(pg_total_relation_size(oid)) FROM pg_class
+        WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace
+        ORDER BY pg_total_relation_size(oid) DESC LIMIT 12
+    steps:
+      - name: Size before
+        run: |
+          psql "$DATABASE_URL" -c "SELECT pg_size_pretty(pg_database_size(current_database()))"
+          psql "$DATABASE_URL" -c "$SIZES"
+      - name: Empty the raw source table
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "TRUNCATE source_record"
+      - name: Give unused space back
+        run: |
+          for table in alias occupation_skill map_edge skill occupation skill_group text_vector; do
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -c "VACUUM (FULL, ANALYZE) $table"
+          done
+      - name: Size after
+        run: |
+          psql "$DATABASE_URL" -c "SELECT pg_size_pretty(pg_database_size(current_database()))"
+          psql "$DATABASE_URL" -c "$SIZES"
+          psql "$DATABASE_URL" -c "SELECT 'occupation' AS table, count(*) FROM occupation UNION ALL SELECT 'skill', count(*) FROM skill UNION ALL SELECT 'alias', count(*) FROM alias UNION ALL SELECT 'occupation_skill', count(*) FROM occupation_skill UNION ALL SELECT 'map_edge', count(*) FROM map_edge"

@@ -77,12 +77,16 @@ jobs:
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql
       - name: Collect postings
         run: python -m myjob_pipeline.postings collect --source usajobs --from "$FROM" --to "$TO" --out data/postings
+      # Ties O*NET codes to the map's occupations, for matching by occupational series.
+      - name: Download ESCO-O*NET crosswalk
+        run: curl -fsSL -o data/onet_esco_crosswalk.csv "https://esco.ec.europa.eu/system/files/2023-08/ONET_%28Occupations%29_0_updated.csv"
       - name: Count occupations and skills
         run: |
+          options="--dir data/postings --series sources/opm-series-soc-2022.csv --crosswalk data/onet_esco_crosswalk.csv"
           if [ "$STORE" = "yes" ]; then
-            python -m myjob_pipeline.postings extract --dir data/postings
+            python -m myjob_pipeline.postings extract $options
           else
-            python -m myjob_pipeline.postings extract --dir data/postings --dry-run
+            python -m myjob_pipeline.postings extract $options --dry-run
           fi
       - name: Keep the monthly files
         if: env.STORE == 'yes'
