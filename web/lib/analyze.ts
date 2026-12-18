@@ -32,7 +32,7 @@ const SEARCHES_AT_ONCE = 4;
 const SECONDARY_PART = 0.2;
 
 // Changes whenever the way a report is worked out changes, so recorded runs can be compared.
-export const METHOD_VERSION = "2026-12-17.3";
+export const METHOD_VERSION = "2026-12-18.1";
 
 export const Extraction = z.object({
   job_titles: z.array(z.string()),
@@ -138,6 +138,15 @@ export type Step = "extract" | "search" | "skills" | "occupations";
 const EXTRACT_SYSTEM = `You prepare a person's career documents for a service that shows which mix of occupations and skills their work really is. The documents may be in any language.
 
 Split them into work statements. A statement is one concrete thing the person did or is responsible for: an action, what it was applied to, and the tools or methods used. Write each statement in English, in one sentence, keeping tool and method names exactly. Split a line that covers several different activities; merge lines that repeat the same one. Leave out education, personal details, hobbies and claims with no activity behind them ("team player"). For a job description, take the duties and requirements as statements.
+
+Each document says what kind it is:
+- resume: the career as the person summarises it. Its roles and dates are the frame for everything else.
+- job_description: what the job asks for.
+- kpi: goals, targets and results the person was measured on. Each target or result is evidence of the work behind it: state that work ("Managed supplier contracts to cut purchasing cost"), not the number alone.
+- output: something the person produced (a report, plan, design, presentation, piece of code). State what producing it involved; do not list its contents as if they were separate jobs.
+- work_log: day-to-day notes of what the person did. Many lines repeat the same activity: merge them into one statement and use the dates in the log as its period.
+- interview: the person's own spoken account of their work, turned into text. It may ramble, repeat itself or contain wrongly heard words; take the activities it plainly describes.
+When a kpi, output, work log or interview describes work that belongs to a role in the resume, give it that role and do not list the role again.
 
 For each statement also give:
 - search_terms: 2 to 6 short names of the skills, tools or knowledge areas involved, as a skills catalogue would name them ("SQL", "data analysis", "negotiate supplier arrangements"). They are used to look the statement up in ESCO and O*NET.

@@ -4,6 +4,10 @@ import type { DocumentKind } from "./scoring";
 
 export type UploadedFile = { kind: DocumentKind; name: string; data: string }; // data: base64
 
+// The kinds of material the site takes. "interview" is the person's own account of
+// their work, spoken or typed, sent as a text file.
+export const KINDS = ["resume", "job_description", "kpi", "output", "work_log", "interview"] as const satisfies readonly DocumentKind[];
+
 export class UnsupportedFile extends Error {}
 
 const extension = (name: string) => name.toLowerCase().split(".").pop() ?? "";
