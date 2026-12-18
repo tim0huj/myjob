@@ -256,6 +256,9 @@ jobs:
         run: psql "$DATABASE_URL" -c "SELECT relname, relrowsecurity FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' ORDER BY 1"
       - name: Columns of analysis_log
         run: psql "$DATABASE_URL" -c "SELECT column_name, data_type FROM information_schema.columns WHERE table_name = 'analysis_log' ORDER BY ordinal_position"
+      # Numbers only: the trace and any kept text are never printed here.
+      - name: Latest analysis_log rows
+        run: psql "$DATABASE_URL" -c "SELECT created_at, method_version, outcome, duration_ms, input_tokens, output_tokens, has_text FROM analysis_log ORDER BY created_at DESC LIMIT 10"
 
   # Frees database space. Empties source_record (raw ESCO and O*NET rows that no code
   # reads; they can be loaded again from the source files with myjob_pipeline.load) and
