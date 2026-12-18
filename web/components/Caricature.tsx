@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import type { Avatar } from "@/lib/avatar";
 
 const SKIN: Record<Avatar["skin"], [string, string]> = {
@@ -25,13 +25,23 @@ const cap = "M70 100 C60 26 180 26 170 100 C160 78 140 68 120 68 C100 68 80 78 7
 const swept = "M68 104 C58 24 182 24 172 104 C168 84 150 70 128 72 C112 88 88 92 68 104Z";
 
 // Hair is drawn in two layers: behind the head, and over the forehead.
-const HAIR_SHAPES: Record<Avatar["hair"], { back?: ReactNode; front?: ReactNode }> = {
+// `back` goes behind the body too, so long hair never covers the neck; `over` falls in front of the shoulders.
+const HAIR_SHAPES: Record<Avatar["hair"], { back?: ReactNode; front?: ReactNode; over?: ReactNode }> = {
   short: { front: <path d={cap} /> },
   side: { front: <path d={swept} /> },
   buzz: { front: <path d="M71 96 C64 28 176 28 169 96 C158 76 140 68 120 68 C100 68 82 76 71 96Z" opacity="0.8" /> },
   bald: {},
   bob: { back: <path d="M62 100 C54 22 186 22 178 100 L181 150 C160 164 80 164 59 150Z" />, front: <path d={swept} /> },
-  long: { back: <path d="M64 100 C54 22 186 22 176 100 L184 196 C160 206 80 206 56 196Z" />, front: <path d={cap} /> },
+  long: {
+    back: <path d="M64 100 C54 22 186 22 176 100 L186 204 C160 214 80 214 54 204Z" />,
+    front: <path d={cap} />,
+    over: (
+      <>
+        <path d="M68 96 C58 140 54 200 64 244 C78 242 86 222 84 190 C82 160 80 126 76 104Z" />
+        <path d="M172 96 C182 140 186 200 176 244 C162 242 154 222 156 190 C158 160 160 126 164 104Z" />
+      </>
+    ),
+  },
   ponytail: {
     back: <path d="M160 62 C204 56 210 120 192 156 C188 132 180 110 164 96Z" />,
     front: <path d={cap} />,
@@ -124,6 +134,7 @@ type Look = {
   legsShade: string;
   shoes: string;
   detail?: (skin: string) => ReactNode; // drawn over the torso and legs
+  fittedDetail?: (skin: string) => ReactNode; // used instead of `detail` for the fitted cut
   prop?: ReactNode; // held in the hand on the right, drawn around its grip at 0,0
 };
 
@@ -155,6 +166,16 @@ const LOOKS: Record<Avatar["outfit"], Look> = {
         <path d="M120 168 V208" stroke="#1c2638" strokeWidth="2" />
         <circle cx="124" cy="182" r="2.400" fill="#8b93a3" />
         <path d="M136 134 h12 v4 h-12z" fill="#ffffff" />
+      </>
+    ),
+    // A blazer over a blouse, no tie.
+    fittedDetail: (skin) => (
+      <>
+        <path d="M104 99 L136 99 L120 150Z" fill={skin} />
+        <path d="M107 104 L133 104 L120 152Z" fill="#ffffff" />
+        <path d="M104 99 L120 156 L99 128 L97 106Z M136 99 L120 156 L141 128 L143 106Z" fill="#1c2638" />
+        <path d="M120 156 V208" stroke="#1c2638" strokeWidth="2" />
+        <circle cx="124" cy="170" r="2.400" fill="#8b93a3" />
       </>
     ),
     prop: (
@@ -430,8 +451,14 @@ export function Caricature({ avatar, title }: { avatar: Avatar; title: string })
   const hair = HAIR[avatar.hairColor];
   const shapes = HAIR_SHAPES[avatar.hair];
   const look = LOOKS[avatar.outfit];
+  const clip = useId();
   // A hat sits where the hair on top would be; keep only what shows below it.
   const hat = ["hardhat", "chefhat", "cap", "beret", "gradcap"].includes(avatar.accessory);
+  const fitted = avatar.cut === "fitted";
+  // The fitted cut narrows at the waist and widens again at the hip.
+  const torso = fitted ? "M86 104 Q120 94 154 104 C150 130 143 146 143 160 C143 176 152 190 154 210 H86 C88 190 97 176 97 160 C97 146 90 130 86 104Z" : "M84 104 Q120 94 156 104 L152 210 H88Z";
+  const detail = (fitted && look.fittedDetail ? look.fittedDetail : look.detail)?.(skin);
+  const HEAD = "translate(60 -6) scale(0.5)";
   const arm = (
     <>
       <path d="M84 104 C70 106 66 118 63 162 L82 166 L90 122Z" fill={look.top} />
@@ -442,7 +469,7 @@ export function Caricature({ avatar, title }: { avatar: Avatar; title: string })
   );
   return (
     <figure className="caricature">
-      <svg viewBox="0 0 360 420" role="img" aria-label={title}>
+      <svg viewBox="0 -8 360 428" role="img" aria-label={title}>
         <ellipse cx="180" cy="398" rx="92" ry="11" fill="var(--track)" />
         <g transform="translate(60 0)">
           {/* legs and shoes */}
@@ -452,12 +479,25 @@ export function Caricature({ avatar, title }: { avatar: Avatar; title: string })
           <path d="M72 392 v-8 a12 12 0 0 1 12 -12 h33 v20z M123 372 h33 a12 12 0 0 1 12 12 v8 h-45z" fill={look.shoes} />
           <path d="M72 390 h45 v5 h-45z M123 390 h45 v5 h-45z" fill="#2a2522" opacity="0.55" />
           {/* arms behind the body, then the body */}
+          <g transform={HEAD} fill={hair}>{shapes.back}</g>
           {arm}
           <g transform="translate(240 0) scale(-1 1)">{arm}</g>
-          <path d="M84 104 Q120 94 156 104 L152 210 H88Z" fill={look.top} />
-          <path d="M138 100 Q150 101 156 104 L152 210 H140Z" fill={look.topShade} opacity="0.55" />
-          <rect x="111" y="84" width="18" height="20" rx="6" fill={shade} />
-          {look.detail?.(skin)}
+          <path d={torso} fill={look.top} />
+          {fitted ? (
+            <>
+              <clipPath id={clip}>
+                <path d={torso} />
+                <path d="M60 208 H180 V400 H60Z" />
+              </clipPath>
+              <path d="M138 100 H160 V210 H140Z" fill={look.topShade} opacity="0.55" clipPath={`url(#${clip})`} />
+            </>
+          ) : (
+            <path d="M138 100 Q150 101 156 104 L152 210 H140Z" fill={look.topShade} opacity="0.55" />
+          )}
+          {/* the neck, with a shadow under the chin */}
+          <path d="M112 70 H128 V100 Q120 108 112 100Z" fill={skin} />
+          <path d="M112 76 Q120 86 128 76 V70 H112Z" fill={shade} />
+          <g clipPath={fitted ? `url(#${clip})` : undefined}>{detail}</g>
           {avatar.accessory === "stethoscope" && (
             <>
               <path d="M108 100 C104 132 112 146 120 146 C128 146 136 132 132 100" fill="none" stroke="#3b4350" strokeWidth="3.500" strokeLinecap="round" />
@@ -468,8 +508,7 @@ export function Caricature({ avatar, title }: { avatar: Avatar; title: string })
           {look.prop && <g transform="translate(171 236)">{look.prop}</g>}
           {look.prop && <rect x="161" y="221" width="20" height="22" rx="9" fill={skin} />}
           {/* the head, drawn large and set at half size */}
-          <g transform="translate(60 6) scale(0.5)">
-            <g fill={hair}>{shapes.back}</g>
+          <g transform={HEAD}>
             <circle cx="70" cy="114" r="9" fill={skin} />
             <circle cx="170" cy="114" r="9" fill={skin} />
             <ellipse cx="120" cy="108" rx="50" ry="56" fill={skin} />
@@ -486,6 +525,7 @@ export function Caricature({ avatar, title }: { avatar: Avatar; title: string })
             <path d="M108 138 Q120 146 132 138" fill="none" stroke={INK} strokeWidth="3.500" strokeLinecap="round" />
             {avatar.beard === "mustache" && <path d="M102 133 C108 124 116 126 120 130 C124 126 132 124 138 133 C130 132 124 134 120 133 C116 134 110 132 102 133Z" fill={hair} />}
             {!hat && <g fill={hair}>{shapes.front}</g>}
+            <g fill={hair}>{shapes.over}</g>
             {hat && avatar.hair !== "bald" && <path d="M70 104 C70 92 74 86 80 82 L78 100Z M170 104 C170 92 166 86 160 82 L162 100Z" fill={hair} />}
             {avatar.glasses && (
               <g fill="rgb(255 255 255 / 0.25)" stroke={INK} strokeWidth="3.500">

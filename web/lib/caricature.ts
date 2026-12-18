@@ -1,7 +1,7 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { ACCESSORIES, BEARDS, HAIR_COLORS, HAIRS, ITEMS, MAX_ITEMS, MAX_TRAITS, OUTFITS, SKINS, type Avatar } from "./avatar";
+import { ACCESSORIES, BEARDS, CUTS, HAIR_COLORS, HAIRS, ITEMS, MAX_ITEMS, MAX_TRAITS, OUTFITS, SKINS, type Avatar } from "./avatar";
 import { Refused } from "./claude";
 
 export const AvatarShape = z.object({
@@ -10,6 +10,7 @@ export const AvatarShape = z.object({
   hairColor: z.enum(HAIR_COLORS),
   glasses: z.boolean(),
   beard: z.enum(BEARDS),
+  cut: z.enum(CUTS).optional(),
   outfit: z.enum(OUTFITS),
   accessory: z.enum(ACCESSORIES),
   items: z.array(z.enum(ITEMS)).max(MAX_ITEMS),
@@ -28,6 +29,7 @@ const Answer = z.object({
   hairColor: z.enum(HAIR_COLORS),
   glasses: z.boolean(),
   beard: z.enum(BEARDS),
+  cut: z.enum(CUTS),
   outfit: z.enum(OUTFITS),
   accessory: z.enum(ACCESSORIES),
   items: z.array(z.enum(ITEMS)),
@@ -44,9 +46,9 @@ Clothes and pictures come from the person's work:
 - items: exactly one picture for each skill listed, in the same order, the closest in meaning. Avoid repeating a picture.
 - emblems: exactly one picture for each occupation listed, in the same order: the object that best stands for that occupation.
 
-Looks come from the photo, when there is one. Read only what is plainly visible, as a cartoonist would: skin tone (s1 lightest to s6 darkest), the closest hair shape and hair colour, whether glasses are worn, facial hair. Do not try to work out who the person is, and do not judge age, gender, ethnicity, health or attractiveness. Set face to false if the photo does not clearly show one person's face (for example a landscape, a document, a group, or a face that is hidden); then the looks do not matter.
+Looks come from the photo, when there is one. Read only what is plainly visible, as a cartoonist would: skin tone (s1 lightest to s6 darkest), the closest hair shape and hair colour, whether glasses are worn, facial hair. Also choose the cut of the clothes so the drawing looks like the person in the photo: fitted is the womenswear shape (waisted, blouse instead of a tie), straight is the menswear shape. Go by how the person presents in the photo, and choose beard none with fitted unless facial hair is plainly there. Do not try to work out who the person is, and do not judge age, ethnicity, health or attractiveness. Set face to false if the photo does not clearly show one person's face (for example a landscape, a document, a group, or a face that is hidden); then the looks do not matter.
 
-Without a photo, set face to true and choose neutral looks: skin s3, hair short, black, no glasses, no beard.`;
+Without a photo, set face to true and choose neutral looks: skin s3, hair short, black, no glasses, no beard, cut straight.`;
 
 type Input = {
   photo?: { data: string; media_type: "image/jpeg" | "image/png" | "image/webp" };
@@ -90,9 +92,9 @@ export async function chooseAvatar(input: Input): Promise<Avatar> {
   const answer = response.parsed_output;
   if (answer == null) throw new Error(`No usable answer (stop_reason=${response.stop_reason}).`);
   if (!answer.face) throw new NoFace("No face in the photo.");
-  const { skin, hair, hairColor, glasses, beard, outfit, accessory, items, emblems } = answer;
+  const { skin, hair, hairColor, glasses, beard, cut, outfit, accessory, items, emblems } = answer;
   return {
-    skin, hair, hairColor, glasses, beard, outfit, accessory,
+    skin, hair, hairColor, glasses, beard, cut, outfit, accessory,
     items: skills.map((_, i) => items[i] ?? "lightbulb"),
     skills,
     traits: occupations.map((occupation, i) => ({ ...occupation, item: emblems[i] ?? "clipboard" })),
