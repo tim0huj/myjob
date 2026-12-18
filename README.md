@@ -11,7 +11,7 @@ English-first, with Korean and other languages.
 - `pipeline/`: Python package that builds the occupation and skill taxonomy.
   - `myjob_pipeline/esco.py`: parser for the ESCO CSV download.
   - `myjob_pipeline/onet.py`: parser for the O*NET text download.
-  - `myjob_pipeline/load.py`: loads parsed records into `source_record`.
+  - `myjob_pipeline/load.py`: parses a source and counts its records (and can load them into `source_record`; the weekly run no longer does, to save database space).
   - `myjob_pipeline/unify.py`: builds `occupation`, `skill`, `alias` and `occupation_skill` (ESCO base, ISCO-08 tree, O*NET merged in through the official crosswalk).
   - `myjob_pipeline/dedupe.py`: finds the O*NET skills that ESCO already has, so they are merged instead of listed twice.
   - `myjob_pipeline/connect.py`: the mind map: skill groups, parents, related skills and related occupations.
