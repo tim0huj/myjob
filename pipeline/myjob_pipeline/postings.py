@@ -29,11 +29,14 @@ from pathlib import Path
 from .unify import normalise_label
 from .vectors import MODEL, Vectors, top_k
 
-METHOD = "2026-12-18.1"
+METHOD = "2026-12-18.2"
 
 # A title with no label of its own takes the occupation whose name is closest in
-# meaning, from this cosine up (sentence-embedding model).
-TITLE_BY_MEANING = 0.80
+# meaning, from this cosine up (sentence-embedding model). On November 2026 of
+# USAJOBS, matches under 0.90 were often a different occupation that shares a word
+# ("Program Analyst" -> "software analyst" at 0.89, "Training Instructor" ->
+# "fitness instructor" at 0.83).
+TITLE_BY_MEANING = 0.90
 # An (occupation, skill) pair is stored from this many postings in a month.
 MIN_PAIR_POSTINGS = 2
 MAX_PHRASE_WORDS = 6
@@ -504,6 +507,14 @@ def report(args: argparse.Namespace) -> None:
             print(f"{table}: {count} rows")
         cur.execute("SELECT pg_size_pretty(pg_database_size(current_database()))")
         print(f"database size: {cur.fetchone()[0]}")
+        cur.execute(
+            """SELECT relname, pg_size_pretty(pg_total_relation_size(oid)) FROM pg_class
+               WHERE relkind = 'r' AND relnamespace = 'public'::regnamespace
+               ORDER BY pg_total_relation_size(oid) DESC LIMIT 12"""
+        )
+        print("largest tables:")
+        for table, size in cur.fetchall():
+            print(f"  {size:>10}  {table}")
 
 
 def main() -> None:
