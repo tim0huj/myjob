@@ -14,6 +14,8 @@ export type Share = {
 
 export type Report = {
   job_titles: string[];
+  // Companies, customers and people named in the documents. Never shown; used to hide them when the report is shared.
+  names?: string[];
   statements: number;
   matched_statements: number;
   occupations: Share[];
@@ -26,3 +28,30 @@ export type Report = {
 };
 
 export const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
+
+const HIDDEN = "●●●";
+
+// The report as other people may see it: the names of companies, customers and people are covered.
+export function withoutNames<R extends Report>(report: R): Omit<R, "names"> {
+  const { names = [], ...rest } = report;
+  const terms = [...new Set(names.map((name) => name.trim()).filter((name) => name.length >= 2))].sort(
+    (a, b) => b.length - a.length,
+  );
+  if (terms.length === 0) return rest;
+  const escaped = terms.map((term) => term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  // A name must not be cut out of the middle of a longer word ("GV" inside "GVC").
+  const pattern = new RegExp(`(?<![\\p{L}\\p{N}])(?:${escaped.join("|")})(?![\\p{L}\\p{N}])`, "giu");
+  const hide = (text: string) => text.replace(pattern, HIDDEN);
+  const item = <S extends { evidence?: string[]; reason?: string }>(share: S): S => ({
+    ...share,
+    ...(share.evidence ? { evidence: share.evidence.map(hide) } : {}),
+    ...(share.reason ? { reason: hide(share.reason) } : {}),
+  });
+  return {
+    ...rest,
+    job_titles: rest.job_titles.map(hide),
+    occupations: rest.occupations.map(item),
+    ...(rest.minor_occupations ? { minor_occupations: rest.minor_occupations.map(item) } : {}),
+    skills: rest.skills.map(item),
+  };
+}

@@ -27,16 +27,19 @@ const MAX_OCCUPATIONS = 8;
 const MAX_MINOR = 8;
 const TOP_OCCUPATIONS = 3;
 const TOP_SKILLS = 7;
+// Rated together so that two names for one ability can be merged before the top is cut.
+const SKILL_POOL = 12;
 const SEARCHES_AT_ONCE = 4;
 // A statement's secondary occupation gets this part of its time, the main one the rest.
 const SECONDARY_PART = 0.2;
 
 // Changes whenever the way a report is worked out changes, so recorded runs can be compared.
-export const METHOD_VERSION = "2026-12-18.1";
+export const METHOD_VERSION = "2026-12-18.2";
 
 export const Extraction = z.object({
   job_titles: z.array(z.string()),
   occupation_terms: z.array(z.string()),
+  names: z.array(z.string()),
   roles: z.array(
     z.object({
       title: z.string(),
@@ -79,7 +82,9 @@ export const OccupationJudgement = z.object({
 });
 
 export const LevelJudgement = z.object({
-  skills: z.array(z.object({ skill_id: z.string(), level: z.number().int(), reason: z.string() })),
+  skills: z.array(
+    z.object({ skill_id: z.string(), level: z.number().int(), reason: z.string(), same_as: z.string().nullable() }),
+  ),
 });
 
 // A document is plain text, or a PDF (base64) that Claude reads directly.
@@ -137,7 +142,7 @@ export type Step = "extract" | "search" | "skills" | "occupations";
 
 const EXTRACT_SYSTEM = `You prepare a person's career documents for a service that shows which mix of occupations and skills their work really is. The documents may be in any language.
 
-Split them into work statements. A statement is one concrete thing the person did or is responsible for: an action, what it was applied to, and the tools or methods used. Write each statement in English, in one sentence, keeping tool and method names exactly. Split a line that covers several different activities; merge lines that repeat the same one. Leave out education, personal details, hobbies and claims with no activity behind them ("team player"). For a job description, take the duties and requirements as statements.
+Split them into work statements. A statement is one concrete thing the person did or is responsible for: an action, what it was applied to, and the tools or methods used. Write each statement in English, in one sentence, keeping tool and method names exactly. Keep the person's own part in the work as they wrote it: "supported", "assisted", "took part in", "managed" stay what they are and never become "led", "owned" or "headed". Do not add seniority, scope, results or numbers the document does not state, and where the wording is unclear or misspelled take the more modest reading. Split a line that covers several different activities; merge lines that repeat the same one. Leave out education, personal details, hobbies and claims with no activity behind them ("team player"). For a job description, take the duties and requirements as statements.
 
 Each document says what kind it is:
 - resume: the career as the person summarises it. Its roles and dates are the frame for everything else.
@@ -156,7 +161,9 @@ For each statement also give:
 
 roles: every job, internship, placement or other dated block of work the person held, in the order written, each with its title in English, start and end as "YYYY-MM" (or "YYYY" when only the year is given, null when not given), and ongoing true when it is the present job ("Present", "Current"). Studying for a degree is not a role, but dated project work done during it is. When the same job appears twice (a summary and a detailed section), list it once.
 
-occupation_terms: ${OCCUPATION_TERMS} or fewer occupation names, as an occupational classification would name them ("product development engineering technician", "quality engineer", "marketing assistant"), that cover the different kinds of work in the statements. Judge by what the person does and produces, not by the industry or the tools; include the less obvious lines of work that take a real part of the career, not only the job title.
+occupation_terms: ${OCCUPATION_TERMS} or fewer occupation names, as an occupational classification would name them ("product development engineering technician", "quality engineer", "marketing assistant"), that cover the different kinds of work in the statements. Judge by what the person does and produces, not by the industry or the tools; include the less obvious lines of work that take a real part of the career, not only the job title. Name each at the level of responsibility the person held: a team member who handles customers is a "customer service representative", and "customer service manager" is only for the person in charge of the team or the function.
+
+names: every name of a company, customer, supplier, school, other organisation or person that appears in your statements, job titles or role titles, spelled exactly as you wrote it there. Product, tool and method names ("SAP", "Excel") are not included. These are hidden when the person shares their report.
 
 job_titles: the person's job titles as written, most recent first, translated to English.
 
@@ -174,7 +181,9 @@ const OCCUPATION_SYSTEM = `You decide which occupations a person's work belongs 
 
 Judge every statement by its meaning: the verb (what the person did) and the output (what came of it). Verifying and validating a product, planning its development roadmap and handing it over is product development work, whatever the product is made of. A tool, technology, component or industry that is only mentioned ("PLC-based system", "semiconductor", "vacuum") says where the work happened, not what the work was, and must not decide the occupation on its own. Candidates were found partly by shared words, so many of them match only such a mention: leave those out.
 
-Choose the occupations that the statements show the person actually doing, at most ${MAX_OCCUPATIONS}. Look across different occupational families (engineering, management, quality, manufacturing, marketing, training and so on) and include each line of work the statements really show, even a short one. A person can hold several at once or move between them over a career (for example an analyst who later manages a team), and a short placement in another line of work counts too, but do not choose occupations that only share a general skill, or two candidates that are the same job under different names: keep the closer one. Use only occupation_id values from the candidate list. Give a one-sentence reason for each.
+Match the level of responsibility as well as the field. A manager, director or head occupation fits only where the statements show the person in charge of a team, a unit, a budget or the result. A team member who processes, supports, checks, supplies or coordinates the work belongs in the practitioner, technician, clerk or assistant occupation of that field, however senior the team's name sounds. Being a member of a project or programme office and managing projects is project management work, not general management.
+
+Choose the occupations that the statements show the person actually doing, at most ${MAX_OCCUPATIONS}. Look across different occupational families (engineering, management, quality, manufacturing, marketing, training and so on) and include each line of work the statements really show, even a short one. A person can hold several at once or move between them over a career (for example an analyst who later manages a team), and a short placement in another line of work counts too, but do not choose occupations that only share a general skill, or two candidates that are the same job under different names: keep the closer one. Use only occupation_id values from the candidate list. Give a one-sentence reason for each, without naming any company, customer or person.
 
 Then, in assignments, give every statement:
 - occupation_id: the one chosen occupation that piece of work belongs to most, by its verb and output, or null when it belongs to none of them.
@@ -196,7 +205,9 @@ Use the NIH Proficiency Scale:
 
 Judge only from the evidence given. Years of use support a level but do not raise it on their own: long routine use is level 3. Level 4 needs evidence of improving how the work is done, leading it technically, or training others. Level 5 needs explicit evidence of recognized authority and is rare. Work done only as a student or trainee is at most level 2 unless later professional use is shown. When torn between two levels, choose the lower.
 
-Give each skill its level and one sentence saying what in the evidence decides it. Use the skill_id values exactly as given.`;
+Give each skill its level and one sentence saying what in the evidence decides it, without naming any company, customer or person. Use the skill_id values exactly as given.
+
+The list can hold the same ability under two names, typically a skill and the knowledge of the same thing ("perform project management" and "project management"), or two wordings of one activity. For such a pair, set same_as on the less fitting name to the skill_id of the one to keep, and null on the one kept. Skills that are related but different (accounting and financial management) are not the same: leave same_as null.`;
 
 async function inBatches<T, R>(items: T[], size: number, run: (item: T) => Promise<R>): Promise<R[]> {
   const results: R[] = [];
@@ -319,7 +330,8 @@ export async function analyse(
   }
 
   const skills = skillShares(evidence);
-  const topSkills = top(skills, TOP_SKILLS);
+  const pool = top(skills, SKILL_POOL);
+  let topSkills = pool.slice(0, TOP_SKILLS);
   let occupations: Report["occupations"] = [];
   let other = 0;
   let minor: NonNullable<Report["minor_occupations"]> = [];
@@ -328,7 +340,7 @@ export async function analyse(
     onStep("occupations");
 
     // Rated at the same time as the occupations are chosen.
-    const levelPrompt = topSkills
+    const levelPrompt = pool
       .map(([id]) =>
         [
           `Skill ${id} | ${skillNames.get(id)}`,
@@ -451,11 +463,31 @@ export async function analyse(
       if (other < 1e-9) other = 0;
     }
 
+    const ratings = (await rating).skills.filter((item) => skills.has(item.skill_id));
     levels = new Map(
-      (await rating).skills
-        .filter((item) => skills.has(item.skill_id))
-        .map((item) => [item.skill_id, { level: Math.min(MAX_LEVEL, Math.max(1, item.level)), reason: item.reason }]),
+      ratings.map((item) => [item.skill_id, { level: Math.min(MAX_LEVEL, Math.max(1, item.level)), reason: item.reason }]),
     );
+    // Two names for one ability count once: the duplicate's weight and evidence go to the one kept.
+    const inPool = new Set(pool.map(([id]) => id));
+    const sameAs = new Map(
+      ratings
+        .filter((item) => item.same_as && item.same_as !== item.skill_id && inPool.has(item.same_as) && inPool.has(item.skill_id))
+        .map((item) => [item.skill_id, item.same_as!]),
+    );
+    const kept = (id: string) => {
+      for (let hops = 0; sameAs.has(id) && hops < SKILL_POOL; hops++) id = sameAs.get(id)!;
+      return sameAs.has(id) ? null : id; // null: the answers point at each other in a circle
+    };
+    const merged = new Map<string, number>();
+    for (const [id, share] of pool) {
+      const target = kept(id) ?? id;
+      merged.set(target, (merged.get(target) ?? 0) + share);
+      if (target === id) continue;
+      const indexes = skillStatements.get(target) ?? [];
+      for (const i of skillStatements.get(id) ?? []) if (!indexes.includes(i)) indexes.push(i);
+      skillStatements.set(target, indexes.sort((a, b) => a - b));
+    }
+    topSkills = top(merged, TOP_SKILLS);
   }
 
   const rated = topSkills.map(([id, share]) => {
@@ -489,6 +521,7 @@ export async function analyse(
 
   return {
     job_titles: extraction.job_titles,
+    names: extraction.names,
     statements: statements.length,
     matched_statements: matched.size,
     occupations,

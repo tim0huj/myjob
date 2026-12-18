@@ -16,6 +16,7 @@ const Share = z.object({
 
 export const ReportShape = z.object({
   job_titles: z.array(z.string()),
+  names: z.array(z.string().max(200)).max(100).optional(),
   statements: z.number(),
   matched_statements: z.number(),
   occupations: z.array(Share).max(5),
