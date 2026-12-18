@@ -353,3 +353,41 @@ SELECT s.occupation_id, s.skill_id, sum(s.postings)::int AS postings, o.postings
 FROM posting_skill s
 JOIN (SELECT occupation_id, sum(postings)::int AS postings FROM posting_occupation GROUP BY 1) o USING (occupation_id)
 GROUP BY s.occupation_id, s.skill_id, o.postings;
+
+-- What MYJOB has learned from real careers, on top of the reference map: how often
+-- each occupation, skill and occupation-to-skill link was shown by an analysis, and
+-- how much career time stands behind it. Ids and numbers only: no wording, nothing
+-- that links a count to a person or to one analysis, so a count cannot be taken back.
+-- Each successful analysis adds to these in one transaction and the report shows the
+-- person's part ("my contribution to the data"). See web/lib/contribution.ts.
+-- No foreign keys: the map tables are rebuilt weekly and these must survive that.
+CREATE TABLE IF NOT EXISTS data_total (
+    id         BOOLEAN PRIMARY KEY DEFAULT true CHECK (id),   -- a single row
+    analyses   INTEGER NOT NULL DEFAULT 0,
+    statements INTEGER NOT NULL DEFAULT 0,
+    years      DOUBLE PRECISION NOT NULL DEFAULT 0
+);
+ALTER TABLE data_total ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS data_occupation (
+    occupation_id TEXT PRIMARY KEY,
+    analyses      INTEGER NOT NULL DEFAULT 0,
+    years         DOUBLE PRECISION NOT NULL DEFAULT 0
+);
+ALTER TABLE data_occupation ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS data_skill (
+    skill_id   TEXT PRIMARY KEY,
+    analyses   INTEGER NOT NULL DEFAULT 0,
+    statements INTEGER NOT NULL DEFAULT 0
+);
+ALTER TABLE data_skill ENABLE ROW LEVEL SECURITY;
+
+CREATE TABLE IF NOT EXISTS data_link (
+    occupation_id TEXT NOT NULL,
+    skill_id      TEXT NOT NULL,
+    analyses      INTEGER NOT NULL DEFAULT 0,
+    statements    INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (occupation_id, skill_id)
+);
+ALTER TABLE data_link ENABLE ROW LEVEL SECURITY;

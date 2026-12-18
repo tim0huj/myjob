@@ -166,7 +166,13 @@ export function calibrate(report: Report, questions: Question[], answers: Answer
     touched = true;
   }
 
-  const result: Report = { ...report, skills, survey: { version: SURVEY_VERSION, answered: answered.length } };
+  const result: Report = {
+    ...report,
+    skills,
+    // A skill the person does not use leaves the profile behind job fit as well.
+    ...(report.skill_profile ? { skill_profile: report.skill_profile.filter((skill) => levelOf.get(skill.id) !== NOT_USED) } : {}),
+    survey: { version: SURVEY_VERSION, answered: answered.length },
+  };
   if (!touched) return result;
 
   const total = unplaced + [...weight.values()].reduce((sum, value) => sum + value, 0);

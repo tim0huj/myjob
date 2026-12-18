@@ -148,6 +148,8 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
   const [own, setOwn] = useState<Record<string, string>>({}); // pin id -> its code, where this browser knows it
   const [found, setFound] = useState<string[]>([]);
   const [message, setMessage] = useState<string | null>(null);
+  // The pins most like the one whose card is open, fetched when the card is opened by a click.
+  const [similar, setSimilar] = useState<{ of: string; items: { id: string; score: number; occupation: string }[] } | null>(null);
   const frame = useRef<HTMLDivElement>(null);
   const svg = useRef<SVGSVGElement>(null);
   const touches = useRef(new Map<number, { x: number; y: number }>());
@@ -197,6 +199,18 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
     observer.observe(element);
     return () => observer.disconnect();
   }, [status, focus, pins]);
+
+  useEffect(() => {
+    if (!active || !locked) return;
+    let alive = true;
+    fetch(`/api/pins/similar?pin=${active}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => alive && setSimilar({ of: active, items: body?.similar ?? [] }))
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [active, locked]);
 
   const middle = () => ({ x: view.x + view.w / 2, y: view.y + height / 2 });
   function zoom(factor: number, at = middle()) {
@@ -417,6 +431,24 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
             style={{ left: Math.min(Math.max(cardAt.left, 150), Math.max(box.width - 150, 150)), top: cardAt.top + (below ? 8 : -38) }}
           >
             <PinCardView key={shown.id} pin={shown} text={text} locked={locked} />
+            {locked && similar?.of === shown.id && similar.items.length > 0 && (
+              <>
+                <p className="pin-section">{text.card.similar}</p>
+                <ol className="pin-list pin-similar">
+                  {similar.items.slice(0, 3).map((item) => {
+                    const pin = pins.find((other) => other.id === item.id);
+                    return pin ? (
+                      <li key={item.id}>
+                        <button type="button" onClick={() => show(pin)}>
+                          {item.occupation}
+                        </button>
+                        <span className="value muted">{text.card.alike(`${Math.round(item.score * 100)}%`)}</span>
+                      </li>
+                    ) : null;
+                  })}
+                </ol>
+              </>
+            )}
             {locked && (
               <div className="actions">
                 <button

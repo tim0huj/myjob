@@ -64,6 +64,60 @@ One model call writes the questions from the report; applying the answers is ari
   each skill and the share of each occupation before and after. Ids and numbers only; it is not
   linked to a person or to an analysis. Use it to tune the one-step limit and the factors.
 
+## Job fit, skill growth and similar pins (insights version 2026-12-18.1)
+
+Shown under the report (`web/lib/insights.ts`, `web/lib/insightsStore.ts`). Plain arithmetic on the
+map's data; no model is asked, so it costs nothing and gives the same answer every time.
+
+- **What it reads.** The report's occupations (share and years) and `skill_profile`: every skill the
+  documents showed with its weight (at most 60), not only the top seven. Levels come from the top
+  skills (after the survey, the corrected ones); a skill without a level counts as level 3. Reports
+  made before `skill_profile` existed fall back on their top skills.
+- **Job fit** of an occupation, 0 to 100: half experience, half skills.
+  - Experience: years in the occupation, plus years in related occupations at 70% of how related
+    they are; 3 years count as full. Related means a "related" connection of the map, or the same
+    ISCO-08 unit group (0.5) or minor group (0.25). It never exceeds the best carry-over, so only
+    work in the occupation itself reaches 100%. Without dates, the share of the career stands in.
+  - Skills: each skill of the person counts by its weight and level (level 1 to 5: 0.4, 0.6, 0.8,
+    0.9, 1) when the occupation lists it, and at 60% of the closeness when the occupation lists a
+    related skill instead. The sum is read against the occupation that uses the person's skills
+    most (that one scores 100%), because documents never show more than a part of the 20 to 150
+    skills an occupation lists. If even the best occupation uses under 30% of the profile, 30% is
+    the yardstick, so a thin profile is not scored as a full match.
+  - Shown for the report's occupations and for the six best fitting others; any occupation can be
+    looked up by name. 70 and above is called high, 40 and above medium.
+- **Skill growth** for the chosen occupation: its skills the person does not show, essential ones
+  first, then by weight, then those next to a skill the person has, then those that the person's
+  other occupations also ask for. Skills held below level 3 are listed to raise.
+- **Similar pins.** Likeness of two mixes, 0 to 1: 65% occupations (shares compared, related
+  occupations counting in part), 35% skills (shared skills over all skills of both, less when the
+  levels differ). Pins under 20% are not shown. Pins keep occupation and skill ids since
+  2026-12-18; older ones are compared by name. The map card of a pin lists its three most similar pins.
+- Limits: a skill the person has but did not write down counts as missing; occupation and skill
+  names are English only; the weights above are first choices, not yet tuned on real reports.
+
+## Contribution to the data
+
+After a successful analysis the report shows how much it added to what MYJOB has learned from real
+careers (`web/lib/contribution.ts`, tables `data_total`, `data_occupation`, `data_skill`, `data_link`).
+
+- What is counted, from the run's trace: every statement that showed a skill or was assigned to an
+  occupation, with its career time; per occupation the time assigned to it (a secondary occupation
+  gets 20% of a statement, as in the shares); per skill the statements that showed it; and an
+  occupation-to-skill link for each skill a statement plainly showed (confidence 0.6 or more) in
+  its main occupation.
+- The headline percentage is this analysis's career years divided by the career years of all
+  analyses counted so far, this one included. Per occupation it is the same division within that
+  occupation. Career time is used, not the number of statements, for the same reason the
+  occupation shares use it.
+- "First shown" means no earlier analysis had that skill or occupation. A "new link" is one that
+  the reference map (`occupation_skill`, from ESCO and O*NET) does not have and no earlier
+  analysis showed. New links are recorded as candidates; they do not change the map yet.
+- The counts hold ids and numbers only and are not tied to a person or a run, so they cannot be
+  taken back by "Delete my data", and analysing the same documents twice counts twice.
+- The figures in a report are a snapshot from right after it was counted. If counting fails, the
+  report is shown without this part.
+
 ## History
 
 - 2026-12-17.1: first version. Shares from skill overlap with a recency decay; skills shown as shares.

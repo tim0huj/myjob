@@ -28,9 +28,35 @@ export type Report = {
   // of other_occupations is work that fits none of the occupations.
   minor_occupations?: (Omit<Share, "evidence"> & { evidence?: string[] })[];
   skills: Share[];
+  // Every skill the documents showed (ids and weights only, at most 60), not just the top
+  // ones. Job fit and skill growth are worked out from it (lib/insights.ts).
+  skill_profile?: { id: string; name?: string; share: number }[];
   // Present when the person's survey answers were applied: how many questions they answered.
   survey?: { version: string; answered: number };
   avatar?: Avatar; // the caricature, once the person has made one
+  contribution?: Contribution; // what this analysis added to MYJOB's data, when it was counted
+};
+
+// How much this analysis added to what MYJOB has learned from real careers (lib/contribution.ts).
+// The numbers are as they stood right after the analysis was counted, this analysis included.
+export type Contribution = {
+  analyses: number; // analyses counted so far; this one is the last of them
+  years: number; // career time in this analysis
+  total_years: number; // career time in all analyses
+  statements: number;
+  total_statements: number;
+  // Per occupation of this analysis: the person's years, everyone's years, and how many analyses showed it.
+  occupations: { id: string; name: string; years: number; total_years: number; analyses: number }[];
+  first_occupations: number; // of those, occupations nobody had shown before
+  skills: number; // skills this analysis showed
+  first_skills: number; // of those, skills nobody had shown before
+  first_skill_names: string[];
+  links: number; // occupation-to-skill links this analysis showed
+  new_links: number; // of those, links that are neither in the reference map nor shown before
+  new_link_examples: { occupation: string; skill: string }[];
+  // How much of the map real careers have reached so far, and how large the map is.
+  seen: { occupations: number; skills: number; links: number };
+  map: { occupations: number; skills: number };
 };
 
 export const percent = (value: number) => `${(value * 100).toFixed(1)}%`;

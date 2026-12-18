@@ -26,12 +26,12 @@ test("the public card holds names, shares and levels, and nothing the person wro
     skill: "SQL",
     career_years: 5,
     occupations: [
-      { name: "data analyst", share: 0.6 },
-      { name: "data scientist", share: 0.3 },
+      { id: "occ_1", name: "data analyst", share: 0.6 },
+      { id: "occ_2", name: "data scientist", share: 0.3 },
     ],
     skills: [
-      { name: "SQL", level: 4 },
-      { name: "statistics", level: null },
+      { id: "skl_1", name: "SQL", level: 4 },
+      { id: "skl_2", name: "statistics", level: null },
     ],
   });
   const text = JSON.stringify(card);
