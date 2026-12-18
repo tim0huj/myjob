@@ -1,10 +1,9 @@
 "use client";
 
 import { memo, useEffect, useRef, useState } from "react";
-import { percent } from "@/app/report";
 import { t, type Lang } from "@/app/text";
 import type { MapData, MapGroup, MapPoint, Pin } from "@/lib/pins";
-import { Caricature } from "./Caricature";
+import { Caricature, ItemArt } from "./Caricature";
 import { PINS_KEY, readOwnPins } from "./PinMe";
 
 const SIZE = 1000; // the map runs from 0 to SIZE on both axes
@@ -63,62 +62,75 @@ function fitLabels<T extends { name: string; x: number; y: number }>(items: T[],
   return shown;
 }
 
-function PinCardView({ pin, text }: { pin: Pin; text: MapText }) {
+// The skill pictures stand in a ring round the face, the first at the top.
+const RING = 84; // px from the middle of the face to the middle of a picture
+
+// A small profile: the face in a circle with the skill pictures round it.
+// Once the card is fixed by a click, pointing at a picture shows that skill's level.
+function PinCardView({ pin, text, locked }: { pin: Pin; text: MapText; locked: boolean }) {
   const card = pin.card;
+  const [picked, setPicked] = useState<string | null>(null);
+  const skill = card.skills.find((item) => item.name === picked) ?? null;
   return (
-    <>
-      <div className="pin-head">
-        {card.avatar ? (
-          <Caricature avatar={card.avatar} title={text.card.caricature(card.occupation)} />
-        ) : (
-          // No caricature was made for this report: a plain figure in the pin's colour.
-          <svg className="portrait" viewBox="0 0 48 48" role="img" aria-label={text.card.portrait}>
-            <circle cx="24" cy="24" r="24" fill={pin.color} opacity="0.18" />
-            <circle cx="24" cy="19" r="8" fill={pin.color} />
-            <path d="M8 44c1-10 8-15 16-15s15 5 16 15" fill={pin.color} />
-          </svg>
-        )}
-        <div>
-          <strong>{card.occupation}</strong>
-          {card.skill && (
-            <p className="muted">
-              {text.card.topSkill}: {card.skill}
-            </p>
+    <div className="profile">
+      <div className="profile-ring">
+        <div className="face" style={{ borderColor: pin.color }}>
+          {card.avatar ? (
+            <Caricature avatar={card.avatar} title={text.card.caricature(card.occupation)} />
+          ) : (
+            // No caricature was made for this report: a plain figure in the pin's colour.
+            <svg className="portrait" viewBox="0 0 48 48" role="img" aria-label={text.card.portrait}>
+              <circle cx="24" cy="24" r="24" fill={pin.color} opacity="0.18" />
+              <circle cx="24" cy="19" r="8" fill={pin.color} />
+              <path d="M8 44c1-10 8-15 16-15s15 5 16 15" fill={pin.color} />
+            </svg>
           )}
-          {card.career_years !== null && <p className="muted">{text.card.career(card.career_years)}</p>}
         </div>
+        {card.skills.map((item, i) => {
+          const angle = (i / card.skills.length) * 2 * Math.PI - Math.PI / 2;
+          const at = card.avatar ? card.avatar.skills.indexOf(item.name) : -1;
+          const art = at >= 0 ? card.avatar!.items[at] : undefined;
+          return (
+            <button
+              key={item.name}
+              type="button"
+              className={`skill-spot${item.name === picked ? " on" : ""}`}
+              style={{ left: `calc(50% + ${(Math.cos(angle) * RING).toFixed(1)}px)`, top: `calc(50% + ${(Math.sin(angle) * RING).toFixed(1)}px)` }}
+              aria-label={`${item.name}, ${item.level ? text.card.level(item.level) : text.card.noLevel}`}
+              onPointerEnter={() => setPicked(item.name)}
+              onPointerLeave={(event) => event.pointerType !== "touch" && setPicked(null)}
+              onFocus={() => setPicked(item.name)}
+              onBlur={() => setPicked(null)}
+              onClick={() => setPicked(item.name)}
+            >
+              {art ? <ItemArt item={art} size={26} /> : <span aria-hidden="true">{i + 1}</span>}
+            </button>
+          );
+        })}
       </div>
-      <p className="pin-section">{text.card.occupations}</p>
-      <ol className="pin-list">
-        {card.occupations.map((item) => (
-          <li key={item.name}>
-            <span>{item.name}</span>
-            <span className="value">{percent(item.share)}</span>
-          </li>
-        ))}
-      </ol>
-      {card.skills.length > 0 && (
-        <>
-          <p className="pin-section">{text.card.skills}</p>
-          <ol className="pin-list">
-            {card.skills.map((item) => (
-              <li key={item.name}>
-                <span>{item.name}</span>
-                {item.level ? (
-                  <span className="level small" role="img" aria-label={text.card.level(item.level)}>
-                    {LEVELS.map((n) => (
-                      <span key={n} className={n <= item.level! ? "on" : undefined} />
-                    ))}
-                  </span>
-                ) : (
-                  <span className="muted">{text.card.noLevel}</span>
-                )}
-              </li>
-            ))}
-          </ol>
-        </>
-      )}
-    </>
+      <strong>{card.occupation}</strong>
+      <div className="skill-readout" aria-live="polite">
+        {skill ? (
+          <>
+            <span>{skill.name}</span>
+            {skill.level ? (
+              <span className="skill-level">
+                <span className="level small" aria-hidden="true">
+                  {LEVELS.map((n) => (
+                    <span key={n} className={n <= skill.level! ? "on" : undefined} />
+                  ))}
+                </span>
+                {text.card.level(skill.level)}
+              </span>
+            ) : (
+              <span className="muted">{text.card.noLevel}</span>
+            )}
+          </>
+        ) : (
+          card.skills.length > 0 && <span className="muted">{locked ? text.card.hintLocked : text.card.hintOpen}</span>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -418,7 +430,7 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
             className={`pin-card${below ? " below" : ""}${locked ? " locked" : ""}`}
             style={{ left: Math.min(Math.max(cardAt.left, 150), Math.max(box.width - 150, 150)), top: cardAt.top + (below ? 8 : -38) }}
           >
-            <PinCardView pin={shown} text={text} />
+            <PinCardView key={shown.id} pin={shown} text={text} locked={locked} />
             {locked && similar?.of === shown.id && similar.items.length > 0 && (
               <>
                 <p className="pin-section">{text.card.similar}</p>
