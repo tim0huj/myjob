@@ -1,0 +1,97 @@
+name: Collect job postings
+
+# Collects job postings from public sources and counts the occupations and skills
+# they ask for. Runs every week for the current and the previous month, and can be
+# run by hand for any period (a month that is collected again is replaced).
+#
+# Source: USAJOBS past and current announcements (public data of the United States
+# government, no key). Needs the repository secret DATABASE_URL.
+#
+# The database gets counts only. The postings are kept as monthly files on the
+# release "postings-usajobs".
+on:
+  schedule:
+    - cron: "0 19 * * 0" # Mondays 04:00 in Korea, after the weekly map rebuild
+  workflow_dispatch:
+    inputs:
+      from:
+        description: "First day to collect (YYYY-MM-DD). Empty = first day of last month"
+        required: false
+      to:
+        description: "Last day to collect (YYYY-MM-DD). Empty = today"
+        required: false
+      store:
+        description: "yes = write the counts to the database and keep the files, no = only print"
+        type: choice
+        options: ["yes", "no"]
+        default: "yes"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: postings
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: write # to keep the monthly files as release assets
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      GH_TOKEN: ${{ github.token }}
+      FROM: ${{ inputs.from }}
+      TO: ${{ inputs.to }}
+      STORE: ${{ inputs.store || 'yes' }}
+    steps:
+      - name: Check DATABASE_URL
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::The repository secret DATABASE_URL is not set."
+            exit 1
+          fi
+      - name: Work out the period
+        run: |
+          from="${FROM:-$(date -u -d "$(date -u +%Y-%m-01) -1 month" +%Y-%m-%d)}"
+          to="${TO:-$(date -u +%Y-%m-%d)}"
+          for day in "$from" "$to"; do
+            if ! date -u -d "$day" +%Y-%m-%d >/dev/null 2>&1; then
+              echo "::error::\"$day\" is not a date. Write it as YYYY-MM-DD."
+              exit 1
+            fi
+          done
+          # Whole months, so that collecting a month again never drops part of it.
+          from="$(date -u -d "$from" +%Y-%m-01)"
+          echo "Collecting postings opened from $from to $to"
+          echo "FROM=$from" >> "$GITHUB_ENV"
+          echo "TO=$to" >> "$GITHUB_ENV"
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install pipeline
+        run: pip install -e "pipeline[model]"
+      - name: Apply schema
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql
+      - name: Collect postings
+        run: python -m myjob_pipeline.postings collect --source usajobs --from "$FROM" --to "$TO" --out data/postings
+      - name: Count occupations and skills
+        run: |
+          if [ "$STORE" = "yes" ]; then
+            python -m myjob_pipeline.postings extract --dir data/postings
+          else
+            python -m myjob_pipeline.postings extract --dir data/postings --dry-run
+          fi
+      - name: Keep the monthly files
+        if: env.STORE == 'yes'
+        run: |
+          tag="postings-usajobs"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --title "Job postings: USAJOBS" --target "$GITHUB_SHA" --notes \
+              "Monthly files of the job announcements collected from USAJOBS (https://www.usajobs.gov), the public data of the United States Office of Personnel Management. Unofficial copies, collected for occupation and skill statistics; each record links to the official announcement."
+          fi
+          gh release upload "$tag" data/postings/usajobs-*.jsonl.gz --clobber
+      - name: What the database holds
+        run: python -m myjob_pipeline.postings report

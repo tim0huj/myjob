@@ -273,3 +273,70 @@ CREATE TABLE IF NOT EXISTS map_pin (
 CREATE INDEX IF NOT EXISTS map_pin_code_idx ON map_pin (code_hash);
 CREATE INDEX IF NOT EXISTS map_pin_birth_idx ON map_pin (birth_date, gender) WHERE birth_date IS NOT NULL;
 ALTER TABLE map_pin ENABLE ROW LEVEL SECURITY;
+
+-- Job postings (pipeline: postings.py). The database holds counts per source and
+-- month only; the postings themselves are kept as monthly files (release assets).
+-- Ids point at occupation and skill without a foreign key, so that publishing a new
+-- map version is not held up by them.
+
+-- One row per collected month of a source.
+CREATE TABLE IF NOT EXISTS posting_batch (
+    source          TEXT NOT NULL,            -- 'usajobs', ...
+    month           DATE NOT NULL,            -- first day of the month the postings opened in
+    postings        INTEGER NOT NULL,
+    with_occupation INTEGER NOT NULL,         -- postings whose title named an occupation
+    with_skills     INTEGER NOT NULL,         -- postings whose text mentioned a skill
+    archive         TEXT NOT NULL,            -- the monthly file the counts were made from
+    content_hash    TEXT NOT NULL,            -- sha256 of that file
+    method          TEXT NOT NULL,            -- version of the matching rules
+    counted_at      TIMESTAMPTZ NOT NULL DEFAULT now(),
+    PRIMARY KEY (source, month)
+);
+
+-- Every job title seen, and the occupation it was matched to (if any): the titles
+-- employers really use, as candidates for new labels of an occupation.
+CREATE TABLE IF NOT EXISTS posting_title (
+    source        TEXT NOT NULL,
+    month         DATE NOT NULL,
+    title_key     TEXT NOT NULL,              -- the title in lower case without punctuation
+    title         TEXT NOT NULL,              -- as most often written
+    postings      INTEGER NOT NULL,
+    occupation_id TEXT,
+    match         TEXT,                       -- 'label' (a known label) | 'meaning' (closest name)
+    score         REAL,
+    PRIMARY KEY (source, month, title_key)
+);
+CREATE INDEX IF NOT EXISTS posting_title_occupation_idx ON posting_title (occupation_id);
+
+CREATE TABLE IF NOT EXISTS posting_occupation (
+    source        TEXT NOT NULL,
+    month         DATE NOT NULL,
+    occupation_id TEXT NOT NULL,
+    postings      INTEGER NOT NULL,
+    PRIMARY KEY (source, month, occupation_id)
+);
+
+-- How many postings of an occupation mentioned a skill. occupation_id is '' for
+-- postings whose title matched no occupation.
+CREATE TABLE IF NOT EXISTS posting_skill (
+    source        TEXT NOT NULL,
+    month         DATE NOT NULL,
+    occupation_id TEXT NOT NULL,
+    skill_id      TEXT NOT NULL,
+    postings      INTEGER NOT NULL,
+    PRIMARY KEY (source, month, occupation_id, skill_id)
+);
+CREATE INDEX IF NOT EXISTS posting_skill_skill_idx ON posting_skill (skill_id);
+
+ALTER TABLE posting_batch ENABLE ROW LEVEL SECURITY;
+ALTER TABLE posting_title ENABLE ROW LEVEL SECURITY;
+ALTER TABLE posting_occupation ENABLE ROW LEVEL SECURITY;
+ALTER TABLE posting_skill ENABLE ROW LEVEL SECURITY;
+
+-- Over all collected months: the share of an occupation's postings that mention a skill.
+CREATE OR REPLACE VIEW occupation_skill_demand WITH (security_invoker = true) AS
+SELECT s.occupation_id, s.skill_id, sum(s.postings)::int AS postings, o.postings AS occupation_postings,
+       round(sum(s.postings)::numeric / o.postings, 4) AS share
+FROM posting_skill s
+JOIN (SELECT occupation_id, sum(postings)::int AS postings FROM posting_occupation GROUP BY 1) o USING (occupation_id)
+GROUP BY s.occupation_id, s.skill_id, o.postings;
