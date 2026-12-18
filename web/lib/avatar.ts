@@ -4,6 +4,8 @@
 export const SKINS = ["s1", "s2", "s3", "s4", "s5", "s6"] as const; // light to dark
 export const HAIRS = ["short", "side", "buzz", "bald", "bob", "long", "ponytail", "bun", "curly"] as const;
 export const HAIR_COLORS = ["black", "brown", "blonde", "red", "gray", "white"] as const;
+// How the clothes are cut: straight is the menswear shape, fitted the womenswear shape.
+export const CUTS = ["straight", "fitted"] as const;
 export const BEARDS = ["none", "stubble", "mustache", "full"] as const;
 export const OUTFITS = [
   "suit", // management, finance, law, sales
@@ -32,6 +34,7 @@ export type Avatar = {
   hairColor: (typeof HAIR_COLORS)[number];
   glasses: boolean;
   beard: (typeof BEARDS)[number];
+  cut?: (typeof CUTS)[number]; // missing in drawings made before the choice existed: straight
   outfit: (typeof OUTFITS)[number];
   accessory: (typeof ACCESSORIES)[number];
   // One picture per top skill, in the order of `skills`.

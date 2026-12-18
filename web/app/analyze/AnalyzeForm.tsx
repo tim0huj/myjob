@@ -7,7 +7,7 @@ import { PhotoPicker, type Photo } from "@/components/PhotoPicker";
 import { PrintButton } from "@/components/PrintButton";
 import { ReportView } from "@/components/ReportView";
 import { Survey } from "@/components/Survey";
-import { ACCESSORIES, BEARDS, HAIR_COLORS, HAIRS, MAX_ITEMS, MAX_TRAITS, OUTFITS, SKINS, TRAIT_SHARE, type Avatar } from "@/lib/avatar";
+import { ACCESSORIES, BEARDS, CUTS, HAIR_COLORS, HAIRS, MAX_ITEMS, MAX_TRAITS, OUTFITS, SKINS, TRAIT_SHARE, type Avatar } from "@/lib/avatar";
 import type { Report } from "../report";
 import { t, type Lang } from "../text";
 import {
@@ -42,7 +42,7 @@ type View = "form" | "working" | "result";
 
 // Share links made in this browser, with the token that lets it delete them.
 // The parts of the caricature a person can change by hand after it is drawn.
-const PARTS = { skin: SKINS, hair: HAIRS, hairColor: HAIR_COLORS, beard: BEARDS, outfit: OUTFITS, accessory: ACCESSORIES } as const;
+const PARTS = { skin: SKINS, hair: HAIRS, hairColor: HAIR_COLORS, beard: BEARDS, cut: CUTS, outfit: OUTFITS, accessory: ACCESSORIES } as const;
 
 const SHARED_KEY = "myjob-shared";
 // Analysis records that hold this person's wording (they agreed to it), deletable the same way.
@@ -549,7 +549,7 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
                 {(Object.keys(PARTS) as (keyof typeof PARTS)[]).map((part) => (
                   <label key={part}>
                     {text.caricature.parts[part]}
-                    <select value={report.avatar![part]} onChange={(event) => setPart({ [part]: event.target.value })}>
+                    <select value={report.avatar![part] ?? PARTS[part][0]} onChange={(event) => setPart({ [part]: event.target.value })}>
                       {PARTS[part].map((option) => (
                         <option key={option} value={option}>
                           {text.caricature.options[option]}

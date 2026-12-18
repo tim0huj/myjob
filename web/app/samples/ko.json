@@ -122,6 +122,7 @@
   "avatar": {
     "skin": "s2",
     "hair": "bob",
+    "cut": "fitted",
     "hairColor": "black",
     "glasses": false,
     "beard": "none",
