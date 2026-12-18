@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { withoutNames } from "@/app/report";
 import { allowed, configured, fail, overLimit } from "@/lib/access";
 import { KINDS } from "@/lib/files";
 import { deleteShared, ReportShape, saveShared } from "@/lib/shared";
@@ -30,7 +31,7 @@ export async function POST(request: Request) {
   try {
     const over = await overLimit(request, "share");
     if (over) return fail(429, over);
-    return Response.json(await saveShared(body.data.report, body.data.lang, body.data.files));
+    return Response.json(await saveShared(withoutNames(body.data.report), body.data.lang, body.data.files));
   } catch (error) {
     console.error("share failed", error);
     return fail(500, "failed");

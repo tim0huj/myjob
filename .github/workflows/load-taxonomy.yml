@@ -190,6 +190,10 @@ jobs:
       - name: Analyse engineer sample document
         working-directory: web
         run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_engineer_en.txt survey=en
+      # Team-member roles written tersely: must not come out as manager occupations or "led".
+      - name: Analyse team member sample document
+        working-directory: web
+        run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_team_member_en.txt
 
   # Puts an old version of the map back: downloads its snapshot from the release
   # map-vN and publishes it as a new version with the old content.

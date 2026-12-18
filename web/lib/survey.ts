@@ -16,10 +16,10 @@ export const MAX_RAISE = 1;
 export const SHARE_FACTORS = [0, 0.5, 1, 1.5, 2] as const;
 // Choosing one side of an either/or question moves this part of the other sides' share to it.
 export const FOCUS_SHIFT = 0.3;
-const MAX_SHARE_QUESTIONS = 5;
+const MAX_SHARE_QUESTIONS = 8;
 const MAX_FOCUS_QUESTIONS = 3;
 const MIN_SHARE = 0.05;
-const TOP_OCCUPATIONS = 3;
+const MAX_SHOWN = 8; // as in the analysis: every occupation of 5% or more is shown by name
 const MAX_MINOR = 8;
 
 export type Question =
@@ -188,7 +188,7 @@ export function calibrate(report: Report, questions: Question[], answers: Answer
     .sort((a, b) => b.share - a.share || a.id.localeCompare(b.id));
   const occupations = ranked
     .filter((item) => item.share >= MIN_SHARE)
-    .slice(0, TOP_OCCUPATIONS)
+    .slice(0, MAX_SHOWN)
     .map((item) => ({ ...item, evidence: item.evidence ?? [] }));
   const shown = new Set(occupations.map((item) => item.id));
   const other = 1 - occupations.reduce((sum, item) => sum + item.share, 0);

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { z } from "zod";
+import { withoutNames } from "@/app/report";
 import { analyse, Extraction, LevelJudgement, OccupationJudgement, SkillJudgement, type Llm, type Store, type Trace } from "./analyze";
 import { occupationSharesByTime, period, span, timeWeights } from "./scoring";
 
@@ -50,6 +51,7 @@ test("occupation shares follow the time assigned, unassigned work is other", () 
 
 // A long first job in one occupation and a short second job in another.
 class FakeLlm implements Llm {
+  constructor(private levels?: z.infer<typeof LevelJudgement>) {}
   async ask<S extends z.ZodType>(_system: string, _user: unknown, answer: S): Promise<z.infer<S>> {
     const fixed = new Map<z.ZodType, unknown>([
       [
@@ -57,6 +59,7 @@ class FakeLlm implements Llm {
         {
           job_titles: ["Team lead", "Welder"],
           occupation_terms: ["welder"],
+          names: ["Acme Steel"],
           roles: [
             { title: "Welder", start: "2010", end: "2020", ongoing: false },
             { title: "Team lead", start: "2025-01", end: null, ongoing: true },
@@ -98,7 +101,12 @@ class FakeLlm implements Llm {
       ],
       [
         LevelJudgement,
-        { skills: [{ skill_id: "weld", level: 4, reason: "Trains others." }, { skill_id: "plan", level: 9, reason: "Plans." }] },
+        this.levels ?? {
+          skills: [
+            { skill_id: "weld", level: 4, reason: "Trains others.", same_as: null },
+            { skill_id: "plan", level: 9, reason: "Plans.", same_as: null },
+          ],
+        },
       ],
     ]);
     return fixed.get(answer) as z.infer<S>;
@@ -148,4 +156,42 @@ test("ten years of welding outweigh two years of leading, and skills get levels"
     ["weld", 4, 12],
   ]);
   assert.equal(report.skills.some((s) => s.id === "made-up"), false);
+});
+
+test("two names for one ability are shown once, with the evidence of both", async () => {
+  const llm = new FakeLlm({
+    skills: [
+      { skill_id: "weld", level: 3, reason: "Welds.", same_as: null },
+      { skill_id: "plan", level: 3, reason: "Plans.", same_as: "weld" },
+    ],
+  });
+  const report = await analyse([{ kind: "resume", text: "cv" }], llm, store, { today: new Date(2026, 11, 17) });
+  assert.deepEqual(report.skills.map((s) => s.id), ["weld"]);
+  assert.ok(Math.abs(report.skills[0].share - 1) < 1e-9);
+  assert.deepEqual(report.skills[0].evidence, ["Welded steel frames.", "Planned the team's shifts.", "Trained new welders."]);
+
+  // Answers that point at each other merge nothing.
+  const circle = new FakeLlm({
+    skills: [
+      { skill_id: "weld", level: 3, reason: "Welds.", same_as: "plan" },
+      { skill_id: "plan", level: 3, reason: "Plans.", same_as: "weld" },
+    ],
+  });
+  const both = await analyse([{ kind: "resume", text: "cv" }], circle, store, { today: new Date(2026, 11, 17) });
+  assert.equal(both.skills.length, 2);
+});
+
+test("a shared report hides the names of companies and people", async () => {
+  const report = await analyse([{ kind: "resume", text: "cv" }], new FakeLlm(), store, { today: new Date(2026, 11, 17) });
+  assert.deepEqual(report.names, ["Acme Steel"]);
+  const shared = withoutNames({
+    ...report,
+    names: ["Acme Steel", "GV", "C++ Ltd."],
+    job_titles: ["Welder at Acme Steel"],
+    skills: [{ ...report.skills[0], evidence: ["Welded frames for acme steel and GV, not GVC, at C++ Ltd."], reason: "Acme Steel's lead." }],
+  });
+  assert.equal("names" in shared, false);
+  assert.deepEqual(shared.job_titles, ["Welder at ●●●"]);
+  assert.deepEqual(shared.skills[0].evidence, ["Welded frames for ●●● and ●●●, not GVC, at ●●●"]);
+  assert.equal(shared.skills[0].reason, "●●●'s lead.");
 });

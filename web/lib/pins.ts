@@ -3,15 +3,18 @@ import { cacheLife } from "next/cache";
 import postgres from "postgres";
 import { z } from "zod";
 import type { Report } from "@/app/report";
+import type { Avatar } from "./avatar";
 
 // What everyone sees when they point at a pin. It holds names, percentages and
-// levels only: no evidence sentences, no job titles from the documents.
+// levels, and the caricature if the person made one (its parts, never the photo):
+// no evidence sentences, no job titles from the documents.
 export type PinCard = {
   occupation: string; // the top occupation
   skill: string | null; // the top skill
   career_years: number | null;
   occupations: { name: string; share: number }[]; // top 3
   skills: { name: string; level: number | null }[]; // top 7
+  avatar?: Avatar; // the caricature drawn for the report
 };
 
 export type Pin = { id: string; x: number; y: number; color: string; card: PinCard };
@@ -41,6 +44,7 @@ export function cardFromReport(report: Report): PinCard | null {
     career_years: years > 0 ? round(years, 1) : null,
     occupations: report.occupations.slice(0, 3).map((item) => ({ name: item.name, share: round(item.share, 3) })),
     skills: report.skills.slice(0, 7).map((item) => ({ name: item.name, level: item.level ?? null })),
+    ...(report.avatar ? { avatar: report.avatar } : {}),
   };
 }
 

@@ -85,7 +85,8 @@ const text = {
       myPin: "My pin",
       found: "Found",
       card: {
-        portrait: "Caricature (coming later)",
+        portrait: "No caricature",
+        caricature: (occupation: string) => `Caricature dressed as ${occupation}`,
         topSkill: "Top skill",
         career: (n: number) => `about ${n} ${n === 1 ? "year" : "years"} of career`,
         occupations: "Top 3 occupations",
@@ -130,7 +131,7 @@ const text = {
     },
     pin: {
       title: "Pin me on the map",
-      intro: "Put a pin where your mix of occupations sits on the full map. Everyone can see the pin with your top occupations and skills. Your name, files and the sentences from your documents are not shown.",
+      intro: "Put a pin where your mix of occupations sits on the full map. Everyone can see the pin with your top occupations and skills, and your caricature if you made one. Your photo, name, files and the sentences from your documents are not shown.",
       color: "Pin colour",
       colors: ["Blue", "Orange", "Green", "Purple", "Red", "Yellow", "Teal", "Grey"],
       custom: "Another colour",
@@ -355,7 +356,7 @@ const text = {
       share: {
         title: "Save and share",
         consent: "I agree to my uploaded files and my spoken account being stored with this report.",
-        consentNote: "If you do not tick this, your files are deleted when you share.",
+        consentNote: "If you do not tick this, your files are deleted when you share. On the shared page the names of companies, customers and people are covered.",
         button: "Create share link",
         saving: "Saving…",
         done: "Share link:",
@@ -458,7 +459,8 @@ const text = {
       myPin: "내 Pin",
       found: "찾은 Pin",
       card: {
-        portrait: "캐리커쳐 (준비 중)",
+        portrait: "캐리커쳐 없음",
+        caricature: (occupation: string) => `${occupation} 차림의 캐리커쳐`,
         topSkill: "대표 스킬",
         career: (n: number) => `경력 약 ${n}년`,
         occupations: "직업 Top 3",
@@ -503,7 +505,7 @@ const text = {
     },
     pin: {
       title: "Pin me: 지도에 나를 꽂기",
-      intro: "전체 지도에서 내 직업 조합이 놓이는 자리에 Pin을 꽂습니다. Pin과 대표 직업, 스킬은 누구나 볼 수 있습니다. 이름, 파일, 문서 속 문장은 보이지 않습니다.",
+      intro: "전체 지도에서 내 직업 조합이 놓이는 자리에 Pin을 꽂습니다. Pin과 대표 직업, 스킬, 그리고 캐리커쳐를 만드셨다면 캐리커쳐도 누구나 볼 수 있습니다. 사진, 이름, 파일, 문서 속 문장은 보이지 않습니다.",
       color: "Pin 색",
       colors: ["파랑", "주황", "초록", "보라", "빨강", "노랑", "청록", "회색"],
       custom: "다른 색",
@@ -727,7 +729,7 @@ const text = {
       share: {
         title: "저장과 공유",
         consent: "올린 파일과 말로 설명한 내용을 이 리포트와 함께 저장하는 데 동의합니다.",
-        consentNote: "체크하지 않으면 공유할 때 파일은 삭제됩니다.",
+        consentNote: "체크하지 않으면 공유할 때 파일은 삭제됩니다. 공유 페이지에서는 회사, 고객사, 사람 이름이 가려집니다.",
         button: "공유 링크 만들기",
         saving: "저장 중…",
         done: "공유 링크:",
