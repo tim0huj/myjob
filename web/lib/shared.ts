@@ -19,7 +19,7 @@ export const ReportShape = z.object({
   names: z.array(z.string().max(200)).max(100).optional(),
   statements: z.number(),
   matched_statements: z.number(),
-  occupations: z.array(Share).max(5),
+  occupations: z.array(Share).max(8),
   other_occupations: z.number(),
   minor_occupations: z
     .array(Share.partial({ evidence: true }))

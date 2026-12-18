@@ -25,7 +25,6 @@ const OCCUPATION_TERMS = 8;
 const MAX_SKILLS_PER_STATEMENT = 5;
 const MAX_OCCUPATIONS = 8;
 const MAX_MINOR = 8;
-const TOP_OCCUPATIONS = 3;
 const TOP_SKILLS = 7;
 // Rated together so that two names for one ability can be merged before the top is cut.
 const SKILL_POOL = 12;
@@ -34,7 +33,7 @@ const SEARCHES_AT_ONCE = 4;
 const SECONDARY_PART = 0.2;
 
 // Changes whenever the way a report is worked out changes, so recorded runs can be compared.
-export const METHOD_VERSION = "2026-12-18.2";
+export const METHOD_VERSION = "2026-12-18.3";
 
 export const Extraction = z.object({
   job_titles: z.array(z.string()),
@@ -445,8 +444,8 @@ export async function analyse(
         ...(spent.has(id) ? { years: round(spent.get(id)!) } : {}),
         ...(groups.has(id) ? { group: groups.get(id)! } : {}),
       });
-      occupations = top(shares, TOP_OCCUPATIONS, MIN_OCCUPATION_SHARE).map(([id, share]) => detail(id, share));
-      // The rest of the chosen occupations: beyond the top three, or under 5%.
+      occupations = top(shares, MAX_OCCUPATIONS, MIN_OCCUPATION_SHARE).map(([id, share]) => detail(id, share));
+      // The rest of the chosen occupations, each under 5%.
       const shown = new Set(occupations.map((item) => item.id));
       minor = top(shares, Infinity)
         .filter(([id]) => !shown.has(id))
