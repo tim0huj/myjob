@@ -20,17 +20,18 @@ const HAIR: Record<Avatar["hairColor"], string> = {
 };
 const INK = "#2a2522";
 
-const cap = "M70 100 C66 50 174 50 170 100 C160 78 140 68 120 68 C100 68 80 78 70 100Z";
-const swept = "M68 104 C62 46 178 46 172 104 C168 84 150 70 128 72 C112 88 88 92 68 104Z";
+// The top curves rise above the crown (y 52) so no skin shows through the hair.
+const cap = "M70 100 C60 26 180 26 170 100 C160 78 140 68 120 68 C100 68 80 78 70 100Z";
+const swept = "M68 104 C58 24 182 24 172 104 C168 84 150 70 128 72 C112 88 88 92 68 104Z";
 
 // Hair is drawn in two layers: behind the head, and over the forehead.
 const HAIR_SHAPES: Record<Avatar["hair"], { back?: ReactNode; front?: ReactNode }> = {
   short: { front: <path d={cap} /> },
   side: { front: <path d={swept} /> },
-  buzz: { front: <path d="M71 96 C70 54 170 54 169 96 C158 76 140 68 120 68 C100 68 82 76 71 96Z" opacity="0.8" /> },
+  buzz: { front: <path d="M71 96 C64 28 176 28 169 96 C158 76 140 68 120 68 C100 68 82 76 71 96Z" opacity="0.8" /> },
   bald: {},
-  bob: { back: <path d="M62 100 C56 40 184 40 178 100 L181 150 C160 164 80 164 59 150Z" />, front: <path d={swept} /> },
-  long: { back: <path d="M64 100 C56 40 184 40 176 100 L184 196 C160 206 80 206 56 196Z" />, front: <path d={cap} /> },
+  bob: { back: <path d="M62 100 C54 22 186 22 178 100 L181 150 C160 164 80 164 59 150Z" />, front: <path d={swept} /> },
+  long: { back: <path d="M64 100 C54 22 186 22 176 100 L184 196 C160 206 80 206 56 196Z" />, front: <path d={cap} /> },
   ponytail: {
     back: <path d="M160 62 C204 56 210 120 192 156 C188 132 180 110 164 96Z" />,
     front: <path d={cap} />,
@@ -419,12 +420,12 @@ export function ItemArt({ item, size = 22 }: { item: Avatar["items"][number]; si
 
 // Where the skill pictures float beside the figure: left and right in turn, top down.
 const SPOTS = [
-  [46, 74], [314, 74], [38, 166], [322, 150], [46, 258], [38, 350], [314, 350],
+  [42, 70], [318, 96], [36, 164], [324, 218], [42, 258], [318, 340], [36, 352],
 ];
 
 // The person as a flat illustration: looks from their photo, work clothes and a
 // tool of the trade from their top occupation, and a picture for each top skill.
-export function Caricature({ avatar, title, traitsLabel }: { avatar: Avatar; title: string; traitsLabel: string }) {
+export function Caricature({ avatar, title }: { avatar: Avatar; title: string }) {
   const [skin, shade] = SKIN[avatar.skin];
   const hair = HAIR[avatar.hairColor];
   const shapes = HAIR_SHAPES[avatar.hair];
@@ -504,15 +505,24 @@ export function Caricature({ avatar, title, traitsLabel }: { avatar: Avatar; tit
           </g>
         ))}
       </svg>
+    </figure>
+  );
+}
+
+// What the pictures stand for: the skills by name, and every occupation with
+// 5% or more of the career. Sits beside the figure.
+export function CaricatureKey({ avatar, traitsLabel }: { avatar: Avatar; traitsLabel: string }) {
+  return (
+    <div className="caricature-key">
       {avatar.skills.length > 0 && (
-        <figcaption>
+        <ul className="skill-chips">
           {avatar.skills.map((skill, i) => (
-            <span key={skill}>
+            <li key={skill}>
               {avatar.items[i] && <ItemArt item={avatar.items[i]} />}
               {skill}
-            </span>
+            </li>
           ))}
-        </figcaption>
+        </ul>
       )}
       {avatar.traits && avatar.traits.length > 0 && (
         <div className="traits">
@@ -528,6 +538,6 @@ export function Caricature({ avatar, title, traitsLabel }: { avatar: Avatar; tit
           </ul>
         </div>
       )}
-    </figure>
+    </div>
   );
 }
