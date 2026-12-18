@@ -35,6 +35,7 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
           <Caricature
             avatar={report.avatar}
             title={text.caricatureAlt(report.occupations[0]?.name ?? report.job_titles[0] ?? "")}
+            traitsLabel={text.caricatureTraits}
           />
         )}
         <div>

@@ -37,6 +37,10 @@ export type Avatar = {
   // One picture per top skill, in the order of `skills`.
   items: (typeof ITEMS)[number][];
   skills: string[];
+  // Every occupation with 5% or more of the career, largest first, each with a picture that stands for it.
+  traits?: { name: string; share: number; item: (typeof ITEMS)[number] }[];
 };
 
-export const MAX_ITEMS = 3;
+export const MAX_TRAITS = 6;
+export const TRAIT_SHARE = 0.05; // occupations below this share are not shown on the caricature
+export const MAX_ITEMS = 7; // the report's top skills
