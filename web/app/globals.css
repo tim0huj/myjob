@@ -411,3 +411,25 @@ details.more > summary ~ * { margin-top: 14px; }
 .traits li { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-1); }
 .traits li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .traits li b { font-variant-numeric: tabular-nums; }
+
+/* Job fit, skill growth and similar pins (components/Insights.tsx) */
+.insights h3 { margin: 18px 0 0; font-size: 0.95rem; }
+.insights[aria-busy="true"] { opacity: 0.6; }
+.fits { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+button.fit { display: grid; gap: 2px; width: 100%; padding: 8px 10px; text-align: left; font: inherit; color: inherit; background: none; border: 1px solid transparent; border-radius: 10px; cursor: pointer; }
+button.fit:hover { border-color: var(--line); }
+button.fit.chosen { border-color: var(--series-1); }
+button.fit .track, button.fit .bar { display: block; }
+.bar.medium { opacity: 0.7; }
+.bar.low { opacity: 0.4; }
+.lookup { margin-top: 18px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chips button { padding: 5px 12px; font-size: 0.88rem; }
+.grow { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.grow li { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.grow li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.grow li > .muted { text-align: right; font-size: 0.84rem; }
+.grow li > a { flex: none; font-size: 0.88rem; }
+.held { margin-top: 6px; font-size: 0.92rem; }
+.swatch.round { display: inline-block; border-radius: 50%; }
+.pin-similar button { padding: 0; border: 0; background: none; color: var(--series-1); font: inherit; text-align: left; cursor: pointer; }

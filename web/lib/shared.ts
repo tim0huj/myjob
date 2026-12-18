@@ -27,6 +27,10 @@ export const ReportShape = z.object({
     .max(10)
     .optional(),
   skills: z.array(Share).max(10),
+  skill_profile: z
+    .array(z.object({ id: z.string().max(200), name: z.string().max(300).optional(), share: z.number().min(0).max(1) }))
+    .max(60)
+    .optional(),
   survey: z.object({ version: z.string().max(40), answered: z.number().int() }).optional(),
   avatar: AvatarShape.optional(),
 });

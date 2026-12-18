@@ -28,6 +28,8 @@ const MAX_MINOR = 8;
 const TOP_SKILLS = 7;
 // Rated together so that two names for one ability can be merged before the top is cut.
 const SKILL_POOL = 12;
+// How many skills of the whole profile the report keeps for job fit and skill growth.
+const SKILL_PROFILE = 60;
 const SEARCHES_AT_ONCE = 4;
 // A statement's secondary occupation gets this part of its time, the main one the rest.
 const SECONDARY_PART = 0.2;
@@ -335,6 +337,7 @@ export async function analyse(
   let other = 0;
   let minor: NonNullable<Report["minor_occupations"]> = [];
   let levels = new Map<string, { level: number; reason: string }>();
+  let duplicates = new Set<string>(); // skills counted under another name
   if (skills.size > 0) {
     onStep("occupations");
 
@@ -487,6 +490,7 @@ export async function analyse(
       skillStatements.set(target, indexes.sort((a, b) => a - b));
     }
     topSkills = top(merged, TOP_SKILLS);
+    duplicates = new Set([...sameAs.keys()].filter((id) => kept(id) !== null));
   }
 
   const rated = topSkills.map(([id, share]) => {
@@ -527,5 +531,9 @@ export async function analyse(
     other_occupations: Math.max(0, other),
     minor_occupations: minor,
     skills: rated,
+    // Every skill found, by weight: what job fit and skill growth are worked out from.
+    skill_profile: top(skills, SKILL_PROFILE)
+      .filter(([id]) => !duplicates.has(id))
+      .map(([id, share]) => ({ id, name: skillNames.get(id), share: Math.round(share * 10000) / 10000 })),
   };
 }
