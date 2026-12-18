@@ -28,6 +28,9 @@ export type Report = {
   // of other_occupations is work that fits none of the occupations.
   minor_occupations?: (Omit<Share, "evidence"> & { evidence?: string[] })[];
   skills: Share[];
+  // Every skill the documents showed (ids and weights only, at most 60), not just the top
+  // ones. Job fit and skill growth are worked out from it (lib/insights.ts).
+  skill_profile?: { id: string; name?: string; share: number }[];
   // Present when the person's survey answers were applied: how many questions they answered.
   survey?: { version: string; answered: number };
   avatar?: Avatar; // the caricature, once the person has made one

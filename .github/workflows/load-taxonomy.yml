@@ -16,9 +16,9 @@ on:
         default: latest
         required: true
       task:
-        description: "load = rebuild the map, restore = publish an old version again, analyze = run the sample analysis, schema = only apply db/schema.sql, shrink = empty the unused raw source table and give unused space back"
+        description: "load = rebuild the map, restore = publish an old version again, analyze = run the sample analysis, schema = only apply db/schema.sql, insights = job fit, skill growth and similar pins for the sample report (free), shrink = empty the unused raw source table and give unused space back"
         type: choice
-        options: [load, restore, analyze, schema, shrink]
+        options: [load, restore, analyze, schema, shrink, insights]
         default: load
       version:
         description: "restore only: the version number to publish again"
@@ -195,6 +195,31 @@ jobs:
       - name: Analyse team member sample document
         working-directory: web
         run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_team_member_en.txt
+
+  # Works out job fit, skill growth and similar pins for the fictional sample report,
+  # with the same code as the site (web/lib/insights.ts). Reads the database only.
+  insights:
+    if: github.event_name == 'workflow_dispatch' && inputs.task == 'insights'
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - name: Check secrets
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::The repository secret DATABASE_URL is not set."
+            exit 1
+          fi
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install web app
+        working-directory: web
+        run: npm ci
+      - name: Insights for the sample report
+        working-directory: web
+        run: npx tsx scripts/insights.ts app/samples/en.json
 
   # Puts an old version of the map back: downloads its snapshot from the release
   # map-vN and publishes it as a new version with the old content.

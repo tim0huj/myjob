@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { Insights } from "@/components/Insights";
 import { PinMe, PINS_KEY } from "@/components/PinMe";
 import { PhotoPicker, type Photo } from "@/components/PhotoPicker";
 import { PrintButton } from "@/components/PrintButton";
@@ -616,6 +617,12 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
               }}
             />
           )}
+          {/* Worked out again whenever the survey changes the numbers. */}
+          <Insights
+            key={[...report.occupations.map((item) => `${item.id}:${item.share.toFixed(3)}`), ...report.skills.map((item) => `${item.id}:${item.level ?? 0}`)].join("|")}
+            report={report}
+            lang={lang}
+          />
           <PinMe report={report} lang={lang} />
           <section className="card form">
             <h2>{text.share.title}</h2>

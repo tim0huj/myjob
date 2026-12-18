@@ -12,8 +12,9 @@ export type PinCard = {
   occupation: string; // the top occupation
   skill: string | null; // the top skill
   career_years: number | null;
-  occupations: { name: string; share: number }[]; // top 3
-  skills: { name: string; level: number | null }[]; // top 7
+  // Ids are kept since 2026-12-18, so that similar pins can be found (lib/insights.ts).
+  occupations: { id?: string; name: string; share: number }[]; // top 3
+  skills: { id?: string; name: string; level: number | null }[]; // top 7
   avatar?: Avatar; // the caricature drawn for the report
 };
 
@@ -42,8 +43,8 @@ export function cardFromReport(report: Report): PinCard | null {
     occupation: top.name,
     skill: report.skills[0]?.name ?? null,
     career_years: years > 0 ? round(years, 1) : null,
-    occupations: report.occupations.slice(0, 3).map((item) => ({ name: item.name, share: round(item.share, 3) })),
-    skills: report.skills.slice(0, 7).map((item) => ({ name: item.name, level: item.level ?? null })),
+    occupations: report.occupations.slice(0, 3).map((item) => ({ id: item.id, name: item.name, share: round(item.share, 3) })),
+    skills: report.skills.slice(0, 7).map((item) => ({ id: item.id, name: item.name, level: item.level ?? null })),
     ...(report.avatar ? { avatar: report.avatar } : {}),
   };
 }
