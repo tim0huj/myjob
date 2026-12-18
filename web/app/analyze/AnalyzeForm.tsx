@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { PhotoPicker, type Photo } from "@/components/PhotoPicker";
 import { PrintButton } from "@/components/PrintButton";
 import { ReportView } from "@/components/ReportView";
+import { ACCESSORIES, BEARDS, HAIR_COLORS, HAIRS, MAX_ITEMS, OUTFITS, SKINS, type Avatar } from "@/lib/avatar";
 import type { Report } from "../report";
 import { t, type Lang } from "../text";
 import {
@@ -37,6 +39,9 @@ const STEPS = ["extract", "search", "skills", "occupations"] as const;
 type View = "form" | "working" | "result";
 
 // Share links made in this browser, with the token that lets it delete them.
+// The parts of the caricature a person can change by hand after it is drawn.
+const PARTS = { skin: SKINS, hair: HAIRS, hairColor: HAIR_COLORS, beard: BEARDS, outfit: OUTFITS, accessory: ACCESSORIES } as const;
+
 const SHARED_KEY = "myjob-shared";
 // Analysis records that hold this person's wording (they agreed to it), deletable the same way.
 const LOGS_KEY = "myjob-logs";
@@ -90,6 +95,16 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
   const [copied, setCopied] = useState(false);
   const [erased, setErased] = useState<"done" | "failed" | null>(null);
   const hasFiles = Object.keys(files).length > 0;
+  // The photo for the caricature lives in this page's memory only, until the drawing is made.
+  const [photo, setPhotoState] = useState<Photo | null>(null);
+  const photoRef = useRef<Photo | null>(null);
+  const setPhoto = (next: Photo | null) => {
+    photoRef.current = next;
+    setPhotoState(next);
+  };
+  const [drawing, setDrawing] = useState(false);
+  const [drawError, setDrawError] = useState<ErrorKey | null>(null);
+  const [fromPhoto, setFromPhoto] = useState(false);
 
   // Files left from an earlier visit: show them and ask what to do.
   useEffect(() => {
@@ -189,6 +204,8 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
     setFiles({});
     setRestored(false);
     setReport(null);
+    setPhoto(null);
+    setDrawError(null);
     setView("form");
     setShared(null);
     setCode("");
@@ -244,6 +261,40 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
     window.scrollTo(0, 0);
   }
 
+  // Draws the caricature for a report: looks from the photo (if any), clothes
+  // and items from the top occupation and skills. The photo is dropped after.
+  async function draw(forReport: Report, using: Photo | null) {
+    const occupation = forReport.occupations[0]?.name ?? forReport.job_titles[0];
+    if (!occupation) return setDrawError("nothing_found");
+    setDrawError(null);
+    setDrawing(true);
+    try {
+      const response = await fetch("/api/caricature", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code,
+          photo: using ?? undefined,
+          occupation,
+          group: forReport.occupations[0]?.group,
+          skills: forReport.skills.slice(0, MAX_ITEMS).map((skill) => skill.name),
+        }),
+      });
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok || !body.avatar) return setDrawError(known(body.error ?? (response.status === 504 ? "timeout" : "busy")));
+      setReport((current) => (current ? { ...current, avatar: body.avatar as Avatar } : current));
+      setFromPhoto(Boolean(using));
+      setPhoto(null);
+    } catch {
+      setDrawError("connection");
+    } finally {
+      setDrawing(false);
+    }
+  }
+
+  const setPart = (part: Partial<Avatar>) =>
+    setReport((current) => (current?.avatar ? { ...current, avatar: { ...current.avatar, ...part } } : current));
+
   async function analyse(using: Files = files) {
     setStopped(false);
     setError(null);
@@ -287,6 +338,8 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
             setReport(event.report);
             setView("result");
             window.scrollTo(0, 0);
+            // A photo added while waiting: draw the caricature straight away.
+            if (photoRef.current) void draw(event.report, photoRef.current);
             return;
           }
         }
@@ -386,6 +439,12 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
               );
             })}
           </ol>
+          <div className="waiting">
+            <h2>{text.caricature.waitTitle}</h2>
+            <p className="muted">{text.caricature.intro}</p>
+            <PhotoPicker photo={photo} onChange={setPhoto} text={text.caricature.photo} />
+            <p className="muted">{text.caricature.privacy}</p>
+          </div>
         </section>
       )}
 
@@ -470,6 +529,67 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
 
       {view === "result" && report && (
         <>
+          {report.avatar ? (
+            <details className="card redraw">
+              <summary>{text.caricature.adjust}</summary>
+              {fromPhoto && <p className="muted">{text.caricature.made}</p>}
+              <div className="adjust">
+                {(Object.keys(PARTS) as (keyof typeof PARTS)[]).map((part) => (
+                  <label key={part}>
+                    {text.caricature.parts[part]}
+                    <select value={report.avatar![part]} onChange={(event) => setPart({ [part]: event.target.value })}>
+                      {PARTS[part].map((option) => (
+                        <option key={option} value={option}>
+                          {text.caricature.options[option]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ))}
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={report.avatar.glasses}
+                    onChange={(event) => setPart({ glasses: event.target.checked })}
+                  />
+                  <span>{text.caricature.parts.glasses}</span>
+                </label>
+              </div>
+              <div className="actions">
+                <button type="button" className="quiet" onClick={() => setReport({ ...report, avatar: undefined })}>
+                  {text.caricature.redo}
+                </button>
+              </div>
+            </details>
+          ) : (
+            <section className="card form">
+              <h2>{text.caricature.title}</h2>
+              {drawing ? (
+                <p className="status" role="status">
+                  {text.caricature.making}
+                </p>
+              ) : (
+                <>
+                  <p className="muted">{text.caricature.intro}</p>
+                  <PhotoPicker photo={photo} onChange={setPhoto} text={text.caricature.photo} />
+                  <div className="actions">
+                    <button type="button" disabled={!photo} onClick={() => draw(report, photo)}>
+                      {text.caricature.make}
+                    </button>
+                    <button type="button" className="quiet" onClick={() => draw(report, null)}>
+                      {text.caricature.makeWithout}
+                    </button>
+                  </div>
+                  <p className="muted">{text.caricature.privacy}</p>
+                </>
+              )}
+              {drawError && !drawing && (
+                <p className="error" role="alert">
+                  {text.errors[drawError]}
+                </p>
+              )}
+            </section>
+          )}
           <ReportView report={report} lang={lang} tag={text.result} />
           <section className="card form">
             <h2>{text.share.title}</h2>

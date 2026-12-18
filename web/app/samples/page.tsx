@@ -7,7 +7,8 @@ import en from "./en.json";
 import ko from "./ko.json";
 import { t, type Lang } from "../text";
 
-const samples: Record<string, Report> = { en, ko };
+// JSON gives the caricature's parts as plain strings; the files hold valid part names.
+const samples = { en, ko } as Record<string, Report>;
 
 export default function Samples({ searchParams }: PageProps<"/samples">) {
   return (

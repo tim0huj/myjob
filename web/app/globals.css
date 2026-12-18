@@ -243,6 +243,31 @@ main.home { max-width: 1040px; }
   .sheet em { display: none; }
 }
 
+/* The caricature: at the top of a report, and the card where it is made. */
+.with-caricature { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
+.with-caricature > div { flex: 1; min-width: 240px; }
+.caricature { margin: 0; width: 260px; max-width: 100%; flex: none; }
+.caricature svg { display: block; width: 100%; height: auto; }
+.caricature figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin-top: 6px; font-size: 0.82rem; color: var(--text-secondary); }
+.caricature figcaption span { display: inline-flex; align-items: center; gap: 5px; }
+.caricature figcaption i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.working .waiting { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); text-align: left; display: grid; gap: 10px; }
+.photo { display: grid; gap: 10px; }
+.photo .actions { margin-top: 0; align-items: center; }
+.photo video { width: min(100%, 320px); aspect-ratio: 4 / 3; object-fit: cover; border-radius: 12px; background: #000; transform: scaleX(-1); }
+.photo-ready { display: flex; align-items: center; gap: 12px; font-size: 0.92rem; }
+.photo-ready img { width: 64px; height: 64px; object-fit: cover; border-radius: 50%; border: 1px solid var(--line); }
+label.button { display: inline-block; font-weight: 600; padding: 8px 16px; border: 1px solid var(--text-primary); border-radius: 999px; background: var(--text-primary); color: var(--page); cursor: pointer; }
+label.button.quiet { background: transparent; color: var(--text-primary); border-color: var(--line); font-weight: 500; }
+label.button[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+label.button input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+label.button:focus-within { outline: 2px solid var(--series-1); outline-offset: 2px; }
+.adjust { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px 14px; margin-top: 12px; }
+.adjust label { display: grid; gap: 4px; font-size: 0.85rem; color: var(--text-secondary); }
+.adjust select { font: inherit; color: var(--text-primary); background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 7px 8px; }
+.adjust label.check { display: flex; align-items: center; align-self: end; padding-bottom: 8px; }
+.redraw { margin: 0 0 16px; padding: 12px 18px; font-size: 0.92rem; }
+.redraw summary { color: var(--text-primary); }
 /* More inputs: spoken interview and extra files */
 .interview textarea {
   font: inherit; color: inherit; background: var(--page); border: 1px solid var(--line);
@@ -271,7 +296,7 @@ details.more > summary ~ * { margin-top: 14px; }
   @page { margin: 14mm; }
   body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   main { max-width: none; padding: 0; }
-  nav, .erase, .no-print, .again, .card.form, .overlay { display: none !important; }
+  nav, .erase, .no-print, .again, .card.form, .redraw, .overlay { display: none !important; }
   header { margin-bottom: 12px; }
   h2 { break-after: avoid; }
   .donut, .reasons > li, .bars > li, .scale li, .basis li { break-inside: avoid; }
