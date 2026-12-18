@@ -96,6 +96,28 @@ map's data; no model is asked, so it costs nothing and gives the same answer eve
 - Limits: a skill the person has but did not write down counts as missing; occupation and skill
   names are English only; the weights above are first choices, not yet tuned on real reports.
 
+## Contribution to the data
+
+After a successful analysis the report shows how much it added to what MYJOB has learned from real
+careers (`web/lib/contribution.ts`, tables `data_total`, `data_occupation`, `data_skill`, `data_link`).
+
+- What is counted, from the run's trace: every statement that showed a skill or was assigned to an
+  occupation, with its career time; per occupation the time assigned to it (a secondary occupation
+  gets 20% of a statement, as in the shares); per skill the statements that showed it; and an
+  occupation-to-skill link for each skill a statement plainly showed (confidence 0.6 or more) in
+  its main occupation.
+- The headline percentage is this analysis's career years divided by the career years of all
+  analyses counted so far, this one included. Per occupation it is the same division within that
+  occupation. Career time is used, not the number of statements, for the same reason the
+  occupation shares use it.
+- "First shown" means no earlier analysis had that skill or occupation. A "new link" is one that
+  the reference map (`occupation_skill`, from ESCO and O*NET) does not have and no earlier
+  analysis showed. New links are recorded as candidates; they do not change the map yet.
+- The counts hold ids and numbers only and are not tied to a person or a run, so they cannot be
+  taken back by "Delete my data", and analysing the same documents twice counts twice.
+- The figures in a report are a snapshot from right after it was counted. If counting fails, the
+  report is shown without this part.
+
 ## History
 
 - 2026-12-17.1: first version. Shares from skill overlap with a recency decay; skills shown as shares.

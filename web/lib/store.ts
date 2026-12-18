@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import postgres from "postgres";
 import type { SkillCandidate, Store } from "./analyze";
+import type { Counted, Given } from "./contribution";
 
 // Reads the unified map through the functions in db/search.sql.
 export class PostgresStore implements Store {
@@ -81,5 +82,63 @@ export class PostgresStore implements Store {
   async deleteLog(id: string, token: string) {
     const rows = await this.sql`DELETE FROM analysis_log WHERE id = ${id} AND delete_token = ${token} RETURNING id`;
     return rows.length > 0;
+  }
+
+  // Adds one analysis to the counts of real work seen (tables data_*; see lib/contribution.ts)
+  // and answers with the totals as they stand afterwards. All or nothing.
+  async addContribution(given: Given): Promise<Counted> {
+    return this.sql.begin(async (tx) => {
+      const [total] = await tx`
+        INSERT INTO data_total (id, analyses, statements, years) VALUES (true, 1, ${given.statements}, ${given.years})
+        ON CONFLICT (id) DO UPDATE SET analyses = data_total.analyses + 1,
+          statements = data_total.statements + EXCLUDED.statements, years = data_total.years + EXCLUDED.years
+        RETURNING analyses, statements, years`;
+      const occupations = await tx`
+        INSERT INTO data_occupation (occupation_id, analyses, years)
+        SELECT id, 1, years FROM jsonb_to_recordset(${tx.json(given.occupations)}::jsonb) AS t(id text, years float8)
+        ON CONFLICT (occupation_id) DO UPDATE SET analyses = data_occupation.analyses + 1,
+          years = data_occupation.years + EXCLUDED.years
+        RETURNING occupation_id, analyses, years`;
+      const skills = await tx`
+        INSERT INTO data_skill (skill_id, analyses, statements)
+        SELECT id, 1, statements FROM jsonb_to_recordset(${tx.json(given.skills)}::jsonb) AS t(id text, statements int)
+        ON CONFLICT (skill_id) DO UPDATE SET analyses = data_skill.analyses + 1,
+          statements = data_skill.statements + EXCLUDED.statements
+        RETURNING skill_id, analyses`;
+      const links = await tx`
+        INSERT INTO data_link (occupation_id, skill_id, analyses, statements)
+        SELECT occupation, skill, 1, statements
+        FROM jsonb_to_recordset(${tx.json(given.links)}::jsonb) AS t(occupation text, skill text, statements int)
+        ON CONFLICT (occupation_id, skill_id) DO UPDATE SET analyses = data_link.analyses + 1,
+          statements = data_link.statements + EXCLUDED.statements
+        RETURNING occupation_id, skill_id, analyses`;
+      const unmapped = await tx`
+        SELECT t.occupation, t.skill
+        FROM jsonb_to_recordset(${tx.json(given.links)}::jsonb) AS t(occupation text, skill text)
+        WHERE NOT EXISTS (
+          SELECT 1 FROM occupation_skill os WHERE os.occupation_id = t.occupation AND os.skill_id = t.skill)`;
+      const [sizes] = await tx`
+        SELECT (SELECT count(*) FROM data_occupation)::int AS seen_occupations,
+               (SELECT count(*) FROM data_skill)::int AS seen_skills,
+               (SELECT count(*) FROM data_link)::int AS seen_links,
+               (SELECT count(*) FROM occupation WHERE id NOT LIKE 'isco\\_%')::int AS map_occupations,
+               (SELECT count(*) FROM skill)::int AS map_skills`;
+      return {
+        analyses: total.analyses,
+        statements: total.statements,
+        years: Number(total.years),
+        occupations: occupations.map((row) => ({ id: row.occupation_id, analyses: row.analyses, years: Number(row.years) })),
+        skills: skills.map((row) => ({ id: row.skill_id, analyses: row.analyses })),
+        links: links.map((row) => ({ occupation: row.occupation_id, skill: row.skill_id, analyses: row.analyses })),
+        unmapped: unmapped.map((row) => ({ occupation: row.occupation, skill: row.skill })),
+        seen: { occupations: sizes.seen_occupations, skills: sizes.seen_skills, links: sizes.seen_links },
+        map: { occupations: sizes.map_occupations, skills: sizes.map_skills },
+      };
+    });
+  }
+
+  async skillNames(skillIds: string[]) {
+    const rows = await this.sql`SELECT id, name_en FROM skill WHERE id = ANY(${skillIds})`;
+    return new Map(rows.map((row) => [row.id as string, row.name_en as string]));
   }
 }

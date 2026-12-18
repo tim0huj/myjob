@@ -2,6 +2,7 @@ import { z } from "zod";
 import { allowed, configured, fail, overLimit } from "@/lib/access";
 import { analyse, METHOD_VERSION, type InputDocument, type Trace } from "@/lib/analyze";
 import { ClaudeLlm } from "@/lib/claude";
+import { contribute } from "@/lib/contribution";
 import { KINDS, toDocument, UnsupportedFile } from "@/lib/files";
 import { reasonFor } from "@/lib/reasons";
 import { PostgresStore } from "@/lib/store";
@@ -87,7 +88,15 @@ export async function POST(request: Request) {
         await store.ping();
         const report = await analyse(documents, llm, store, { onStep: (step) => send({ step }), trace, keepText });
         if (report.statements === 0) send({ error: "nothing_found", log: await record("nothing_found") });
-        else send({ report, log: await record("ok") });
+        else {
+          // What this analysis adds to the data. The report is complete without it,
+          // so a failure here only leaves that part out.
+          const contribution = await contribute(trace, store).catch((error) => {
+            console.error("contribution not counted", error);
+            return null;
+          });
+          send({ report: contribution ? { ...report, contribution } : report, log: await record("ok") });
+        }
       } catch (error) {
         console.error("analysis failed", error);
         const reason = reasonFor(error);

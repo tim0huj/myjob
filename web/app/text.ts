@@ -30,6 +30,30 @@ const text = {
     unplacedNote: "Work in the documents that fits none of the occupations chosen.",
     expertise: "Level 4 or higher (shows expertise):",
     noExpertise: "none yet. Level 4 needs evidence of improving the work or training others.",
+    contribution: {
+      title: "Your contribution to the MYJOB data",
+      note: "MYJOB learns from every career it analyses. This is your part of everything it has learned so far.",
+      under: (value: string) => `under ${value}`,
+      first: (total: string) =>
+        `This is the first analysis counted, so all ${total} career years MYJOB has learned from are yours.`,
+      headline: (n: string, years: string, total: string) =>
+        `Analysis no. ${n}. Of the ${total} career years MYJOB has learned from, ${years} are yours.`,
+      byOccupation: "Your part of each occupation's data",
+      occupationFacts: (years: string, total: string, n: string) =>
+        `${years} of ${total} career years · shown by ${n} analyses`,
+      firstOccupation: (years: string) => `You are the first to show this occupation (${years} career years).`,
+      firstSkills: "skills first shown by you",
+      ofSkills: (n: string) => `of the ${n} skills in your analysis`,
+      newLinks: "new occupation–skill links",
+      newLinksNote: "not in ESCO or O*NET, and not shown by anyone before",
+      reached: "skills confirmed by real careers",
+      ofMap: (n: string) => `of ${n} on the map, yours included`,
+      firstSkillNames: "First shown by you:",
+      newLinkNames: "New links you found:",
+      more: (n: string) => `and ${n} more`,
+      privacy:
+        "Only counts are added: ids and numbers, never your wording or anything that identifies you. The figures are as they stood right after your analysis.",
+    },
     sources: {
       title: "What this analysis is based on",
       items: [
@@ -446,6 +470,28 @@ const text = {
     unplacedNote: "문서에 있지만 선정된 직업 어디에도 맞지 않는 업무입니다.",
     expertise: "레벨 4 이상(전문성 확인):",
     noExpertise: "아직 없습니다. 레벨 4는 업무를 개선했거나 다른 사람을 교육한 근거가 있어야 합니다.",
+    contribution: {
+      title: "내가 MYJOB 데이터에 기여한 비율",
+      note: "MYJOB은 분석한 경력 하나하나에서 배웁니다. 지금까지 배운 전체 중 내 분석이 차지하는 몫입니다.",
+      under: (value: string) => `${value} 미만`,
+      first: (total: string) => `처음으로 집계된 분석입니다. MYJOB이 배운 경력 ${total}년이 모두 내 경력입니다.`,
+      headline: (n: string, years: string, total: string) =>
+        `${n}번째 분석입니다. MYJOB이 지금까지 배운 경력 ${total}년 중 ${years}년이 내 경력입니다.`,
+      byOccupation: "직업별 데이터에서 내 몫",
+      occupationFacts: (years: string, total: string, n: string) => `전체 ${total}년 중 ${years}년 · 분석 ${n}건이 보여 준 직업`,
+      firstOccupation: (years: string) => `이 직업을 처음으로 보여 주셨습니다(경력 ${years}년).`,
+      firstSkills: "내가 처음 보여 준 스킬",
+      ofSkills: (n: string) => `내 분석에 나온 스킬 ${n}개 중`,
+      newLinks: "새로 찾은 직업–스킬 연결",
+      newLinksNote: "ESCO와 O*NET에 없고, 이전 분석에도 없던 연결",
+      reached: "실제 경력으로 확인된 스킬",
+      ofMap: (n: string) => `지도 위 ${n}개 중(내 분석 포함)`,
+      firstSkillNames: "내가 처음 보여 준 스킬:",
+      newLinkNames: "내가 찾은 새 연결:",
+      more: (n: string) => `외 ${n}개`,
+      privacy:
+        "숫자만 더해집니다. 문서의 문장이나 나를 알아볼 수 있는 정보는 들어가지 않습니다. 수치는 내 분석이 반영된 직후 기준입니다.",
+    },
     sources: {
       title: "분석 기준",
       items: [

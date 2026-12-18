@@ -1,4 +1,5 @@
 import { Caricature, CaricatureKey } from "@/components/Caricature";
+import { ContributionCard } from "@/components/ContributionCard";
 import { Donut } from "@/components/Donut";
 import { percent, type Report } from "@/app/report";
 import { t, type Lang } from "@/app/text";
@@ -202,6 +203,8 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
           </details>
         )}
       </section>
+
+      {report.contribution && <ContributionCard contribution={report.contribution} lang={lang} />}
 
       <section className="card basis">
         <h2>{text.sources.title}</h2>
