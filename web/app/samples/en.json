@@ -152,12 +152,47 @@
     "items": [
       "people",
       "megaphone",
-      "code"
+      "code",
+      "database",
+      "chart",
+      "laptop",
+      "speech"
     ],
     "skills": [
       "customer segmentation",
       "Google Ads",
-      "Scikit-learn"
+      "Scikit-learn",
+      "build predictive models",
+      "machine learning",
+      "Salesforce.com Salesforce CRM",
+      "data analytics"
+    ],
+    "traits": [
+      {
+        "name": "data analyst",
+        "share": 0.44047619047619035,
+        "item": "chart"
+      },
+      {
+        "name": "data scientist",
+        "share": 0.20476190476190478,
+        "item": "flask"
+      },
+      {
+        "name": "market research analyst",
+        "share": 0.12698412698412698,
+        "item": "magnifier"
+      },
+      {
+        "name": "digital marketing manager",
+        "share": 0.12698412698412698,
+        "item": "megaphone"
+      },
+      {
+        "name": "business intelligence manager",
+        "share": 0.10079365079365081,
+        "item": "chart"
+      }
     ]
   }
 }

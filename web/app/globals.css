@@ -334,13 +334,13 @@ a.button { justify-self: start; padding: 10px 22px; border-radius: 999px; backgr
 
 
 /* The caricature: at the top of a report, and the card where it is made. */
-.with-caricature { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
-.with-caricature > div { flex: 1; min-width: 240px; }
-.caricature { margin: 0; width: 260px; max-width: 100%; flex: none; }
-.caricature svg { display: block; width: 100%; height: auto; }
+.with-caricature { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 24px; }
+.with-caricature > div { flex: 1; min-width: 240px; padding-top: 24px; }
+.caricature { margin: 0; width: 300px; max-width: 100%; flex: none; }
+.caricature > svg { display: block; width: 100%; height: auto; }
 .caricature figcaption { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin-top: 6px; font-size: 0.82rem; color: var(--text-secondary); }
 .caricature figcaption span { display: inline-flex; align-items: center; gap: 5px; }
-.caricature figcaption i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.caricature figcaption svg { flex: none; }
 .working .waiting { margin-top: 28px; padding-top: 22px; border-top: 1px solid var(--line); text-align: left; display: grid; gap: 10px; }
 .photo { display: grid; gap: 10px; }
 .photo .actions { margin-top: 0; align-items: center; }
@@ -393,3 +393,10 @@ details.more > summary ~ * { margin-top: 14px; }
   summary { cursor: default; list-style: none; }
   summary::-webkit-details-marker { display: none; }
 }
+.traits { margin-top: 10px; font-size: 0.82rem; }
+.traits strong { display: block; text-align: center; color: var(--text-secondary); font-weight: 600; }
+.traits ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.traits li { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface-1); }
+.traits li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.traits li b { font-variant-numeric: tabular-nums; }
+.traits svg { flex: none; }

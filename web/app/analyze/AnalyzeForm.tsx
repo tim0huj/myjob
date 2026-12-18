@@ -7,7 +7,7 @@ import { PhotoPicker, type Photo } from "@/components/PhotoPicker";
 import { PrintButton } from "@/components/PrintButton";
 import { ReportView } from "@/components/ReportView";
 import { Survey } from "@/components/Survey";
-import { ACCESSORIES, BEARDS, HAIR_COLORS, HAIRS, MAX_ITEMS, OUTFITS, SKINS, type Avatar } from "@/lib/avatar";
+import { ACCESSORIES, BEARDS, HAIR_COLORS, HAIRS, MAX_ITEMS, MAX_TRAITS, OUTFITS, SKINS, TRAIT_SHARE, type Avatar } from "@/lib/avatar";
 import type { Report } from "../report";
 import { t, type Lang } from "../text";
 import {
@@ -283,6 +283,12 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
           occupation,
           group: forReport.occupations[0]?.group,
           skills: forReport.skills.slice(0, MAX_ITEMS).map((skill) => skill.name),
+          // Every occupation holding 5% or more of the career gets its own mark on the drawing.
+          occupations: [...forReport.occupations, ...(forReport.minor_occupations ?? [])]
+            .filter((item) => item.share >= TRAIT_SHARE)
+            .sort((a, b) => b.share - a.share)
+            .slice(0, MAX_TRAITS)
+            .map(({ name, share }) => ({ name, share })),
         }),
       });
       const body = await response.json().catch(() => ({}));
