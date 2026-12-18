@@ -15,6 +15,30 @@ const Share = z.object({
   survey: z.object({ document: z.number().optional(), answer: z.number().optional() }).optional(),
 });
 
+const Count = z.number().int().min(0);
+const Years = z.number().min(0);
+const Name = z.string().max(300);
+
+export const ContributionShape = z.object({
+  analyses: Count,
+  years: Years,
+  total_years: Years,
+  statements: Count,
+  total_statements: Count,
+  occupations: z
+    .array(z.object({ id: z.string().max(200), name: Name, years: Years, total_years: Years, analyses: Count }))
+    .max(20),
+  first_occupations: Count,
+  skills: Count,
+  first_skills: Count,
+  first_skill_names: z.array(Name).max(10),
+  links: Count,
+  new_links: Count,
+  new_link_examples: z.array(z.object({ occupation: Name, skill: Name })).max(10),
+  seen: z.object({ occupations: Count, skills: Count, links: Count }),
+  map: z.object({ occupations: Count, skills: Count }),
+});
+
 export const ReportShape = z.object({
   job_titles: z.array(z.string()),
   names: z.array(z.string().max(200)).max(100).optional(),
@@ -29,6 +53,7 @@ export const ReportShape = z.object({
   skills: z.array(Share).max(10),
   survey: z.object({ version: z.string().max(40), answered: z.number().int() }).optional(),
   avatar: AvatarShape.optional(),
+  contribution: ContributionShape.optional(),
 });
 
 export type SavedFile = { kind: string; name: string; data: string }; // data: base64

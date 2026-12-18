@@ -170,6 +170,17 @@ button:disabled { opacity: 0.5; cursor: default; }
 .reasons .minor li { display: block; }
 .minor li p { margin: 2px 0 0; }
 .expertise { margin: 14px 0 0; padding: 10px 12px; border-radius: 8px; background: color-mix(in srgb, var(--series-1) 10%, transparent); font-size: 0.95rem; }
+.contribution-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; margin: 16px 0 20px; }
+.contribution-value { font-size: clamp(2.2rem, 7vw, 3.2rem); font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; color: var(--series-1); }
+.contribution-head p:last-child { flex: 1; min-width: 220px; word-break: keep-all; }
+.contribution .bars { margin-top: 10px; }
+.contribution-facts { list-style: none; margin: 22px 0 14px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.contribution-facts li { display: grid; gap: 2px; align-content: start; padding: 14px; border: 1px solid var(--line); border-radius: 10px; }
+.contribution-facts .value { font-size: 1.6rem; font-weight: 700; line-height: 1.15; }
+.contribution-facts strong { font-size: 0.92rem; word-break: keep-all; }
+.contribution-facts li span:last-child { font-size: 0.82rem; color: var(--text-secondary); word-break: keep-all; }
+.contribution-names { margin: 8px 0 0; font-size: 0.92rem; }
+.contribution .small { margin-top: 14px; font-size: 0.8rem; }
 .basis ul { padding-left: 18px; display: grid; gap: 8px; font-size: 0.92rem; }
 .basis .small { font-size: 0.8rem; }
 
