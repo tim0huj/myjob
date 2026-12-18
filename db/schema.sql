@@ -315,7 +315,7 @@ CREATE TABLE IF NOT EXISTS posting_title (
     title         TEXT NOT NULL,              -- as most often written
     postings      INTEGER NOT NULL,
     occupation_id TEXT,
-    match         TEXT,                       -- 'label' (a known label) | 'meaning' (closest name)
+    match         TEXT,                       -- 'label' (a known label) | 'series' (the posting's occupational series) | 'meaning' (closest name)
     score         REAL,
     PRIMARY KEY (source, month, title_key)
 );

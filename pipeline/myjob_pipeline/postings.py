@@ -29,7 +29,7 @@ from pathlib import Path
 from .unify import normalise_label
 from .vectors import MODEL, Vectors, top_k
 
-METHOD = "2026-12-18.2"
+METHOD = "2026-12-18.3"
 
 # A title with no label of its own takes the occupation whose name is closest in
 # meaning, from this cosine up (sentence-embedding model). On November 2026 of
@@ -95,7 +95,7 @@ def title_keys(title: str) -> list[str]:
 @dataclass(frozen=True)
 class TitleMatch:
     occupation_id: str
-    method: str  # 'label' | 'meaning'
+    method: str  # 'label' | 'series' | 'meaning'
     score: float
 
 
@@ -144,6 +144,83 @@ class OccupationMatcher:
                 if score >= self._bar:
                     found[title] = TitleMatch(self._ids[int(index)], "meaning", round(float(score), 4))
         return found
+
+
+class SeriesMatcher:
+    """Finds the occupation of a United States federal occupational series ("0343").
+
+    The official table (sources/opm-series-soc-2022.csv) gives each series a SOC code.
+    O*NET occupations carry SOC codes, and the map knows which of its occupations each
+    O*NET occupation is.
+
+    Only a series with one exact SOC code is used ("13-1111"). About a third of the
+    series point at a group of codes instead ("33-3010", "19-30XX"); choosing one
+    occupation of such a group by the words of its name gave wrong answers on real
+    postings ("Practical Nurse" -> "veterinary nurse"), so those are left to the title, as are the "all other" codes ("13-1199").
+
+    series: (series, title of the series, SOC code as the table writes it).
+    onet: O*NET code -> occupation ids, best first.
+    """
+
+    def __init__(self, series: Iterable[tuple[str, str, str]], onet: dict[str, list[str]]):
+        self._by_series: dict[str, TitleMatch] = {}
+        for number, _title, soc in series:
+            soc = soc.strip()
+            # "...0" is a group of codes; "...99" is "all other", which names no occupation
+            if not re.fullmatch(r"\d\d-\d{4}", soc) or soc.endswith(("0", "99")):
+                continue
+            ids = onet.get(f"{soc}.00")
+            if ids:
+                self._by_series[number] = TitleMatch(ids[0], "series", 1.0)
+
+    def match(self, codes: Sequence[str]) -> TitleMatch | None:
+        found = [self._by_series[c] for c in codes if c in self._by_series]
+        return found[0] if len(found) == 1 else None  # several series: an interdisciplinary posting
+
+    def __len__(self) -> int:
+        return len(self._by_series)
+
+
+def onet_occupations(aliases: Iterable[tuple[str, str, str]], crosswalk: Iterable) -> dict[str, list[str]]:
+    """O*NET code -> the map's occupation ids for it, best first.
+
+    aliases: (occupation id, source, source code) of the map's occupation labels.
+    crosswalk: the rows of the ESCO-O*NET crosswalk (unify.parse_crosswalk).
+    An O*NET occupation that was added to the map as itself comes first, then the ESCO
+    occupations the crosswalk calls an exact match, then the close ones, then the rest.
+    """
+    from .unify import isco_id
+
+    own: dict[str, set[str]] = {}
+    matched: dict[str, set[str]] = {}
+    by_source_code: dict[str, str] = {}
+    for occupation_id, source, code in aliases:
+        if source == "onet":
+            own.setdefault(code, set()).add(occupation_id)
+        elif source == "onet-match":
+            matched.setdefault(code, set()).add(occupation_id)
+        elif source == "esco" and code:
+            by_source_code[code] = occupation_id
+    ranked: dict[str, list[tuple[int, int, str]]] = {}
+    for position, row in enumerate(crosswalk):
+        target = isco_id(row.target) if row.is_isco else by_source_code.get(row.target)
+        if target:
+            rank = 0 if row.match == "exactMatch" else 1 if row.match == "closeMatch" else 2
+            ranked.setdefault(row.onet_code, []).append((rank + (3 if row.is_isco else 0), position, target))
+    found: dict[str, list[str]] = {}
+    for code in sorted(set(own) | set(matched) | set(ranked)):
+        ids = sorted(own.get(code, ()))
+        ids += [t for _, _, t in sorted(ranked.get(code, ())) if t not in ids]
+        ids += [t for t in sorted(matched.get(code, ())) if t not in ids]
+        found[code] = ids
+    return found
+
+
+def read_series(path: Path) -> list[tuple[str, str, str]]:
+    import csv
+
+    with open(path, newline="", encoding="utf-8") as f:
+        return [(row["series"], row["series_title"], row["soc_2018"]) for row in csv.DictReader(f)]
 
 
 # ---------------------------------------------------------------- skills
@@ -306,17 +383,29 @@ class MonthStats:
 
 
 def count_month(
-    source: str, month: str, postings: Iterable[Posting], occupations: OccupationMatcher, skills: SkillMatcher
+    source: str,
+    month: str,
+    postings: Iterable[Posting],
+    occupations: OccupationMatcher,
+    skills: SkillMatcher,
+    series: SeriesMatcher | None = None,
 ) -> MonthStats:
+    """Counts one month. The occupation of a posting is the one its title names by a
+    known label; failing that, the one of its occupational series; failing that, the
+    one whose name is closest to the title in meaning."""
     rows = list(postings)
     matches = occupations.match([p.title for p in rows])
     stats = MonthStats(source, month)
     spellings: dict[str, Counter] = {}
+    title_matches: dict[str, Counter] = {}
     for posting in rows:
         stats.postings += 1
         match = matches.get(posting.title)
+        if series and (match is None or match.method == "meaning"):
+            match = series.match(posting.codes) or match
         key = (title_keys(posting.title) or [posting.title.lower()])[0]
         spellings.setdefault(key, Counter())[posting.title] += 1
+        title_matches.setdefault(key, Counter())[match] += 1
         entry = stats.titles.setdefault(key, ["", 0, match])
         entry[1] += 1
         occupation_id = match.occupation_id if match else ""
@@ -331,6 +420,9 @@ def count_month(
             stats.pairs[(occupation_id, skill_id)] += 1
     for key, counter in spellings.items():
         stats.titles[key][0] = sorted(counter.items(), key=lambda item: (-item[1], item[0]))[0][0]
+        # one title can come with different series: the title keeps its most common occupation
+        ranked = sorted(title_matches[key].items(), key=lambda item: (-item[1], item[0] is None, str(item[0])))
+        stats.titles[key][2] = ranked[0][0]
     return stats
 
 
@@ -375,6 +467,26 @@ def load_snapshot_labels(directory: Path):
             skill_labels.append((target, label, skills[target][1], label == skills[target][0]))
     names = occupations | {i: name for i, (name, _) in skills.items()}
     return occupation_labels, skill_labels, names
+
+
+def load_aliases(conn) -> list[tuple[str, str, str]]:
+    """(occupation id, source, source code) of the occupation labels that carry a source code."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """SELECT DISTINCT target_id, source, source_code FROM alias
+               WHERE target_type = 'occupation' AND source IN ('onet', 'onet-match', 'esco') AND source_code IS NOT NULL"""
+        )
+        return [tuple(row) for row in cur.fetchall()]
+
+
+def load_snapshot_aliases(directory: Path) -> list[tuple[str, str, str]]:
+    from . import snapshot
+
+    columns = snapshot.TABLES["aliases"]
+    rows = (dict(zip(columns, row)) for row in snapshot.read(directory).tables["aliases"])
+    return sorted(
+        {(r["target_id"], r["source"], r["source_code"]) for r in rows if r["target_type"] == "occupation" and r["source_code"]}
+    )
 
 
 def write_stats(conn, stats: MonthStats, archive: str, content_hash: str) -> None:
@@ -447,17 +559,25 @@ def extract(args: argparse.Namespace) -> None:
     conn = None
     if args.map:
         occupation_labels, skill_labels, names = load_snapshot_labels(args.map)
+        aliases = load_snapshot_aliases(args.map)
     else:
         import psycopg
 
         conn = psycopg.connect(os.environ["DATABASE_URL"])
         occupation_labels, skill_labels = load_labels(conn)
         names = _names(conn)
+        aliases = load_aliases(conn)
     print(f"labels: {len(occupation_labels)} of occupations, {len(skill_labels)} of skills")
     occupations = OccupationMatcher(occupation_labels, Vectors(args.vectors))
     skills = SkillMatcher(skill_labels)
+    series = None
+    if args.series and args.crosswalk:
+        from .unify import parse_crosswalk
+
+        series = SeriesMatcher(read_series(args.series), onet_occupations(aliases, parse_crosswalk(args.crosswalk)))
+        print(f"occupational series with an occupation: {len(series)}")
     for source, month, path in months:
-        stats = count_month(source, month, read_month(path), occupations, skills)
+        stats = count_month(source, month, read_month(path), occupations, skills, series if source == "usajobs" else None)
         if conn is not None and not args.dry_run:
             write_stats(conn, stats, path.name, hashlib.sha256(path.read_bytes()).hexdigest())
         _print_month(stats, names)
@@ -481,10 +601,15 @@ def _print_month(stats: MonthStats, names: dict[str, str], top: int = 25) -> Non
     print("most common skills:")
     for skill_id, count in stats.skills.most_common(top * 2):
         print(f"  {count:6d}  {names.get(skill_id, skill_id)}")
-    print("titles matched by meaning (check these):")
-    by_meaning = [(c, t, m) for t, c, m in stats.titles.values() if m and m.method == "meaning"]
-    for count, title, match in sorted(by_meaning, key=lambda row: (-row[0], row[1]))[:top]:
-        print(f"  {count:6d}  {title}  ->  {names.get(match.occupation_id, match.occupation_id)}  ({match.score:.2f})")
+    methods = Counter()
+    for _, count, match in stats.titles.values():
+        methods[match.method if match else "none"] += count
+    print("postings by how their title was matched (by the title's most common match): " + ", ".join(f"{k} {v}" for k, v in sorted(methods.items())))
+    for method, heading in (("series", "titles matched by occupational series"), ("meaning", "titles matched by meaning")):
+        print(f"{heading} (check these):")
+        chosen = [(c, t, m) for t, c, m in stats.titles.values() if m and m.method == method]
+        for count, title, match in sorted(chosen, key=lambda row: (-row[0], row[1]))[: top * 2 if method == "series" else top]:
+            print(f"  {count:6d}  {title}  ->  {names.get(match.occupation_id, match.occupation_id)}  ({match.score:.2f})")
     print("most common titles without an occupation:")
     unmatched = [(c, t) for t, c, m in stats.titles.values() if not m]
     for count, title in sorted(unmatched, key=lambda row: (-row[0], row[1]))[:top]:
@@ -532,6 +657,8 @@ def main() -> None:
     e.add_argument("--dir", type=Path, default=Path("data/postings"))
     e.add_argument("--vectors", default=MODEL, help='"hash" where the model cannot be downloaded')
     e.add_argument("--dry-run", action="store_true", help="count and print, write nothing")
+    e.add_argument("--series", type=Path, help="table of federal occupational series and SOC codes (sources/opm-series-soc-2022.csv)")
+    e.add_argument("--crosswalk", type=Path, help="the ESCO-O*NET crosswalk file, needed with --series")
     e.add_argument("--map", type=Path, help="take the labels from a map snapshot folder instead of the database (prints only)")
     e.set_defaults(run=extract)
 
