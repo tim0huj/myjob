@@ -2,7 +2,9 @@
 
 import { memo, useEffect, useRef, useState } from "react";
 import { t, type Lang } from "@/app/text";
+import { AI_TYPES, impactOfIsco } from "@/lib/aiImpact";
 import type { MapData, MapGroup, MapPoint, Pin } from "@/lib/pins";
+import { AI_COLOR } from "./AiImpactCard";
 import { Caricature, ItemArt } from "./Caricature";
 import { PINS_KEY, readOwnPins } from "./PinMe";
 
@@ -40,7 +42,7 @@ const Dots = memo(function Dots({ points }: { points: MapPoint[] }) {
   return (
     <g className="dots">
       {points.map((point) => (
-        <circle key={point.id} cx={point.x} cy={point.y} r={2.4} />
+        <circle key={point.id} cx={point.x} cy={point.y} r={2.4} data-ai={impactOfIsco(point.code)?.type} />
       ))}
     </g>
   );
@@ -137,6 +139,7 @@ function PinCardView({ pin, text, locked }: { pin: Pin; text: MapText; locked: b
 // The full map: every occupation as a dot, and on top of them the pins people saved.
 export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
   const text = t(lang).map;
+  const aiText = t(lang).ai;
   const [data, setData] = useState<MapData | null>(null);
   const [pins, setPins] = useState<Pin[]>([]);
   const [status, setStatus] = useState<"loading" | "ready" | "empty" | "failed">("loading");
@@ -344,6 +347,14 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
   return (
     <>
       <p className="lead">{text.lead(count(data.points.length), count(pins.length))}</p>
+      <ul className="ai-legend only-ai" aria-label={aiText.mapLegend}>
+        {AI_TYPES.map((type) => (
+          <li key={type}>
+            <span className="swatch" style={{ background: AI_COLOR[type] }} />
+            <span className="name">{aiText.types[type].name}</span>
+          </li>
+        ))}
+      </ul>
       <div className="map-frame" ref={frame}>
         <svg
           ref={svg}
@@ -422,6 +433,7 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
           <div className="map-tip" style={{ left: (hover.x - view.x) / k, top: (hover.y - view.y) / k }}>
             <strong>{hover.name}</strong>
             <span className="muted">{groupNames.get(hover.code.slice(0, 2)) ?? text.unclassified}</span>
+            <span className="muted only-ai">✦ {impactOfIsco(hover.code) ? aiText.types[impactOfIsco(hover.code)!.type].name : aiText.unknown}</span>
           </div>
         )}
 

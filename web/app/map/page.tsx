@@ -1,3 +1,4 @@
+import { ModeSwitch } from "@/components/ModeSwitch";
 import Link from "next/link";
 import { Suspense } from "react";
 import { MapView } from "@/components/MapView";
@@ -28,6 +29,7 @@ async function MapPage({ searchParams }: Pick<PageProps<"/map">, "searchParams">
             {text.analyzeLink}
           </Link>
           <span className="spacer" />
+          <ModeSwitch lang={lang} compact />
           <Link href={here("en")} aria-current={lang === "en"}>English</Link>
           <Link href={here("ko")} aria-current={lang === "ko"}>한국어</Link>
         </nav>

@@ -1,3 +1,4 @@
+import { ModeSwitch } from "@/components/ModeSwitch";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PrintButton } from "@/components/PrintButton";
@@ -39,6 +40,7 @@ async function SamplePage({ searchParams }: Pick<PageProps<"/samples">, "searchP
             {text.analyzeLink}
           </Link>
           <span className="spacer" />
+          <ModeSwitch lang={lang} compact />
           <Link href={`/samples?sample=${sampleKey}&lang=en`} aria-current={lang === "en"}>English</Link>
           <Link href={`/samples?sample=${sampleKey}&lang=ko`} aria-current={lang === "ko"}>한국어</Link>
         </nav>

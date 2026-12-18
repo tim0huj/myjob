@@ -1,3 +1,4 @@
+import { ModeSwitch } from "@/components/ModeSwitch";
 import Link from "next/link";
 import { Suspense } from "react";
 import { codeRequired } from "@/lib/access";
@@ -24,6 +25,7 @@ async function AnalyzePage({ searchParams }: Pick<PageProps<"/analyze">, "search
           <Link href={`/?lang=${lang}`}>{text.homeLink}</Link>
           <Link href={`/samples?lang=${lang}`}>{text.samplesLink}</Link>
           <span className="spacer" />
+          <ModeSwitch lang={lang} compact />
           <Link href="/analyze?lang=en" aria-current={lang === "en"}>English</Link>
           <Link href="/analyze?lang=ko" aria-current={lang === "ko"}>한국어</Link>
         </nav>

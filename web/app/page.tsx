@@ -1,7 +1,10 @@
 import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
 import { CountUp } from "@/components/CountUp";
+import { AI_COLOR } from "@/components/AiImpactCard";
+import { ModeSwitch } from "@/components/ModeSwitch";
 import { ResumeDrop } from "@/components/ResumeDrop";
+import { AI_TYPES } from "@/lib/aiImpact";
 import { mapStats } from "@/lib/stats";
 import { t, type Lang } from "./text";
 
@@ -15,6 +18,9 @@ const SKILLS = [
   "lead a team", "cloud technologies", "think analytically", "project management", "statistics",
   "welding techniques", "create data models",
 ];
+
+// Share of U.S. jobs in each type, as OpenAI reports them (AI Jobs Transition Framework, April 2026).
+const OPENAI_SHARE = { risk: 18, reorganize: 24, grow: 12, steady: 46 } as const;
 
 const count = (n: number) => n.toLocaleString("en-US");
 
@@ -63,15 +69,43 @@ async function HomePage({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
       </header>
 
       <section className="hero">
-        <p className="tag">{home.kicker}</p>
-        <h1>{home.title}</h1>
-        <p className="lead">{home.lead(count(stats.occupations), count(stats.skills))}</p>
+        <ModeSwitch lang={lang} />
+        <div className="not-ai">
+          <p className="tag">{home.kicker}</p>
+          <h1>{home.title}</h1>
+          <p className="lead">{home.lead(count(stats.occupations), count(stats.skills))}</p>
+        </div>
+        <div className="only-ai">
+          <p className="tag">{text.ai.homeKicker}</p>
+          <h1>{text.ai.homeTitle}</h1>
+          <p className="lead">{text.ai.homeLead(count(stats.occupations))}</p>
+        </div>
         <div className="orbit">
           <Ring names={SKILLS} kind="skill" />
           <Ring names={OCCUPATIONS} kind="occupation" />
           <ResumeDrop lang={lang} />
         </div>
         <p className="muted">{home.drop.privacy}</p>
+      </section>
+
+      <section className="card only-ai">
+        <h2>{text.ai.homeTypesTitle}</h2>
+        <ul className="ai-types">
+          {AI_TYPES.map((type) => (
+            <li key={type} style={{ "--ai": AI_COLOR[type] } as CSSProperties}>
+              <span className="value">{text.ai.ofJobs(`${OPENAI_SHARE[type]}%`)}</span>
+              <strong>{text.ai.types[type].name}</strong>
+              <p className="muted">{text.ai.types[type].meaning}</p>
+              <p className="muted small">{text.ai.types[type].examples}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="muted small">
+          {text.ai.homeTypesNote}{" "}
+          <a href="https://openai.com/index/modeling-ai-jobs-transition/" target="_blank" rel="noreferrer">
+            {text.ai.sourceLink}
+          </a>
+        </p>
       </section>
 
       <section className="figures" aria-label={home.sourcesTitle}>

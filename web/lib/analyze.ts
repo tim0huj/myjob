@@ -102,8 +102,8 @@ export interface Store {
   searchOccupations(text: string, n: number): Promise<string[]>;
   occupationsForSkills(skillIds: string[]): Promise<Map<string, Map<string, number>>>;
   occupationNames(occupationIds: string[]): Promise<Map<string, string>>;
-  // The broad group (ISCO-08 sub-major group) each occupation belongs to, where known.
-  occupationGroups(occupationIds: string[]): Promise<Map<string, string>>;
+  // The broad group (ISCO-08 sub-major group) each occupation belongs to, and its own ISCO-08 code, where known.
+  occupationGroups(occupationIds: string[]): Promise<Map<string, { name: string; isco: string }>>;
 }
 
 // What happened inside one analysis, kept for improving the method. It holds ids,
@@ -445,7 +445,7 @@ export async function analyse(
         share,
         evidence: [reasons.get(id)!],
         ...(spent.has(id) ? { years: round(spent.get(id)!) } : {}),
-        ...(groups.has(id) ? { group: groups.get(id)! } : {}),
+        ...(groups.has(id) ? { group: groups.get(id)!.name, isco: groups.get(id)!.isco } : {}),
       });
       occupations = top(shares, MAX_OCCUPATIONS, MIN_OCCUPATION_SHARE).map(([id, share]) => detail(id, share));
       // The rest of the chosen occupations, each under 5%.
