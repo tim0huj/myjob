@@ -19,7 +19,7 @@ export const configured = () =>
 
 export const fail = (status: number, error: string) => Response.json({ error }, { status });
 
-type Kind = "analyze" | "share" | "survey";
+type Kind = "analyze" | "share" | "survey" | "caricature";
 
 const limit = (name: string, fallback: number) => {
   const value = Number(process.env[name]);
@@ -31,6 +31,7 @@ const LIMITS: Record<Kind, () => { visitor: number; site: number }> = {
   analyze: () => ({ visitor: limit("ANALYSES_PER_VISITOR_PER_DAY", 5), site: limit("ANALYSES_PER_DAY", 200) }),
   share: () => ({ visitor: limit("SHARES_PER_VISITOR_PER_DAY", 20), site: limit("SHARES_PER_DAY", 1000) }),
   survey: () => ({ visitor: limit("SURVEYS_PER_VISITOR_PER_DAY", 10), site: limit("SURVEYS_PER_DAY", 400) }),
+  caricature: () => ({ visitor: limit("CARICATURES_PER_VISITOR_PER_DAY", 10), site: limit("CARICATURES_PER_DAY", 400) }),
 };
 
 // The visitor is the caller's network address, stored only as a hash.

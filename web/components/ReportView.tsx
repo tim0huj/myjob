@@ -1,3 +1,4 @@
+import { Caricature } from "@/components/Caricature";
 import { Donut } from "@/components/Donut";
 import { percent, type Report } from "@/app/report";
 import { t, type Lang } from "@/app/text";
@@ -45,17 +46,25 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
 
   return (
     <>
-      <section className="intro">
-        <p className="tag">{tag}</p>
-        <h1>{report.job_titles[0] ?? "—"}</h1>
-        {report.job_titles.length > 0 && (
-          <p className="muted">
-            {text.titles}: {report.job_titles.join(" · ")}
-          </p>
+      <section className={report.avatar ? "intro with-caricature" : "intro"}>
+        {report.avatar && (
+          <Caricature
+            avatar={report.avatar}
+            title={text.caricatureAlt(report.occupations[0]?.name ?? report.job_titles[0] ?? "")}
+          />
         )}
-        <p className="muted">{text.statements(report.statements, report.matched_statements)}</p>
-        {note && <p className="note">{note}</p>}
-        {report.survey && <p className="note">{text.survey.reportNote(report.survey.answered)}</p>}
+        <div>
+          <p className="tag">{tag}</p>
+          <h1>{report.job_titles[0] ?? "—"}</h1>
+          {report.job_titles.length > 0 && (
+            <p className="muted">
+              {text.titles}: {report.job_titles.join(" · ")}
+            </p>
+          )}
+          <p className="muted">{text.statements(report.statements, report.matched_statements)}</p>
+          {note && <p className="note">{note}</p>}
+          {report.survey && <p className="note">{text.survey.reportNote(report.survey.answered)}</p>}
+        </div>
       </section>
 
       <section className="card">

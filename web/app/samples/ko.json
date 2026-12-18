@@ -118,5 +118,24 @@
       "reason": "Prepared customs clearance documents for imports as part of real work, showing practical application of customs rules.",
       "years": 5
     }
-  ]
+  ],
+  "avatar": {
+    "skin": "s2",
+    "hair": "bob",
+    "hairColor": "black",
+    "glasses": false,
+    "beard": "none",
+    "outfit": "suit",
+    "accessory": "none",
+    "items": [
+      "handshake",
+      "speech",
+      "globe"
+    ],
+    "skills": [
+      "Negotiation",
+      "Chinese",
+      "English"
+    ]
+  }
 }

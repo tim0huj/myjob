@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import postgres from "postgres";
 import { z } from "zod";
+import { AvatarShape } from "./caricature";
 
 const Share = z.object({
   id: z.string(),
@@ -26,6 +27,7 @@ export const ReportShape = z.object({
     .optional(),
   skills: z.array(Share).max(10),
   survey: z.object({ version: z.string().max(40), answered: z.number().int() }).optional(),
+  avatar: AvatarShape.optional(),
 });
 
 export type SavedFile = { kind: string; name: string; data: string }; // data: base64
