@@ -321,3 +321,39 @@ main.map-page { max-width: 1040px; }
 .pin-code { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .pin-code code { font-family: var(--font-geist-mono), monospace; font-size: 1.35rem; font-weight: 650; letter-spacing: 0.08em; padding: 6px 12px; border: 1px dashed var(--line); border-radius: 8px; background: var(--page); }
 a.button { justify-self: start; padding: 10px 22px; border-radius: 999px; background: var(--text-primary); color: var(--page); font-weight: 600; text-decoration: none; }
+
+/* More inputs: spoken interview and extra files */
+.interview textarea {
+  font: inherit; color: inherit; background: var(--page); border: 1px solid var(--line);
+  border-radius: 10px; padding: 10px 12px; width: 100%; resize: vertical;
+}
+.interview .actions { margin-top: 0; }
+.prompts { margin: 0; padding-left: 18px; }
+button.mic { display: inline-flex; align-items: center; gap: 8px; }
+.mic .dot { width: 10px; height: 10px; border-radius: 50%; background: currentColor; }
+button.mic.on { background: #c62828; border-color: #c62828; color: #fff; }
+.mic.on .dot { animation: mic-pulse 1.2s ease-in-out infinite; }
+@keyframes mic-pulse { 50% { opacity: 0.3; } }
+@media (prefers-reduced-motion: reduce) { .mic.on .dot { animation: none; } }
+details.more { margin: 0; font-size: inherit; color: inherit; }
+details.more > summary { font-size: 0.92rem; font-weight: 600; }
+details.more > summary ~ * { margin-top: 14px; }
+
+/* Save as PDF */
+.pdf { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+@media print {
+  :root {
+    color-scheme: light;
+    --page: #ffffff; --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #555555;
+    --line: #d8d8d4; --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --other: #b8b8b4; --track: #ececea;
+  }
+  @page { margin: 14mm; }
+  body { background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  main { max-width: none; padding: 0; }
+  nav, .erase, .no-print, .again, .card.form, .overlay { display: none !important; }
+  header { margin-bottom: 12px; }
+  h2 { break-after: avoid; }
+  .donut, .reasons > li, .bars > li, .scale li, .basis li { break-inside: avoid; }
+  summary { cursor: default; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+}

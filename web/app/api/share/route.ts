@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { allowed, configured, fail, overLimit } from "@/lib/access";
+import { KINDS } from "@/lib/files";
 import { deleteShared, ReportShape, saveShared } from "@/lib/shared";
 
 const MAX_BASE64 = 4_000_000;
@@ -12,12 +13,12 @@ const Body = z.object({
   files: z
     .array(
       z.object({
-        kind: z.enum(["resume", "job_description"]),
+        kind: z.enum(KINDS),
         name: z.string().min(1).max(200),
         data: z.string().min(1),
       }),
     )
-    .max(2),
+    .max(KINDS.length),
 });
 
 export async function POST(request: Request) {
