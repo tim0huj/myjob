@@ -38,3 +38,19 @@ Each analysis costs money, so use is counted per day (UTC) in the `usage_count` 
 - `SHARES_PER_DAY`: 1000
 - `SURVEYS_PER_VISITOR_PER_DAY`: 10
 - `SURVEYS_PER_DAY`: 400
+- `PINS_PER_VISITOR_PER_DAY`: 10
+- `PINS_PER_DAY`: 2000
+- `PIN_SEARCHES_PER_VISITOR_PER_DAY`: 30
+- `PIN_SEARCHES_PER_DAY`: 5000
+
+## The full map and pins
+
+`/map` draws every occupation that has coordinates (`GET /api/map`, from `occupation.map_x` and `map_y`) and the pins on top (`GET /api/pins`).
+
+- "Pin me" under a report (`components/PinMe.tsx`, `POST /api/pins`) stores a pin in `map_pin`: the place is the middle of the person's
+  occupations weighted by share, the colour is theirs to pick, and the public card holds names, percentages and levels only (`cardFromReport` in `lib/pins.ts`).
+- There are no accounts. The person gets a short code once (only its hash is stored); it finds or deletes the pin and is never part of a link.
+  `/map?pin=<id>` is the link to share.
+- Birth date (YYYYMMDD) and gender are stored only if the person ticks the box. They are never sent to a browser; `POST /api/pins/find`
+  uses them (or the code) to answer with matching pin ids.
+- The browser remembers its own pins under `myjob-pins`, so they are marked "My pin" and "Delete my data" removes them.
