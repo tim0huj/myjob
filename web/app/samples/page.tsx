@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { PrintButton } from "@/components/PrintButton";
 import { ReportView } from "@/components/ReportView";
 import type { Report } from "../report";
 import en from "./en.json";
@@ -43,6 +44,7 @@ async function SamplePage({ searchParams }: Pick<PageProps<"/samples">, "searchP
         </nav>
       </header>
       <ReportView report={samples[sampleKey]} lang={lang} tag={text.sample} note={text.sampleNote} />
+      <PrintButton label={text.pdf.button} note={text.pdf.note} title={text.pdf.title(samples[sampleKey].job_titles[0] ?? "")} />
     </main>
   );
 }

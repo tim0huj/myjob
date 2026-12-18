@@ -3,18 +3,38 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { PhotoPicker, type Photo } from "@/components/PhotoPicker";
+import { PrintButton } from "@/components/PrintButton";
 import { ReportView } from "@/components/ReportView";
 import { ACCESSORIES, BEARDS, HAIR_COLORS, HAIRS, MAX_ITEMS, OUTFITS, SKINS, type Avatar } from "@/lib/avatar";
 import type { Report } from "../report";
 import { t, type Lang } from "../text";
-import { ACCEPT, accepted, clearTemp, loadTemp, MAX_BYTES, putTemp, removeTemp, toBase64, type Slot } from "./tempFiles";
+import {
+  ACCEPT,
+  accepted,
+  clearTemp,
+  INTERVIEW_FILE,
+  loadTemp,
+  MAX_BYTES,
+  MAX_INTERVIEW,
+  putTemp,
+  removeTemp,
+  SLOTS,
+  toBase64,
+  type Slot,
+} from "./tempFiles";
+import { VoiceInterview } from "./VoiceInterview";
 
 type FormText = ReturnType<typeof t>["form"];
 type Step = keyof FormText["steps"];
 type ErrorKey = keyof FormText["errors"];
 type Files = Partial<Record<Slot, File>>;
 
-const SLOTS: Slot[] = ["resume", "job_description"];
+type FileSlot = Exclude<Slot, "interview">;
+const MAIN: FileSlot[] = ["resume", "job_description"];
+const MORE: FileSlot[] = ["kpi", "output", "work_log"];
+const LABEL = { resume: "resume", job_description: "jd", kpi: "kpi", output: "output", work_log: "work_log" } as const;
+// Material that shows the person's own work; a job description alone does not.
+const ownWork = (files: Files) => SLOTS.some((slot) => slot !== "job_description" && files[slot]);
 const STEPS = ["extract", "search", "skills", "occupations"] as const;
 type View = "form" | "working" | "result";
 
@@ -52,8 +72,12 @@ type Props = {
 
 export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
   const text = t(lang).form;
+  const pdf = t(lang).pdf;
   const router = useRouter();
   const [files, setFiles] = useState<Files>({});
+  // What the person said or typed about their job. It travels as files.interview.
+  const [interview, setInterview] = useState("");
+  const saving = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [restored, setRestored] = useState(false);
   const [code, setCode] = useState("");
   const [showCode, setShowCode] = useState(false);
@@ -88,6 +112,7 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
       .then((found) => {
         if (Object.keys(found).length === 0) return;
         setFiles(found);
+        void found.interview?.text().then(setInterview);
         if (autoStart && found.resume && !codeRequired) {
           // Drop the marker so a reload does not run (and pay for) it again.
           router.replace(`/analyze?lang=${lang}`);
@@ -134,12 +159,37 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
     await putTemp(slot, file).catch(() => {});
   }
 
+  function tell(value: string) {
+    const said = value.slice(0, MAX_INTERVIEW);
+    setInterview(said);
+    setStopped(false);
+    setError(null);
+    setErased(null);
+    const file = said.trim() ? new File([said], INTERVIEW_FILE, { type: "text/plain" }) : null;
+    setFiles((current) => {
+      const rest = Object.fromEntries(Object.entries(current).filter(([key]) => key !== "interview"));
+      return file ? { ...rest, interview: file } : rest;
+    });
+    // Typing changes it on every key: store it once the person pauses.
+    clearTimeout(saving.current);
+    saving.current = setTimeout(() => {
+      void (file ? putTemp("interview", file) : removeTemp("interview")).catch(() => {});
+    }, 400);
+  }
+
+  // Empties the interview box, and stops a pending save from bringing it back.
+  function forgetInterview() {
+    clearTimeout(saving.current);
+    setInterview("");
+  }
+
   async function remove(slot: Slot) {
     setFiles((current) => Object.fromEntries(Object.entries(current).filter(([key]) => key !== slot)));
     await removeTemp(slot).catch(() => {});
   }
 
   async function removeAll() {
+    forgetInterview();
     setFiles({});
     setRestored(false);
     await clearTemp().catch(() => {});
@@ -149,6 +199,7 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
   // every report (with its files) this browser stored for sharing.
   async function eraseAll() {
     setErased(null);
+    forgetInterview();
     await clearTemp().catch(() => {});
     setFiles({});
     setRestored(false);
@@ -184,7 +235,9 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
 
   async function leave(deleteFiles: boolean) {
     const to = leaveTo!;
+    clearTimeout(saving.current);
     if (deleteFiles) await clearTemp().catch(() => {});
+    else if (files.interview) await putTemp("interview", files.interview).catch(() => {});
     setFiles({}); // also switches the leave checks off
     setLeaveTo(null);
     router.push(to);
@@ -247,7 +300,7 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
     setError(null);
     setReport(null);
     setShared(null);
-    if (!using.resume) return setError("invalid");
+    if (!ownWork(using)) return setError("invalid");
     setStep("extract");
     setView("working");
     window.scrollTo(0, 0);
@@ -312,6 +365,7 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
       if (!response.ok || !body.id) return setError(body.error in text.errors ? body.error : "failed");
       localStorage.setItem(SHARED_KEY, JSON.stringify([...readShared(), { id: body.id, token: body.token }]));
       // Stored with the report or not, the temporary copies in the browser go now.
+      forgetInterview();
       await clearTemp().catch(() => {});
       setFiles({});
       setShared({ url: `${window.location.origin}/r/${body.id}`, kept: consent });
@@ -321,6 +375,35 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
       setSharing(false);
     }
   }
+
+  const field = (slot: FileSlot) => (
+          <div key={slot} className="field">
+        <span className="label">{text[LABEL[slot]]}</span>
+        {files[slot] ? (
+          <div className="file">
+            <span className="name">{files[slot]!.name}</span>
+            <span className="muted">{Math.max(1, Math.round(files[slot]!.size / 1024))} KB</span>
+            <button type="button" className="quiet" disabled={busy} onClick={() => remove(slot)}>
+              {text.remove}
+            </button>
+          </div>
+        ) : (
+          <label className="picker">
+            <input
+              type="file"
+              accept={ACCEPT}
+              disabled={busy}
+              onChange={(event) => {
+                void choose(slot, event.target.files?.[0]);
+                event.target.value = "";
+              }}
+            />
+            <span>{text.choose}</span>
+          </label>
+        )}
+      </div>
+    
+  );
 
   return (
     <>
@@ -394,33 +477,13 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
           void analyse();
         }}
       >
-        {SLOTS.map((slot) => (
-          <div key={slot} className="field">
-            <span className="label">{slot === "resume" ? text.resume : text.jd}</span>
-            {files[slot] ? (
-              <div className="file">
-                <span className="name">{files[slot]!.name}</span>
-                <span className="muted">{Math.max(1, Math.round(files[slot]!.size / 1024))} KB</span>
-                <button type="button" className="quiet" disabled={busy} onClick={() => remove(slot)}>
-                  {text.remove}
-                </button>
-              </div>
-            ) : (
-              <label className="picker">
-                <input
-                  type="file"
-                  accept={ACCEPT}
-                  disabled={busy}
-                  onChange={(event) => {
-                    void choose(slot, event.target.files?.[0]);
-                    event.target.value = "";
-                  }}
-                />
-                <span>{text.choose}</span>
-              </label>
-            )}
-          </div>
-        ))}
+        {MAIN.map(field)}
+        <VoiceInterview lang={lang} text={text.interview} value={interview} onChange={tell} />
+        <details className="more" open={MORE.some((slot) => files[slot]) || undefined}>
+          <summary>{text.more}</summary>
+          <p className="muted">{text.moreNote}</p>
+          {MORE.map(field)}
+        </details>
         <p className="muted">
           {text.fileHint} {hasFiles && text.tempNote}
         </p>
@@ -564,6 +627,7 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
               </>
             )}
           </section>
+          <PrintButton label={pdf.button} note={pdf.note} title={pdf.title(report.job_titles[0] ?? "")} />
           <button type="button" className="quiet again" onClick={startOver}>
             {text.again}
           </button>

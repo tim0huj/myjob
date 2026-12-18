@@ -2,14 +2,14 @@ import { z } from "zod";
 import { allowed, configured, fail, overLimit } from "@/lib/access";
 import { analyse, METHOD_VERSION, type InputDocument, type Trace } from "@/lib/analyze";
 import { ClaudeLlm } from "@/lib/claude";
-import { toDocument, UnsupportedFile } from "@/lib/files";
+import { KINDS, toDocument, UnsupportedFile } from "@/lib/files";
 import { reasonFor } from "@/lib/reasons";
 import { PostgresStore } from "@/lib/store";
 
 export const maxDuration = 300;
 
 const MAX_BASE64 = 4_000_000; // about 3 MB of files; the platform refuses larger requests
-const MAX_CHARACTERS = 30000; // text documents together
+const MAX_CHARACTERS = 50000; // text documents together
 
 const Body = z.object({
   code: z.string(),
@@ -17,13 +17,13 @@ const Body = z.object({
   files: z
     .array(
       z.object({
-        kind: z.enum(["resume", "job_description"]),
+        kind: z.enum(KINDS),
         name: z.string().min(1).max(200),
         data: z.string().min(1),
       }),
     )
     .min(1)
-    .max(2),
+    .max(KINDS.length),
 });
 
 export async function POST(request: Request) {
@@ -43,6 +43,8 @@ export async function POST(request: Request) {
   const characters = documents.reduce((sum, doc) => sum + ("text" in doc ? doc.text.length : 0), 0);
   if (characters > MAX_CHARACTERS) return fail(413, "too_long");
   if (documents.some((doc) => "text" in doc && !doc.text.trim())) return fail(415, "unsupported");
+  // A job description alone says what the job asks for, not what the person did.
+  if (documents.every((doc) => doc.kind === "job_description")) return fail(400, "invalid");
 
   try {
     const over = await overLimit(request, "analyze");
