@@ -45,7 +45,7 @@ _BOILERPLATE = re.compile(
 Fetch = Callable[[str], dict]
 
 
-def http_get(url: str, attempts: int = 5) -> dict:
+def http_get(url: str, attempts: int = 7) -> dict:
     """One JSON response, retried with growing pauses when the server is busy or the line drops."""
     for attempt in range(attempts):
         request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
@@ -136,8 +136,12 @@ def day_windows(start: dt.date, end: dt.date, days: int) -> Iterator[tuple[dt.da
         start = last + dt.timedelta(days=1)
 
 
-def collect(start: dt.date, end: dt.date, fetch: Fetch = http_get, pause: float = 0.5, days: int = 3) -> Iterator[Posting]:
-    """Announcements that opened from start to end, both included, a few days at a time."""
+def collect(start: dt.date, end: dt.date, fetch: Fetch = http_get, pause: float = 0.5, days: int = 1) -> Iterator[Posting]:
+    """Announcements that opened from start to end, both included, one day at a time.
+
+    The texts of one day take the server 15 to 20 seconds per page; asked for three days
+    at once it gives up after 30 seconds with "503 Service Unavailable".
+    """
     seen: set[str] = set()
     for first, last in day_windows(start, end, days):
         window = {"StartPositionOpenDate": first.isoformat(), "EndPositionOpenDate": last.isoformat()}
