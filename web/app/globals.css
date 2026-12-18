@@ -383,3 +383,5 @@ details.more > summary ~ * { margin-top: 14px; }
   summary { cursor: default; list-style: none; }
   summary::-webkit-details-marker { display: none; }
 }
+.pin-head .caricature { width: 92px; }
+.pin-head .caricature figcaption { display: none; }

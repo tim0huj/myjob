@@ -4,6 +4,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { percent } from "@/app/report";
 import { t, type Lang } from "@/app/text";
 import type { MapData, MapGroup, MapPoint, Pin } from "@/lib/pins";
+import { Caricature } from "./Caricature";
 import { PINS_KEY, readOwnPins } from "./PinMe";
 
 const SIZE = 1000; // the map runs from 0 to SIZE on both axes
@@ -67,12 +68,16 @@ function PinCardView({ pin, text }: { pin: Pin; text: MapText }) {
   return (
     <>
       <div className="pin-head">
-        {/* The caricature will stand here once that step is built. */}
-        <svg className="portrait" viewBox="0 0 48 48" role="img" aria-label={text.card.portrait}>
-          <circle cx="24" cy="24" r="24" fill={pin.color} opacity="0.18" />
-          <circle cx="24" cy="19" r="8" fill={pin.color} />
-          <path d="M8 44c1-10 8-15 16-15s15 5 16 15" fill={pin.color} />
-        </svg>
+        {card.avatar ? (
+          <Caricature avatar={card.avatar} title={text.card.caricature(card.occupation)} />
+        ) : (
+          // No caricature was made for this report: a plain figure in the pin's colour.
+          <svg className="portrait" viewBox="0 0 48 48" role="img" aria-label={text.card.portrait}>
+            <circle cx="24" cy="24" r="24" fill={pin.color} opacity="0.18" />
+            <circle cx="24" cy="19" r="8" fill={pin.color} />
+            <path d="M8 44c1-10 8-15 16-15s15 5 16 15" fill={pin.color} />
+          </svg>
+        )}
         <div>
           <strong>{card.occupation}</strong>
           {card.skill && (

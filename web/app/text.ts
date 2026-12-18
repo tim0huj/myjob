@@ -85,7 +85,8 @@ const text = {
       myPin: "My pin",
       found: "Found",
       card: {
-        portrait: "Caricature (coming later)",
+        portrait: "No caricature",
+        caricature: (occupation: string) => `Caricature dressed as ${occupation}`,
         topSkill: "Top skill",
         career: (n: number) => `about ${n} ${n === 1 ? "year" : "years"} of career`,
         occupations: "Top 3 occupations",
@@ -130,7 +131,7 @@ const text = {
     },
     pin: {
       title: "Pin me on the map",
-      intro: "Put a pin where your mix of occupations sits on the full map. Everyone can see the pin with your top occupations and skills. Your name, files and the sentences from your documents are not shown.",
+      intro: "Put a pin where your mix of occupations sits on the full map. Everyone can see the pin with your top occupations and skills, and your caricature if you made one. Your photo, name, files and the sentences from your documents are not shown.",
       color: "Pin colour",
       colors: ["Blue", "Orange", "Green", "Purple", "Red", "Yellow", "Teal", "Grey"],
       custom: "Another colour",
@@ -427,7 +428,8 @@ const text = {
       myPin: "내 Pin",
       found: "찾은 Pin",
       card: {
-        portrait: "캐리커쳐 (준비 중)",
+        portrait: "캐리커쳐 없음",
+        caricature: (occupation: string) => `${occupation} 차림의 캐리커쳐`,
         topSkill: "대표 스킬",
         career: (n: number) => `경력 약 ${n}년`,
         occupations: "직업 Top 3",
@@ -472,7 +474,7 @@ const text = {
     },
     pin: {
       title: "Pin me: 지도에 나를 꽂기",
-      intro: "전체 지도에서 내 직업 조합이 놓이는 자리에 Pin을 꽂습니다. Pin과 대표 직업, 스킬은 누구나 볼 수 있습니다. 이름, 파일, 문서 속 문장은 보이지 않습니다.",
+      intro: "전체 지도에서 내 직업 조합이 놓이는 자리에 Pin을 꽂습니다. Pin과 대표 직업, 스킬, 그리고 캐리커쳐를 만드셨다면 캐리커쳐도 누구나 볼 수 있습니다. 사진, 이름, 파일, 문서 속 문장은 보이지 않습니다.",
       color: "Pin 색",
       colors: ["파랑", "주황", "초록", "보라", "빨강", "노랑", "청록", "회색"],
       custom: "다른 색",
