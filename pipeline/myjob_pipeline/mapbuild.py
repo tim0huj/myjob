@@ -7,8 +7,9 @@
     python -m myjob_pipeline.mapbuild notes --version 3
 
 build reads the sources and writes a snapshot folder (see snapshot.py). With
-DATABASE_URL set it keeps the ids already in use and reuses stored text vectors;
-without it, it still works and numbers everything from 1.
+DATABASE_URL set it keeps the ids already in use, reuses stored text vectors and
+keeps every occupation where it already is on the map (layout.py); without it, it
+still works, numbers everything from 1 and lays out the whole map.
 
 publish loads a snapshot into the database as the next version. If the snapshot is
 the same as the current version, nothing is written. If it would shrink the map a
@@ -23,7 +24,7 @@ import os
 import sys
 from pathlib import Path
 
-from . import connect, dedupe, esco, onet, snapshot, unify
+from . import connect, dedupe, esco, layout, onet, snapshot, unify
 from .vectors import HASH, MODEL, Vectors
 
 # publish refuses a snapshot in which one of these tables lost more than this share of its rows.
@@ -44,6 +45,13 @@ def _save_vector_cache(conn, vectors: Vectors) -> None:
             [(vectors.name, key, value) for key, value in sorted(vectors.new.items())],
         )
     conn.commit()
+
+
+def _existing_positions(conn) -> dict[str, tuple[float, float]]:
+    """Where the occupations are on the current map. A build keeps these, so pins stay where they were put."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT id, map_x, map_y FROM occupation WHERE map_x IS NOT NULL AND map_y IS NOT NULL")
+        return {i: (x, y) for i, x, y in cur.fetchall() if not layout.is_group(i)}
 
 
 def build(args: argparse.Namespace) -> None:
@@ -95,9 +103,15 @@ def build(args: argparse.Namespace) -> None:
         onet_related=onet_related,
         onet_occupation_ids=unifier.onet_occupation_ids,
     )
+    existing = {}
     if conn:
         _save_vector_cache(conn, vectors)
+        if not args.relayout:
+            existing = _existing_positions(conn)
         conn.close()
+    positions = layout.layout(unified.occupations, connected.edges, unified.links, existing)
+    kept = sum(1 for row in positions if row[0] in existing)
+    print(f"positions: {len(positions)} ({kept} occupations kept where they were)")
 
     sources = {"esco": args.esco_version}
     if args.onet_dir:
@@ -112,6 +126,7 @@ def build(args: argparse.Namespace) -> None:
                 "occupation_skills": unified.links,
                 "skill_merges": unified.merges,
                 "edges": connected.edges,
+                "positions": positions,
             },
             {
                 "built_at": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
@@ -129,6 +144,7 @@ def build(args: argparse.Namespace) -> None:
                     ],
                     "meaning": [connect.MEANING_MIN, connect.MEANING_PER_SKILL],
                     "profile": [connect.PROFILE_MIN, connect.PROFILE_PER_OCCUPATION],
+                    "layout": [layout.LIKE_SKILLS, *layout.LIKE_TREE, layout.LIKE_EDGE, layout.PERPLEXITY, layout.MIN_GAP],
                 },
             },
         ),
@@ -233,6 +249,19 @@ def publish(args: argparse.Namespace) -> None:
                 for row in tables[table]:
                     copy.write_row(row)
 
+        # A snapshot from before the map had coordinates leaves the current ones alone.
+        if tables["positions"]:
+            cur.execute("CREATE TEMP TABLE new_position (id TEXT PRIMARY KEY, x DOUBLE PRECISION, y DOUBLE PRECISION) ON COMMIT DROP")
+            with cur.copy("COPY new_position (id, x, y) FROM STDIN") as copy:
+                for row in tables["positions"]:
+                    copy.write_row(row)
+            for name in ("occupation", "skill"):
+                cur.execute(
+                    f"""UPDATE {name} t SET map_x = p.x, map_y = p.y FROM {name} o
+                        LEFT JOIN new_position p ON p.id = o.id
+                        WHERE t.id = o.id AND (t.map_x, t.map_y) IS DISTINCT FROM (p.x, p.y)"""
+                )
+
         cur.execute("UPDATE map_version SET is_current = false WHERE is_current")
         cur.execute(
             """INSERT INTO map_version (version, built_at, content_hash, git_sha, sources, params, counts, changes, note, is_current)
@@ -325,6 +354,7 @@ def main() -> None:
     b.add_argument("--crosswalk", type=Path, help="ESCO-O*NET crosswalk CSV; needed with --onet-dir")
     b.add_argument("--out", type=Path, required=True)
     b.add_argument("--vectors", choices=["model", "hash"], default="model")
+    b.add_argument("--relayout", action="store_true", help="lay out the whole map again; pins saved before keep their old places")
     b.set_defaults(run=build)
 
     p = commands.add_parser("publish", help="load a snapshot into the database as the next version")

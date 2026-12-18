@@ -15,9 +15,10 @@ English-first, with Korean and other languages.
   - `myjob_pipeline/unify.py`: builds `occupation`, `skill`, `alias` and `occupation_skill` (ESCO base, ISCO-08 tree, O*NET merged in through the official crosswalk).
   - `myjob_pipeline/dedupe.py`: finds the O*NET skills that ESCO already has, so they are merged instead of listed twice.
   - `myjob_pipeline/connect.py`: the mind map: skill groups, parents, related skills and related occupations.
+  - `myjob_pipeline/layout.py`: the full map's coordinates (`map_x`, `map_y`, 0 to 1000). Alike occupations sit together; a rebuild keeps every occupation where it is, so pins do not move.
   - `myjob_pipeline/mapbuild.py`, `snapshot.py`: builds the whole map as a snapshot and publishes it as a numbered version.
   - `samples/`: fictional documents for trying the analysis.
-- `web/`: Next.js web app: file upload, the analysis itself (`web/lib/analyze.ts`, `web/lib/scoring.ts`) and the report screen.
+- `web/`: Next.js web app: file upload, the analysis itself (`web/lib/analyze.ts`, `web/lib/scoring.ts`) the report screen, and the full map with its pins (`/map`).
 
 ## Loading the taxonomy sources
 

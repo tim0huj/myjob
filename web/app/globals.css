@@ -243,6 +243,86 @@ main.home { max-width: 1040px; }
   .sheet em { display: none; }
 }
 
+/* Full map and pins */
+main.map-page { max-width: 1040px; }
+.map-page .lead { margin: 0 0 14px; }
+.map-frame {
+  position: relative; height: min(72vh, 760px); min-height: 380px; background: var(--surface-1);
+  border: 1px solid var(--line); border-radius: 14px;
+}
+.map-frame > svg { border-radius: 14px; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; user-select: none; }
+.map-frame > svg:active { cursor: grabbing; }
+.dots circle { fill: #a6a6a1; r: calc(var(--k) * 2.3px); }
+@media (prefers-color-scheme: dark) { .dots circle { fill: #777777; } }
+.dot-hover { fill: none; stroke: var(--text-primary); stroke-width: calc(var(--k) * 1.5px); pointer-events: none; }
+.map-labels text {
+  font-size: calc(var(--k) * 11px); fill: var(--text-secondary); text-anchor: middle; dominant-baseline: middle; pointer-events: none;
+  paint-order: stroke; stroke: var(--surface-1); stroke-width: calc(var(--k) * 3px); stroke-linejoin: round;
+}
+.map-labels text.region { font-size: calc(var(--k) * 12px); font-weight: 600; fill: var(--text-primary); }
+.pin { cursor: pointer; outline: none; }
+.pin path { stroke: var(--surface-1); stroke-width: 2; }
+.pin .eye { fill: var(--surface-1); }
+.pin .halo { fill: none; stroke: var(--text-primary); stroke-width: 2; stroke-dasharray: 3 3; }
+.pin.active path, .pin:focus-visible path { stroke: var(--text-primary); }
+.pin-tag {
+  font-size: 12px; font-weight: 650; fill: var(--text-primary); text-anchor: middle;
+  paint-order: stroke; stroke: var(--surface-1); stroke-width: 3px; stroke-linejoin: round;
+}
+.map-tip, .pin-card {
+  position: absolute; z-index: 2; background: var(--surface-1); border: 1px solid var(--line); border-radius: 10px;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.14); pointer-events: none;
+}
+.map-tip { transform: translate(-50%, calc(-100% - 12px)); padding: 6px 10px; display: grid; font-size: 0.88rem; width: max-content; max-width: 260px; }
+.map-tip .muted { font-size: 0.8rem; }
+.pin-card { transform: translate(-50%, -100%); width: 290px; padding: 14px; font-size: 0.9rem; }
+.pin-card.below { transform: translate(-50%, 0); }
+.pin-card.locked { pointer-events: auto; }
+.pin-head { display: flex; gap: 12px; align-items: center; }
+.pin-head .portrait { width: 48px; height: 48px; flex: none; }
+.pin-head strong { font-size: 1rem; overflow-wrap: anywhere; }
+.pin-head .muted { font-size: 0.82rem; }
+.pin-section { margin-top: 10px; font-size: 0.74rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
+.pin-list { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; }
+.pin-list li { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pin-list li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.level.small { width: 64px; flex: none; margin-top: 0; }
+.level.small span { height: 6px; }
+.pin-card .actions button { padding: 5px 12px; font-size: 0.84rem; }
+.map-zoom { position: absolute; right: 12px; bottom: 12px; display: grid; gap: 6px; }
+.map-zoom button { width: 38px; height: 38px; padding: 0; background: var(--surface-1); font-size: 1.1rem; line-height: 1; }
+.map-hint { margin-top: 8px; }
+.find-pin summary, .pin-table summary { font-weight: 600; font-size: 1rem; color: var(--text-primary); }
+.find-pin .form { margin-top: 14px; }
+.tabs { display: flex; gap: 8px; }
+.tabs button[aria-selected="true"] { background: var(--text-primary); border-color: var(--text-primary); color: var(--page); }
+.field input[type="text"], .field select {
+  font: inherit; color: inherit; background: var(--page); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; max-width: 280px; width: 100%;
+}
+.pin-hidden { display: flex; flex-wrap: wrap; gap: 14px; }
+.pin-hidden .field { flex: 1; min-width: 180px; max-width: 280px; }
+.table-scroll { overflow-x: auto; margin-top: 12px; }
+.pin-table table { border-collapse: collapse; width: 100%; font-size: 0.9rem; color: var(--text-primary); }
+.pin-table th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 0.8rem; }
+.pin-table th, .pin-table td { padding: 7px 10px 7px 0; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.pin-table .swatch { display: inline-block; border-radius: 50%; margin-right: 4px; }
+.pin-table button { padding: 4px 12px; font-size: 0.84rem; }
+
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.swatches { border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.swatches legend { padding: 0; margin-bottom: 8px; }
+.swatches label { position: relative; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.swatches input[type="radio"] { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.swatches .dot { width: 30px; height: 30px; border-radius: 50%; border: 2px solid var(--surface-1); box-shadow: 0 0 0 1px var(--line); }
+.swatches input:checked + .dot { box-shadow: 0 0 0 2px var(--text-primary); }
+.swatches input:focus-visible + .dot { outline: 2px solid var(--series-1); outline-offset: 3px; }
+.swatches input[type="color"] { width: 34px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; cursor: pointer; }
+.pin-me button { display: inline-flex; align-items: center; gap: 8px; }
+.pin-code { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.pin-code code { font-family: var(--font-geist-mono), monospace; font-size: 1.35rem; font-weight: 650; letter-spacing: 0.08em; padding: 6px 12px; border: 1px dashed var(--line); border-radius: 8px; background: var(--page); }
+a.button { justify-self: start; padding: 10px 22px; border-radius: 999px; background: var(--text-primary); color: var(--page); font-weight: 600; text-decoration: none; }
+
+
 /* The caricature: at the top of a report, and the card where it is made. */
 .with-caricature { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; }
 .with-caricature > div { flex: 1; min-width: 240px; }

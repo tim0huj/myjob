@@ -247,6 +247,33 @@ ALTER TABLE analysis_log ENABLE ROW LEVEL SECURITY;
 ALTER TABLE analysis_log ADD COLUMN IF NOT EXISTS has_text BOOLEAN NOT NULL DEFAULT false;
 ALTER TABLE analysis_log ADD COLUMN IF NOT EXISTS delete_token TEXT;
 
+-- The full map: where each skill sits (occupations already have map_x and map_y).
+-- Filled by the pipeline (layout.py), from 0 to 1000 on both axes.
+ALTER TABLE skill ADD COLUMN IF NOT EXISTS map_x DOUBLE PRECISION;
+ALTER TABLE skill ADD COLUMN IF NOT EXISTS map_y DOUBLE PRECISION;
+
+-- Pins people put on the full map. There are no accounts: a pin stands on its own.
+-- Everyone can see x, y, color and card. birth_date and gender are hidden, given
+-- only if the person chose to, and used only to help them find their own pin again.
+-- code_hash is the hash of the short code shown once to the person who made the pin;
+-- with the code they can find or delete it. The code is never part of a link.
+CREATE TABLE IF NOT EXISTS map_pin (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    x           DOUBLE PRECISION NOT NULL,
+    y           DOUBLE PRECISION NOT NULL,
+    color       TEXT NOT NULL CHECK (color ~ '^#[0-9a-f]{6}$'),
+    lang        TEXT NOT NULL DEFAULT 'en',
+    card        JSONB NOT NULL,           -- see PinCard in web/lib/pins.ts
+    map_version INTEGER,                  -- the map version the place was computed on
+    code_hash   TEXT NOT NULL,
+    birth_date  TEXT CHECK (birth_date ~ '^[0-9]{8}$'),
+    gender      TEXT NOT NULL DEFAULT 'NO_INFO' CHECK (gender IN ('MALE', 'FEMALE', 'NO_INFO'))
+);
+CREATE INDEX IF NOT EXISTS map_pin_code_idx ON map_pin (code_hash);
+CREATE INDEX IF NOT EXISTS map_pin_birth_idx ON map_pin (birth_date, gender) WHERE birth_date IS NOT NULL;
+ALTER TABLE map_pin ENABLE ROW LEVEL SECURITY;
+
 -- Job postings (pipeline: postings.py). The database holds counts per source and
 -- month only; the postings themselves are kept as monthly files (release assets).
 -- Ids point at occupation and skill without a foreign key, so that publishing a new

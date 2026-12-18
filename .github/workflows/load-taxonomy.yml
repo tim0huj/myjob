@@ -113,8 +113,9 @@ jobs:
         run: |
           unzip -q sources/esco-v1.2.1-en-csv.zip -d data/esco
           python -m myjob_pipeline.load esco --dir data/esco --version 1.2.1 --lang en
-      - name: Download ESCO-O*NET crosswalk
-        run: curl -fsSL -o data/onet_esco_crosswalk.csv "https://esco.ec.europa.eu/system/files/2023-08/ONET_%28Occupations%29_0_updated.csv"
+      # Kept in the repository: esco.ec.europa.eu sometimes refuses the runner (403).
+      - name: Unpack ESCO-O*NET crosswalk
+        run: gunzip -c sources/onet-esco-crosswalk-2022-09.csv.gz > data/onet_esco_crosswalk.csv
       - name: Build the map
         run: >
           python -m myjob_pipeline.mapbuild build --esco-dir data/esco --esco-version 1.2.1 --lang en

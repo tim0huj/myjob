@@ -19,7 +19,7 @@ export const configured = () =>
 
 export const fail = (status: number, error: string) => Response.json({ error }, { status });
 
-type Kind = "analyze" | "share" | "caricature";
+type Kind = "analyze" | "share" | "caricature" | "pin" | "find";
 
 const limit = (name: string, fallback: number) => {
   const value = Number(process.env[name]);
@@ -30,6 +30,9 @@ const limit = (name: string, fallback: number) => {
 const LIMITS: Record<Kind, () => { visitor: number; site: number }> = {
   analyze: () => ({ visitor: limit("ANALYSES_PER_VISITOR_PER_DAY", 5), site: limit("ANALYSES_PER_DAY", 200) }),
   share: () => ({ visitor: limit("SHARES_PER_VISITOR_PER_DAY", 20), site: limit("SHARES_PER_DAY", 1000) }),
+  pin: () => ({ visitor: limit("PINS_PER_VISITOR_PER_DAY", 10), site: limit("PINS_PER_DAY", 2000) }),
+  // Looking for a pin by code or birth date: kept low so neither can be guessed at.
+  find: () => ({ visitor: limit("PIN_SEARCHES_PER_VISITOR_PER_DAY", 30), site: limit("PIN_SEARCHES_PER_DAY", 5000) }),
   caricature: () => ({ visitor: limit("CARICATURES_PER_VISITOR_PER_DAY", 10), site: limit("CARICATURES_PER_DAY", 400) }),
 };
 
