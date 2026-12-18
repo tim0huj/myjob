@@ -1,3 +1,4 @@
+import { io } from "next/cache";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -16,6 +17,7 @@ export default function Shared({ params }: PageProps<"/r/[id]">) {
 
 async function SharedPage({ params }: Pick<PageProps<"/r/[id]">, "params">) {
   const { id } = await params;
+  await io(); // the database driver draws random numbers, which must not happen while prerendering
   const saved = process.env.DATABASE_URL ? await loadShared(id) : null;
   if (!saved) notFound();
   const lang: Lang = saved.lang === "ko" ? "ko" : "en";
