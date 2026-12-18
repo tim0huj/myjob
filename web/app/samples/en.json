@@ -140,5 +140,24 @@
       "reason": "As a senior analyst, designed and analysed A/B tests that raised activation by 6% and presents findings monthly, which is solid independent work, but there is no evidence of training others or improving analytical methods.",
       "years": 5
     }
-  ]
+  ],
+  "avatar": {
+    "skin": "s2",
+    "hair": "side",
+    "hairColor": "brown",
+    "glasses": true,
+    "beard": "none",
+    "outfit": "shirt",
+    "accessory": "none",
+    "items": [
+      "people",
+      "megaphone",
+      "code"
+    ],
+    "skills": [
+      "customer segmentation",
+      "Google Ads",
+      "Scikit-learn"
+    ]
+  }
 }
