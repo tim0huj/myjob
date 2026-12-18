@@ -37,6 +37,12 @@ test("the public card holds names, shares and levels, and nothing the person wro
   const text = JSON.stringify(card);
   for (const hidden of ["Senior Data Analyst", "dashboards", "churn", "daily", "queries"]) assert.ok(!text.includes(hidden));
   assert.equal(cardFromReport({ ...report, occupations: [] }), null);
+
+  const avatar = {
+    skin: "s3", hair: "short", hairColor: "black", glasses: true, beard: "none",
+    outfit: "shirt", accessory: "none", items: [], skills: [],
+  } as unknown as NonNullable<Report["avatar"]>;
+  assert.deepEqual(cardFromReport({ ...report, avatar })!.avatar, avatar);
 });
 
 test("a pin stands between its occupations, nearer the larger one", () => {
