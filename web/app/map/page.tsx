@@ -25,6 +25,7 @@ async function MapPage({ searchParams }: Pick<PageProps<"/map">, "searchParams">
         <p className="brand">MYJOB</p>
         <nav>
           <Link href={`/?lang=${lang}`}>{text.homeLink}</Link>
+          <Link href={`/radar?lang=${lang}`}>{text.radar.link}</Link>
           <Link href={`/analyze?lang=${lang}`} className="primary">
             {text.analyzeLink}
           </Link>

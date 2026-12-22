@@ -20,6 +20,8 @@ import {
   type Wanted,
 } from "./insights";
 import type { PinCard } from "./pins";
+import { aiIndicator, impactOfIsco, type AiType } from "./aiImpact";
+import { choosePaths, type Candidate } from "./aiPaths";
 
 const connect = () => postgres(process.env.DATABASE_URL!, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 15 });
 
@@ -33,15 +35,36 @@ export type SimilarPin = {
   career_years: number | null;
   shared: string[]; // skills in common
 };
+// An occupation to move toward, where AI weighs less on the work (lib/aiPaths.ts).
+export type AiPath = {
+  id: string;
+  name: string;
+  fit: number;
+  skills: number; // how much of the person's skills it uses (the skills half of the fit)
+  type: AiType;
+  gain: number; // how much better placed it is (lib/aiPaths.ts outlook), 0..1
+  exposure: number; // 0..100, as in the AI indicator
+  human: number;
+  demand: number;
+  learn: Growth["learn"]; // the first skills to add
+  postings: number | null; // job postings collected for it so far, when any
+};
+export type AiPaths = {
+  from: { type: AiType; exposure: number; human: number; demand: number };
+  paths: AiPath[];
+};
+
 export type Insights = {
   own: FitRow[]; // the occupations of the report
   others: FitRow[]; // the best fitting occupations outside it
   target: (FitRow & Growth) | null;
   similar: SimilarPin[];
   pins: number; // how many pins were compared
+  ai: AiPaths | null; // null when the report's occupations have no AI reading
 };
 
 const OTHERS = 6;
+const PATH_SKILLS = 3;
 const round = (value: number) => Math.round(value * 1000) / 1000;
 const tidy = (value: Fit): Fit => ({ fit: round(value.fit), experience: round(value.experience), skills: round(value.skills) });
 
@@ -138,12 +161,12 @@ export async function insightsFor(report: Report, targetId: string | null, ownPi
     const own: FitRow[] = profile.occupations
       .filter((item) => names.has(item.id))
       .map((item) => ({ id: item.id, name: item.name, share: round(item.share), ...(item.years ? { years: item.years } : {}), ...rate(item.id) }));
-    const others: FitRow[] = [...names.keys()]
+    const rated: FitRow[] = [...names.keys()]
       .filter((id) => !inReport.has(id))
       .map((id) => ({ id, name: names.get(id)!, ...rate(id) }))
       .filter((row) => row.fit > 0)
-      .sort((a, b) => b.fit - a.fit || a.id.localeCompare(b.id))
-      .slice(0, OTHERS);
+      .sort((a, b) => b.fit - a.fit || a.id.localeCompare(b.id));
+    const others = rated.slice(0, OTHERS);
 
     const chosen = targetId && names.has(targetId) ? targetId : (own[0]?.id ?? others[0]?.id ?? null);
     let target: Insights["target"] = null;
@@ -175,10 +198,71 @@ export async function insightsFor(report: Report, targetId: string | null, ownPi
       };
     }
 
-    return { own, others, target, ...(await comparePins(sql, mixOf(report), new Set(ownPins))) };
+    const ai = await aiPaths(sql, report, rated, isco, profile, skillLinks);
+    return { own, others, target, ...(await comparePins(sql, mixOf(report), new Set(ownPins))), ai };
   } finally {
     await sql.end({ timeout: 5 }).catch(() => {});
   }
+}
+
+// Where the person could go with the skills they have, toward work AI weighs on less.
+async function aiPaths(
+  sql: postgres.Sql,
+  report: Report,
+  rated: FitRow[],
+  isco: Map<string, string>,
+  profile: ReturnType<typeof profileOf>,
+  skillLinks: SkillLinks,
+): Promise<AiPaths | null> {
+  const indicator = aiIndicator(report);
+  if (!indicator) return null;
+  const candidates: Candidate[] = rated.flatMap((row) => {
+    const impact = impactOfIsco(isco.get(row.id));
+    return impact ? [{ id: row.id, name: row.name, fit: row.fit, skills: row.skills, impact }] : [];
+  });
+  const from = { exposure: indicator.exposure / 100, human: indicator.human / 100, demand: indicator.demand / 100 };
+  const chosen = choosePaths(from, candidates, isco);
+  const ids = chosen.map((item) => item.id);
+  const rows = ids.length
+    ? await sql`
+        SELECT os.occupation_id, s.id, s.name_en, max(os.weight) AS weight, bool_or(os.relation = 'essential') AS essential
+        FROM occupation_skill os JOIN skill s ON s.id = os.skill_id
+        WHERE os.occupation_id = ANY(${ids}) GROUP BY 1, 2, 3`
+    : [];
+  // Postings are counted by another job (pipeline/postings.py); a site without them still works.
+  const postings = new Map<string, number>();
+  if (ids.length) {
+    try {
+      const counted = await sql`
+        SELECT occupation_id, sum(postings)::int AS postings FROM posting_occupation
+        WHERE occupation_id = ANY(${ids}) GROUP BY 1`;
+      for (const row of counted) postings.set(row.occupation_id as string, Number(row.postings));
+    } catch {
+      // no posting tables here
+    }
+  }
+  const percent = (value: number) => Math.round(value * 100);
+  return {
+    from: { type: indicator.type, exposure: indicator.exposure, human: indicator.human, demand: indicator.demand },
+    paths: chosen.map((item) => {
+      const wanted: Wanted[] = rows
+        .filter((row) => row.occupation_id === item.id)
+        .map((row) => ({ id: row.id, name: row.name_en, weight: Number(row.weight), essential: row.essential }));
+      return {
+        id: item.id,
+        name: item.name,
+        fit: item.fit,
+        skills: item.skills,
+        type: item.impact.type,
+        gain: item.gain,
+        exposure: percent(item.impact.exposure),
+        human: percent(item.impact.human),
+        demand: percent(item.impact.demand),
+        learn: growth(profile, wanted, skillLinks, PATH_SKILLS).learn,
+        postings: postings.get(item.id) ?? null,
+      };
+    }),
+  };
 }
 
 // The pins most like one pin on the map.

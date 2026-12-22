@@ -131,6 +131,11 @@ export function AiImpactCard({ report, lang, className = "" }: Props) {
           {text.sourceLink}
         </a>
       </p>
+      <p className="small">
+        <a href={`/radar?lang=${lang}`} data-stay target="_blank" rel="noreferrer">
+          {t(lang).radar.link} →
+        </a>
+      </p>
     </section>
   );
 }
