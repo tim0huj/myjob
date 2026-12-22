@@ -411,6 +411,8 @@ CREATE TABLE IF NOT EXISTS analysis_queue (
     finished_at TIMESTAMPTZ,
     result      JSONB                             -- {report, log} or {error, log}
 );
+-- Paid "skip the line" tickets go first (web/lib/pay.ts).
+ALTER TABLE analysis_queue ADD COLUMN IF NOT EXISTS priority BOOLEAN NOT NULL DEFAULT false;
 CREATE INDEX IF NOT EXISTS analysis_queue_line ON analysis_queue (status, seq);
 ALTER TABLE analysis_queue ENABLE ROW LEVEL SECURITY;
 
@@ -427,3 +429,15 @@ CREATE TABLE IF NOT EXISTS queue_day (
     wait_minutes BIGINT NOT NULL DEFAULT 0
 );
 ALTER TABLE queue_day ENABLE ROW LEVEL SECURITY;
+
+-- Paid checkouts (Polar) that moved a queued analysis to the front. A checkout is
+-- used once; the row stays after the queue ticket is gone, for the owner's records.
+-- No personal data: Polar keeps the buyer's details as the seller of record.
+CREATE TABLE IF NOT EXISTS paid_order (
+    checkout_id TEXT PRIMARY KEY,
+    queue_id    UUID NOT NULL,
+    amount      INTEGER,                          -- in cents, as Polar reports it
+    currency    TEXT,
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE paid_order ENABLE ROW LEVEL SECURITY;

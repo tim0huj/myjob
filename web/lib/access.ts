@@ -56,8 +56,10 @@ export async function overLimit(request: Request, kind: Kind): Promise<"visitor_
   const who = visitor(request);
   const sql = postgres(process.env.DATABASE_URL!, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 15 });
   try {
+    // Paid analyses have their own places (lib/queue.ts) and do not use up the free ones.
     const [total] = await sql`
-      SELECT coalesce(sum(uses), 0)::int AS uses FROM usage_count WHERE day = current_date AND kind = ${kind}`;
+      SELECT coalesce(sum(uses), 0)::int AS uses FROM usage_count
+      WHERE day = current_date AND kind = ${kind} AND visitor <> 'paid'`;
     if (total.uses >= site) return "site_limit";
     // The count only moves while under the limit, so a refused try costs nothing.
     const rows = await sql`

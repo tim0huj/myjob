@@ -688,3 +688,18 @@ button.fit .track, button.fit .bar { display: block; }
 .queued .ticket button { justify-self: start; }
 .queued .pins-invite { display: grid; gap: 10px; padding-top: 6px; }
 .queued > button.quiet { justify-self: start; }
+
+/* Revenue features (lib/monetize.ts, lib/pay.ts) */
+.ad-slot { margin: 8px 0; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface-1); min-height: 120px; }
+.ad-label { margin: 0 0 6px; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-secondary); }
+.paths .adds span.course-links,
+.paths .adds span.course-links span { border: 0; padding: 0; margin-left: 6px; font-size: 0.78rem; }
+.course-links { display: inline-flex; gap: 6px; align-items: baseline; }
+.course-links a { color: var(--ai-accent, var(--series-1)); text-decoration: underline; text-underline-offset: 2px; }
+.queued .skip-line { display: grid; gap: 8px; padding: 16px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ai-accent, var(--series-1)) 55%, var(--line)); background: var(--surface-1); }
+.queued .skip-line h2 { margin: 0; font-size: 1rem; }
+.queued .skip-line button { justify-self: start; }
+.legal-links { text-align: center; font-size: 0.82rem; color: var(--text-secondary); margin: 12px 0; }
+.legal-links a { color: inherit; }
+.legal .card h2 { font-size: 1.05rem; margin: 18px 0 4px; }
+.legal .card p { line-height: 1.6; }

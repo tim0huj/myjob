@@ -22,7 +22,11 @@ const notoKr = Noto_Sans_KR({
   display: "swap",
 });
 
+// AdSense asks for this tag to check the site belongs to the publisher (lib/monetize.ts).
+const adsense = process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim();
+
 export const metadata: Metadata = {
+  ...(adsense ? { other: { "google-adsense-account": adsense } } : {}),
   metadataBase: new URL("https://myjob-silk.vercel.app"),
   title: "MYJOB · How will AI change my work?",
   description:

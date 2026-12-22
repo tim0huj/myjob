@@ -1,6 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import postgres from "postgres";
 import type { InputDocument } from "./analyze";
+import { paidPerDay } from "./pay";
 import type { Outcome } from "./runAnalysis";
 
 // The waiting line for analyses once the site's daily limit is reached.
@@ -15,6 +16,10 @@ import type { Outcome } from "./runAnalysis";
 // Tables (db/schema.sql): analysis_queue (the line itself) and queue_day (one row per
 // day: how many joined, the longest the line got, how many were run or turned away).
 // queue_day is what tells the site owner whether the daily limit needs raising.
+//
+// A paid ticket (lib/pay.ts, table paid_order) has priority: it goes before every free
+// one and runs even when the free daily limit is used up, within PAID_PER_DAY. Paid runs
+// are counted in usage_count under the visitor 'paid' and do not use up free places.
 
 const number = (name: string, fallback: number) => {
   const value = Number(process.env[name]);
@@ -113,7 +118,7 @@ export function open(sealed: Buffer): InputDocument[] {
 
 export type Ticket = { id: string; secret: string };
 export type Status =
-  | ({ status: "waiting" | "running" } & Estimate & { cap: number })
+  | ({ status: "waiting" | "running" } & Estimate & { cap: number; priority: boolean })
   | { status: "done"; result: Outcome }
   | { status: "failed"; error: string };
 
@@ -133,9 +138,18 @@ export class Queue {
     return row.n;
   }
 
+  // Free analyses counted today (the paid ones are kept apart under the visitor 'paid').
   private async usedToday(sql: postgres.Sql | postgres.TransactionSql = this.sql): Promise<number> {
     const [row] = await sql`
-      SELECT coalesce(sum(uses), 0)::int AS n FROM usage_count WHERE day = current_date AND kind = 'analyze'`;
+      SELECT coalesce(sum(uses), 0)::int AS n FROM usage_count
+      WHERE day = current_date AND kind = 'analyze' AND visitor <> 'paid'`;
+    return row.n;
+  }
+
+  private async paidToday(sql: postgres.Sql | postgres.TransactionSql = this.sql): Promise<number> {
+    const [row] = await sql`
+      SELECT coalesce(sum(uses), 0)::int AS n FROM usage_count
+      WHERE day = current_date AND kind = 'analyze' AND visitor = 'paid'`;
     return row.n;
   }
 
@@ -182,20 +196,24 @@ export class Queue {
 
   async status(ticket: Ticket, now = new Date()): Promise<Status | null> {
     const [row] = await this.sql`
-      SELECT seq, status, token_hash, result FROM analysis_queue WHERE id = ${ticket.id}`;
+      SELECT seq, status, token_hash, result, priority FROM analysis_queue WHERE id = ${ticket.id}`;
     if (!row || !matches(ticket.secret, row.token_hash)) return null;
     if (row.status === "done") return { status: "done", result: row.result as Outcome };
     if (row.status === "failed") return { status: "failed", error: (row.result as { error?: string })?.error ?? "failed" };
+    const priority = row.priority === true;
     const cap = dailyCap();
     let position = 1;
     if (row.status === "waiting") {
       const [ahead] = await this.sql`
-        SELECT count(*)::int AS n FROM analysis_queue WHERE status = 'waiting' AND seq < ${row.seq}`;
+        SELECT count(*)::int AS n FROM analysis_queue WHERE status = 'waiting'
+          AND (priority > ${priority} OR (priority = ${priority} AND seq < ${row.seq}))`;
       position = ahead.n + 1;
     }
-    const used = await this.usedToday();
-    const found = estimate({ position, usedToday: used, cap, minutesPerRun: await this.minutesPerRun(), workers: workers(), now });
-    return { status: row.status, ...found, cap };
+    // A paid ticket only waits for the paid places of the day.
+    const used = priority ? await this.paidToday() : await this.usedToday();
+    const limit = priority ? paidPerDay() : cap;
+    const found = estimate({ position, usedToday: used, cap: limit, minutesPerRun: await this.minutesPerRun(), workers: workers(), now });
+    return { status: row.status, ...found, cap, priority };
   }
 
   // The person cancels, or deletes a result they have seen ("delete my data").
@@ -228,14 +246,21 @@ export class Queue {
       await tx`SELECT pg_advisory_xact_lock(724100)`; // one claim at a time, site-wide
       const [running] = await tx`SELECT count(*)::int AS n FROM analysis_queue WHERE status = 'running'`;
       if (running.n >= workers()) return null;
-      if ((await this.usedToday(tx)) >= dailyCap()) return null;
+      const free = (await this.usedToday(tx)) < dailyCap();
+      const paid = (await this.paidToday(tx)) < paidPerDay();
+      if (!free && !paid) return null;
+      // Paid tickets first (when paid places are left), then free ones (when free places are left).
       const [row] = await tx`
         UPDATE analysis_queue SET status = 'running', started_at = now(), attempts = attempts + 1
-        WHERE id = (SELECT id FROM analysis_queue WHERE status = 'waiting' ORDER BY seq LIMIT 1 FOR UPDATE SKIP LOCKED)
-        RETURNING id, documents, improve, extract(epoch FROM now() - created_at)::float8 / 60 AS waited`;
+        WHERE id = (
+          SELECT id FROM analysis_queue
+          WHERE status = 'waiting' AND ((priority AND ${paid}) OR (NOT priority AND ${free}))
+          ORDER BY priority DESC, seq LIMIT 1 FOR UPDATE SKIP LOCKED)
+        RETURNING id, documents, improve, priority, extract(epoch FROM now() - created_at)::float8 / 60 AS waited`;
       if (!row) return null;
+      const counter = row.priority ? "paid" : "queue";
       await tx`
-        INSERT INTO usage_count AS u (day, kind, visitor, uses) VALUES (current_date, 'analyze', 'queue', 1)
+        INSERT INTO usage_count AS u (day, kind, visitor, uses) VALUES (current_date, 'analyze', ${counter}, 1)
         ON CONFLICT (day, kind, visitor) DO UPDATE SET uses = u.uses + 1`;
       return row;
     });
@@ -256,7 +281,10 @@ export class Queue {
     if ("error" in outcome && OWNER.has(outcome.error)) {
       await this.sql.begin(async (tx) => {
         await tx`UPDATE analysis_queue SET status = 'waiting', started_at = NULL, attempts = greatest(attempts - 1, 0) WHERE id = ${id}`;
-        await tx`UPDATE usage_count SET uses = greatest(uses - 1, 0) WHERE day = current_date AND kind = 'analyze' AND visitor = 'queue'`;
+        await tx`
+          UPDATE usage_count SET uses = greatest(uses - 1, 0)
+          WHERE day = current_date AND kind = 'analyze'
+            AND visitor = (SELECT CASE WHEN priority THEN 'paid' ELSE 'queue' END FROM analysis_queue WHERE id = ${id})`;
       });
       return false;
     }
@@ -282,6 +310,29 @@ export class Queue {
              count(*) FILTER (WHERE status = 'running')::int AS running
       FROM analysis_queue`;
     return { ...line, usedToday: await this.usedToday(), cap: dailyCap(), workers: workers() };
+  }
+
+  // Moves a ticket to the front after Polar has confirmed its checkout (lib/pay.ts).
+  // A checkout counts once: it is stored in paid_order, tied to this ticket. Answers
+  // "ok" (moved, or already moved by this checkout), "used" (the checkout belongs to
+  // another ticket), "late" (the analysis had already started or finished) or null
+  // (no such ticket, or wrong secret).
+  async prioritize(ticket: Ticket, checkout: { id: string; amount: number | null; currency: string | null }) {
+    const [row] = await this.sql`SELECT token_hash, status FROM analysis_queue WHERE id = ${ticket.id}`;
+    if (!row || !matches(ticket.secret, row.token_hash)) return null;
+    return this.sql.begin(async (tx) => {
+      await tx`
+        INSERT INTO paid_order (checkout_id, queue_id, amount, currency)
+        VALUES (${checkout.id}, ${ticket.id}, ${checkout.amount}, ${checkout.currency})
+        ON CONFLICT (checkout_id) DO NOTHING`;
+      const [order] = await tx`SELECT queue_id FROM paid_order WHERE checkout_id = ${checkout.id}`;
+      if (order.queue_id !== ticket.id) return "used" as const;
+      const [moved] = await tx`
+        UPDATE analysis_queue SET priority = true WHERE id = ${ticket.id} AND status = 'waiting' RETURNING id`;
+      if (moved) return "ok" as const;
+      const [current] = await tx`SELECT priority FROM analysis_queue WHERE id = ${ticket.id}`;
+      return current?.priority ? ("ok" as const) : ("late" as const);
+    });
   }
 
   async hasWork(): Promise<boolean> {

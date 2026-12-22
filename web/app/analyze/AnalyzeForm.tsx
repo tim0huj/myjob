@@ -46,7 +46,10 @@ const QUEUE_KEY = "myjob-queue";
 // seen: its finished report was shown once already, so the page no longer opens on it
 // (the private link still does). Kept so "Delete my data" can remove it from the site.
 type Ticket = { id: string; secret: string; seen?: boolean };
-type Place = { status: "waiting" | "running"; position: number; minutes: number; readyAt: string; today: boolean; cap: number };
+// priority: paid to skip the line; pay: the price of doing so, when payments are on (lib/pay.ts).
+type Place = { status: "waiting" | "running"; position: number; minutes: number; readyAt: string; today: boolean; cap: number; priority?: boolean; pay?: string | null };
+// A checkout started for a ticket, kept while the person is on Polar's page.
+const PAY_KEY = "myjob-pay";
 const readTickets = (): Ticket[] => {
   try {
     return JSON.parse(localStorage.getItem(QUEUE_KEY) ?? "[]");
@@ -104,6 +107,7 @@ type Props = {
 export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
   const text = t(lang).form;
   const pdf = t(lang).pdf;
+  const money = t(lang).money.pay;
   const router = useRouter();
   const [files, setFiles] = useState<Files>({});
   // What the person said or typed about their job. It travels as files.interview.
@@ -142,6 +146,7 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
   const [place, setPlace] = useState<Place | null>(null);
   const [queueNote, setQueueNote] = useState<"ready" | "gone" | "cancelled" | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [payNote, setPayNote] = useState<"paying" | "checking" | "paid" | "late" | "failed" | null>(null);
   const queueLink = ticket ? `${typeof window === "undefined" ? "" : window.location.origin}/analyze?lang=${lang}#q=${ticket.id}.${ticket.secret}` : "";
 
   // A request waiting in line, from the private link or remembered by this browser.
@@ -151,6 +156,15 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
     const found = fromLink ?? remembered;
     if (!found) return;
     if (fromLink && !readTickets().some((t) => t.id === fromLink.id)) keepTicket(fromLink);
+    // Back from Polar's checkout: confirm the payment first, then show the place.
+    const paid = new URLSearchParams(window.location.search).get("paid");
+    const payingFor = localStorage.getItem(PAY_KEY);
+    const paidTicket = readTickets().find((t) => t.id === payingFor);
+    if (paid && paidTicket) {
+      history.replaceState(null, "", `/analyze?lang=${lang}#q=${paidTicket.id}.${paidTicket.secret}`);
+      void confirmPayment(paid, paidTicket, 0);
+      return;
+    }
     void checkQueue(found, true);
     // Runs once, when the page opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -434,6 +448,40 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
     }
   }
 
+  // Sends the person to Polar to pay for skipping the line.
+  async function skipLine() {
+    if (!ticket) return;
+    setPayNote("paying");
+    const url = await fetch("/api/pay", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: ticket.id, secret: ticket.secret, lang }),
+    })
+      .then((response) => response.json())
+      .then((body) => (typeof body.url === "string" ? body.url : null), () => null);
+    if (!url) return setPayNote("failed");
+    localStorage.setItem(PAY_KEY, ticket.id);
+    window.location.assign(url);
+  }
+
+  // Asks the site whether Polar took the payment; Polar may need a few seconds.
+  async function confirmPayment(checkout: string, using: Ticket, tries: number) {
+    setTicket(using);
+    setView("queued");
+    setPayNote("checking");
+    const body = await fetch("/api/pay/confirm", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ checkout, id: using.id, secret: using.secret }),
+    })
+      .then((response) => response.json())
+      .catch(() => ({}));
+    if (body.result === "pending" && tries < 8) return void setTimeout(() => void confirmPayment(checkout, using, tries + 1), 4000);
+    localStorage.removeItem(PAY_KEY);
+    setPayNote(body.result === "ok" ? "paid" : body.result === "late" ? "late" : "failed");
+    void checkQueue(using, true);
+  }
+
   async function leaveQueue() {
     if (!ticket) return;
     const ok = await fetch(`/api/queue/${ticket.id}`, { method: "DELETE", headers: { "x-queue-secret": ticket.secret } })
@@ -640,6 +688,26 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
               <p className="muted">{text.queue.why(place.cap)}</p>
               <p className="muted">{text.queue.later}</p>
             </>
+          )}
+          {(payNote || place?.priority || place?.pay) && (
+            <div className="skip-line">
+              {payNote === "checking" ? (
+                <p>{money.checking}</p>
+              ) : place?.priority ? (
+                <p className="place">{money.paid}</p>
+              ) : place?.pay && place.status === "waiting" ? (
+                <>
+                  <h2>{money.title}</h2>
+                  <p className="muted">{money.lead}</p>
+                  <button type="button" onClick={skipLine} disabled={payNote === "paying"}>
+                    {money.button(place.pay)}
+                  </button>
+                  <p className="muted small">{money.fine}</p>
+                </>
+              ) : null}
+              {payNote === "late" && <p>{money.late}</p>}
+              {payNote === "failed" && <p role="alert">{money.failed}</p>}
+            </div>
           )}
           <div className="ticket">
             <h2>{text.queue.linkTitle}</h2>
