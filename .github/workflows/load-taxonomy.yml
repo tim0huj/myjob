@@ -16,13 +16,18 @@ on:
         default: latest
         required: true
       task:
-        description: "load = rebuild the map, restore = publish an old version again, analyze = run the sample analysis, schema = only apply db/schema.sql, insights = job fit, skill growth and similar pins for the sample report (free), shrink = empty the unused raw source table and give unused space back"
+        description: "load = rebuild the map, restore = publish an old version again, analyze = run the sample analysis, schema = only apply db/schema.sql, usage = time and tokens of the site's recent analyses (free), insights = job fit, skill growth and similar pins for the sample report (free), shrink = empty the unused raw source table and give unused space back"
         type: choice
-        options: [load, restore, analyze, schema, shrink, insights]
+        options: [load, restore, analyze, schema, shrink, insights, usage]
         default: load
       version:
         description: "restore only: the version number to publish again"
         required: false
+      settings:
+        description: "analyze only: tuned = the skill settings in web/lib/skills.ts, baseline = the old settings (medium effort, no cache) for comparison"
+        type: choice
+        options: [tuned, baseline]
+        default: tuned
 
 permissions:
   contents: read
@@ -161,6 +166,7 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      SETTINGS: ${{ inputs.settings == 'baseline' && 'baseline' || '' }}
     steps:
       - name: Check secrets
         run: |
@@ -181,20 +187,32 @@ jobs:
       - name: Analyse sample documents
         working-directory: web
         run: >
-          npx tsx scripts/analyze.ts
+          npx tsx scripts/analyze.ts $SETTINGS
           resume=../pipeline/samples/resume_en.txt
           job_description=../pipeline/samples/job_description_en.txt
       - name: Analyse Korean sample document
         working-directory: web
-        run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_ko.txt survey=ko
+        run: npx tsx scripts/analyze.ts $SETTINGS resume=../pipeline/samples/resume_ko.txt survey=ko
       # Long product development career on PLC-based equipment: must not come out as electromechanics.
       - name: Analyse engineer sample document
         working-directory: web
-        run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_engineer_en.txt survey=en
+        run: npx tsx scripts/analyze.ts $SETTINGS resume=../pipeline/samples/resume_engineer_en.txt survey=en
       # Team-member roles written tersely: must not come out as manager occupations or "led".
       - name: Analyse team member sample document
         working-directory: web
-        run: npx tsx scripts/analyze.ts resume=../pipeline/samples/resume_team_member_en.txt
+        run: npx tsx scripts/analyze.ts $SETTINGS resume=../pipeline/samples/resume_team_member_en.txt
+
+  # How long the site's analyses take and how many tokens they use, per method version
+  # and per skill. Reads analysis_log only (ids and numbers, no wording); free.
+  usage:
+    if: github.event_name == 'workflow_dispatch' && inputs.task == 'usage'
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Summarise analysis_log
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/usage.sql
 
   # Works out job fit, skill growth and similar pins for the fictional sample report,
   # with the same code as the site (web/lib/insights.ts). Reads the database only.

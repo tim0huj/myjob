@@ -84,7 +84,7 @@ export async function makeQuestions(report: Report, lang: keyof typeof LANGUAGE,
       (item) => `${item.id} | ${item.name} | ${(item.share * 100).toFixed(1)}%${item.evidence?.[0] ? ` | ${item.evidence[0]}` : ""}`,
     ),
   ].join("\n");
-  const draft = await llm.ask(system(lang), prompt, Draft);
+  const draft = await llm.ask(system(lang), prompt, Draft, "survey");
 
   const questions: Question[] = [];
   const drafted = new Map(draft.skills.map((item) => [item.skill_id, item]));
