@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { Report } from "@/app/report";
 import { t, type Lang } from "@/app/text";
 import type { FitRow, Insights as Data } from "@/lib/insightsStore";
+import { AiPaths } from "./AiPaths";
 import { readOwnPins } from "./PinMe";
 
 type Text = ReturnType<typeof t>["insights"];
@@ -169,6 +170,8 @@ export function Insights({ report, lang }: { report: Report; lang: Lang }) {
           </p>
         )}
       </section>
+
+      {data.ai && <AiPaths data={data.ai} lang={lang} busy={busy} onPlan={load} />}
 
       {target && (
         <section className="card insights" aria-busy={busy}>

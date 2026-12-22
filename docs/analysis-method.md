@@ -136,6 +136,40 @@ classification (not public). Of the 436 ISCO unit groups 9% come out as high ris
 reorganize, 2% as growing and 64% as less change; these are counts of groups, not of jobs, so they
 do not have to match OpenAI's shares. The skill reading by name is coarse.
 
+## AI career paths, my week with AI, AI change radar (version 2026-12-22.1)
+
+Three views built on the AI impact above. None of them sends anything to a model; they are
+arithmetic on the report, the map and the collected job postings.
+
+**AI career paths** (`web/lib/aiPaths.ts`, shown with the job fit cards). Every occupation outside
+the report gets its job fit (as above) and its AI scores. Its *outlook* is
+0.4 x room for demand + 0.35 x need for a person + 0.25 x (1 - AI exposure), 0..1. A path must fit
+at least 40% and improve on the person's own outlook (from their AI indicator) by at least 0.04.
+Paths are ranked by fit + 0.5 x gain, one per ISCO unit group, three at most. For each, the first
+three skills to add come from the same skill growth list as above, and the number of job postings
+collected for it is shown when there are any. Reasons for the weights: fit comes first so that
+paths stay realistic (with a larger gain weight, low-fit jobs such as nanny came up for a
+purchasing manager); demand counts most in the outlook because it decides whether a job grows.
+
+**My week with AI** (`web/lib/aiWeek.ts`, a card after the AI indicator). A 40-hour week is
+divided between the person's skills by their share of the evidence (all matched skills when the
+report has them; the eight largest one by one, the rest as "other work", in half hours). Each skill
+is read with the skill kinds above. AI is assumed to take 70% of "AI can do much of it", 25% of
+"stronger with AI" and none of people or hands-on work. Half of the freed hours go back into the
+people work (in proportion to its hours; into "with AI" work when there is none), the other half
+becomes new work: setting tasks for AI and checking its output. The year has 46 working weeks.
+The hours are a reading of the documents, not a timesheet.
+
+**AI change radar** (`web/lib/radar.ts`, page `/radar`). From the monthly posting counts
+(`posting_batch`, `posting_occupation`, `posting_skill`) the two newest months are compared. The
+newest month is still being collected, so months are compared by shares, never counts:
+an occupation's share of the postings with an occupation (shown as relative change), a skill's
+share of the postings with skills (shown in percentage points). Occupations need 15 postings and
+skills 20 in each month. AI skills are read from their names (artificial intelligence, machine
+learning, generative, prompt, ...) and counted per 1,000 postings. Postings and pins are also
+divided by the AI type of their (top) occupation. The summary lines are filled in from the
+largest movers. Today the only source is USAJOBS, so the radar reflects U.S. federal hiring.
+
 ## Contribution to the data
 
 After a successful analysis the report shows how much it added to what MYJOB has learned from real

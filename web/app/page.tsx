@@ -62,6 +62,7 @@ async function HomePage({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
         <nav>
           <Link href={`/samples?lang=${lang}`}>{home.sampleLink}</Link>
           <Link href={`/map?lang=${lang}`}>{text.mapLink}</Link>
+          <Link href={`/radar?lang=${lang}`}>{text.radar.link}</Link>
           <span className="spacer" />
           <Link href="/?lang=en" aria-current={lang === "en"}>English</Link>
           <Link href="/?lang=ko" aria-current={lang === "ko"}>한국어</Link>
