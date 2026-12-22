@@ -1,7 +1,7 @@
 import type { MetadataRoute } from "next";
 import { jobIds } from "@/lib/jobStore";
 
-const SITE = "https://myjob-silk.vercel.app";
+const SITE = "https://myjobmap.io";
 
 // The front pages and one AI page per occupation, in both languages, for search engines.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

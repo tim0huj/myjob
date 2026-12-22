@@ -27,7 +27,7 @@ const adsense = process.env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim();
 
 export const metadata: Metadata = {
   ...(adsense ? { other: { "google-adsense-account": adsense } } : {}),
-  metadataBase: new URL("https://myjob-silk.vercel.app"),
+  metadataBase: new URL("https://myjobmap.io"),
   title: "MYJOB · How will AI change my work?",
   description:
     "A free career check-up for the AI era. From the work you actually do, see how AI affects it, which job you really do and where to go next.",

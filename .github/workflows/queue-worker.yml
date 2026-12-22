@@ -14,7 +14,7 @@ jobs:
     steps:
       - name: Start a worker
         env:
-          SITE_URL: ${{ vars.SITE_URL || 'https://myjob-silk.vercel.app' }}
+          SITE_URL: ${{ vars.SITE_URL || 'https://myjobmap.io' }}
         run: |
           curl -fsS -X POST "$SITE_URL/api/queue/work"
           echo
