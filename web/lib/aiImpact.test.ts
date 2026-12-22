@@ -45,6 +45,14 @@ test("skills are read from their names", () => {
   assert.equal(skillAiKind("write reports"), "ai");
   assert.equal(skillAiKind("machine learning"), "with");
   assert.equal(skillAiKind("statistics"), "with");
+  // Digital work is never hands-on, and "customer" alone does not make analysis people work.
+  assert.equal(skillAiKind("build predictive models"), "with");
+  assert.equal(skillAiKind("install software"), "with");
+  assert.equal(skillAiKind("customer segmentation"), "with");
+  assert.equal(skillAiKind("customer service"), "people");
+  assert.equal(skillAiKind("build community relations"), "people");
+  assert.equal(skillAiKind("build a product's physical model"), "hands");
+  assert.equal(skillAiKind("operate forklift"), "hands");
 });
 
 test("the indicator weights each occupation by its share of the career", () => {

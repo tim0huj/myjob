@@ -6,7 +6,7 @@
 // examples OpenAI names (data entry clerks, lawyers, tutors, electricians, ...) were used
 // as anchors.
 
-export const AI_IMPACT_VERSION = "2026-12-18.1";
+export const AI_IMPACT_VERSION = "2026-12-22.1";
 
 export const AI_TYPES = ["risk", "reorganize", "grow", "steady"] as const;
 // risk: high automation risk · reorganize: the job stays, the work changes ·
@@ -211,22 +211,35 @@ const HANDS = word(
     "manual dexterity|stamina|physical",
 );
 const PEOPLE = word(
-  "lead |leading|leadership|team|negotiat|coach|mentor|teach|train (?:employees|staff)|counsel|care |caring|patient|customer|client|stakeholder|" +
-    "persua|motivat|supervis|collaborat|liais|relationship|interview|advis|public speaking|empath|conflict|sell |selling|social perceptiveness|" +
-    "service orientation|active listening|speaking|instructing|recruit|complian|legal|law |regulat|audit|ethic|safety|approve|accountab|" +
-    "quality assurance|decision",
+  "lead |leading|leadership|team|negotiat|coach|mentor|teach|train (?:employees|staff)|counsel|care |caring|" +
+    "persua|motivat|supervis|collaborat|liais|relationship|relations(?![a-z])|interview|advis|public speaking|empath|conflict|sell |selling|social perceptiveness|" +
+    "service orientation|active listening|speaking|instructing|recruit|ethic|approve|accountab",
 );
+// Words that point to people or responsibility only when the skill is not itself digital work
+// ("customer service" is people work; "customer segmentation" and "patient record software" are not).
+const PEOPLE_WEAK = word("patient|customer|client|stakeholder|complian|legal|law |regulat|audit|safety|quality assurance|decision");
+// Work done on screens: never hands-on, and the weak people words above do not count for it.
+// "physical" keeps things like "build a product's physical model" hands-on.
+const DIGITAL = word(
+  "software|database|data(?![a-z])|data |dataset|digital|online|computer|website|web |internet|e-commerce|spreadsheet|" +
+    "(?:predictive|statistical|financial|data|machine learning|business) model|models|algorithm|analytic|segment|" +
+    "machine learning|artificial intelligence|programming|cloud|electronic (?:medical|health)? ?record|information system|erp|crm",
+);
+const PHYSICAL = word("physical|by hand|manual");
 const AI = word(
   "writ(?:e|ing)|draft|translat|summar|transcri|proofread|typ(?:e|ing) |data entry|record|bookkeep|calculat|schedul|" +
     "document|report|filing|invoice|spreadsheet|sql|python|java|javascript|typescript|c\\+\\+|c#|html|css|php|programming|scripting|" +
     "coding|query language|compile|correspondence|clerical|reading comprehension|search(?:ing)? (?:for|databases)|gather data",
 );
 
-// Read from the skill's name alone, in this order: hands, people, ai, otherwise "with".
+// Read from the skill's name alone, in this order: people, hands, ai, otherwise "with".
+// Digital work is never hands-on ("build predictive models", "install software").
 export function skillAiKind(name: string): SkillAiKind {
   const text = ` ${name.toLowerCase()} `;
-  if (HANDS.test(text)) return "hands";
+  const digital = DIGITAL.test(text) && !PHYSICAL.test(text);
   if (PEOPLE.test(text)) return "people";
+  if (!digital && HANDS.test(text)) return "hands";
+  if (!digital && PEOPLE_WEAK.test(text)) return "people";
   if (AI.test(text)) return "ai";
   return "with";
 }

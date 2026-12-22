@@ -128,8 +128,13 @@ occupations and no thresholds. So the scores are MYJOB's own estimates:
   of the four types, the largest type as the headline, and three scores out of 100 (AI exposure,
   need for a person, room for demand to grow). Occupations without an ISCO code are left out.
   Reports made before the code was stored are read from the name of their ISCO sub-major group.
-- Skills are read from their names with word lists, in this order: hands-on, stays with people,
-  AI can do much of it, otherwise stronger with AI.
+- Skills are read from their names with word lists, in this order: stays with people,
+  hands-on, AI can do much of it, otherwise stronger with AI. Since version 2026-12-22.1, work
+  done on screens (software, data, models, databases, online) is never read as hands-on, and
+  words like "customer", "patient" or "regulations" count as people work only when the skill is
+  not itself digital work: "build predictive models" and "customer segmentation" are now
+  "stronger with AI", not hands-on or people work. Of the 3,000 most listed skills, 235 come out
+  hands-on, 361 people, 167 AI-heavy and 2,237 stronger with AI.
 
 Limits: the scores are judgement, not measurement, and were not checked against OpenAI's own
 classification (not public). Of the 436 ISCO unit groups 9% come out as high risk, 25% as
