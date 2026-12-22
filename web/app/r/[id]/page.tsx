@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { ModeSwitch } from "@/components/ModeSwitch";
 import { PrintButton } from "@/components/PrintButton";
 import { ReportView } from "@/components/ReportView";
+import { reportPaths } from "@/lib/jobStore";
 import { loadShared } from "@/lib/shared";
 import { t, type Lang } from "../../text";
 
@@ -23,6 +24,7 @@ async function SharedPage({ params }: Pick<PageProps<"/r/[id]">, "params">) {
   if (!saved) notFound();
   const lang: Lang = saved.lang === "ko" ? "ko" : "en";
   const text = t(lang);
+  const paths = await reportPaths(saved.report);
   return (
     <main className="viz-root">
       <header>
@@ -35,7 +37,7 @@ async function SharedPage({ params }: Pick<PageProps<"/r/[id]">, "params">) {
           <ModeSwitch lang={lang} compact />
         </nav>
       </header>
-      <ReportView report={saved.report} lang={lang} tag={text.shared} />
+      <ReportView report={saved.report} lang={lang} tag={text.shared} paths={paths} />
       <PrintButton label={text.pdf.button} note={text.pdf.note} title={text.pdf.title(saved.report.job_titles[0] ?? "")} />
     </main>
   );

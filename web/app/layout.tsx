@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Noto_Sans_KR } from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,19 +12,31 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Korean text: Geist has no Hangul, so Korean falls through to Noto Sans KR.
+const notoKr = Noto_Sans_KR({
+  variable: "--font-noto-kr",
+  weight: ["400", "500", "700", "900"],
+  subsets: ["latin"],
+  preload: false,
+  display: "swap",
+});
+
 export const metadata: Metadata = {
-  title: "MYJOB",
-  description: "See which mix of occupations and skills your work really is",
+  metadataBase: new URL("https://myjob-silk.vercel.app"),
+  title: "MYJOB · How will AI change my work?",
+  description:
+    "A free career check-up for the AI era. From the work you actually do, see how AI affects it, which job you really do and where to go next.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`} suppressHydrationWarning>
+    <html lang="en" data-mode="ai" className={`${geistSans.variable} ${geistMono.variable} ${notoKr.variable}`} suppressHydrationWarning>
       <head>
-        {/* The AI view (components/ModeSwitch.tsx) is applied before the first paint. */}
+        {/* The AI view is the default; a stored switch to the job mix (components/ModeSwitch.tsx)
+            and the page language (?lang=ko) are applied before the first paint. */}
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{if(localStorage.getItem("myjob-mode")==="ai")document.documentElement.setAttribute("data-mode","ai")}catch(e){}})()`,
+            __html: `(function(){var d=document.documentElement;try{if(new URLSearchParams(location.search).get("lang")==="ko")d.lang="ko"}catch(e){}try{if(localStorage.getItem("myjob-mode")==="job")d.removeAttribute("data-mode")}catch(e){}})()`,
           }}
         />
       </head>

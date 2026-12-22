@@ -1,8 +1,8 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
-import { CountUp } from "@/components/CountUp";
 import { AI_COLOR } from "@/components/AiImpactCard";
-import { ModeSwitch } from "@/components/ModeSwitch";
+import { JobCheck } from "@/components/JobCheck";
 import { ResumeDrop } from "@/components/ResumeDrop";
 import { AI_TYPES } from "@/lib/aiImpact";
 import { mapStats } from "@/lib/stats";
@@ -23,6 +23,16 @@ const SKILLS = [
 const OPENAI_SHARE = { risk: 18, reorganize: 24, grow: 12, steady: 46 } as const;
 
 const count = (n: number) => n.toLocaleString("en-US");
+
+export async function generateMetadata({ searchParams }: PageProps<"/">): Promise<Metadata> {
+  const lang: Lang = (await searchParams).lang === "ko" ? "ko" : "en";
+  const home = t(lang).home;
+  return {
+    title: home.metaTitle,
+    description: home.metaDescription,
+    openGraph: { title: home.metaTitle, description: home.metaDescription, locale: lang === "ko" ? "ko_KR" : "en_US" },
+  };
+}
 
 export default function Home({ searchParams }: PageProps<"/">) {
   return (
@@ -49,20 +59,17 @@ async function HomePage({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
   const text = t(lang);
   const home = text.home;
   const stats = await mapStats();
-  const figures = (["occupations", "skills", "aliases", "links"] as const).map((key) => ({
-    key,
-    label: home.stats[key],
-    value: stats[key],
-  }));
+  const [aiGet, titleGet, pathGet] = home.gets;
 
   return (
     <main className="viz-root home">
       <header>
         <p className="brand">MYJOB</p>
         <nav>
+          <Link href={`/jobs?lang=${lang}`}>{text.jobs.link}</Link>
           <Link href={`/samples?lang=${lang}`}>{home.sampleLink}</Link>
-          <Link href={`/map?lang=${lang}`}>{text.mapLink}</Link>
           <Link href={`/radar?lang=${lang}`}>{text.radar.link}</Link>
+          <Link href={`/map?lang=${lang}`}>{text.mapLink}</Link>
           <span className="spacer" />
           <Link href="/?lang=en" aria-current={lang === "en"}>English</Link>
           <Link href="/?lang=ko" aria-current={lang === "ko"}>한국어</Link>
@@ -70,26 +77,83 @@ async function HomePage({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
       </header>
 
       <section className="hero">
-        <ModeSwitch lang={lang} />
-        <div className="not-ai">
-          <p className="tag">{home.kicker}</p>
-          <h1>{home.title}</h1>
-          <p className="lead">{home.lead(count(stats.occupations), count(stats.skills))}</p>
+        <p className="tag">{home.kicker}</p>
+        <h1>{home.title}</h1>
+        <p className="lead">{home.lead(count(stats.occupations), count(stats.skills))}</p>
+      </section>
+
+      <section className="card quick">
+        <div>
+          <p className="entry-tag">{text.jobs.tag}</p>
+          <h2>{text.jobs.title}</h2>
+          <p className="muted">{text.jobs.lead}</p>
         </div>
-        <div className="only-ai">
-          <p className="tag">{text.ai.homeKicker}</p>
-          <h1>{text.ai.homeTitle}</h1>
-          <p className="lead">{text.ai.homeLead(count(stats.occupations))}</p>
+        <JobCheck lang={lang} />
+      </section>
+
+      <section className="card entry">
+        <div className="entry-text">
+          <p className="entry-tag">{home.entry.tag}</p>
+          <h2>{home.entry.title}</h2>
+          <p className="muted">{home.entry.lead}</p>
+          <ul className="entry-points">
+            {home.entry.points.map((point) => (
+              <li key={point}>{point}</li>
+            ))}
+          </ul>
+          <p className="muted small">{home.drop.privacy}</p>
+          <Link className="entry-sample" href={`/samples?lang=${lang}`}>
+            {home.entry.sample} →
+          </Link>
         </div>
         <div className="orbit">
           <Ring names={SKILLS} kind="skill" />
           <Ring names={OCCUPATIONS} kind="occupation" />
           <ResumeDrop lang={lang} />
         </div>
-        <p className="muted">{home.drop.privacy}</p>
       </section>
 
-      <section className="card only-ai">
+      <section aria-labelledby="gets-title">
+        <h2 id="gets-title" className="section-title">{home.getsTitle}</h2>
+        <ul className="gets">
+          <li className="card">
+            <span className="muted small">{home.example}</span>
+            <strong>{aiGet.name}</strong>
+            <p className="gauge">
+              <b>82</b> <span className="muted">{home.gaugeLabel}</span>
+            </p>
+            <span className="ai-chip" style={{ "--ai": AI_COLOR.reorganize } as CSSProperties}>
+              {text.ai.types.reorganize.name}
+            </span>
+            <p className="muted">{aiGet.meaning}</p>
+          </li>
+          <li className="card">
+            <span className="muted small">{home.example}</span>
+            <strong>{titleGet.name}</strong>
+            <p className="title-vs">
+              <span>{home.titleLabel}</span>
+              <span aria-hidden="true">→</span>
+              <span className="actual">{home.actualLabel}</span>
+            </p>
+            <p className="muted">{titleGet.meaning}</p>
+          </li>
+          <li className="card">
+            <span className="muted small">{home.example}</span>
+            <strong>{pathGet.name}</strong>
+            <ul className="get-paths">
+              {home.paths.map((path) => (
+                <li key={path.name}>
+                  <span>{path.name}</span>
+                  <span className="ai-chip" style={{ "--ai": AI_COLOR.grow } as CSSProperties}>{path.note}</span>
+                </li>
+              ))}
+            </ul>
+            <p className="muted">{pathGet.meaning}</p>
+          </li>
+        </ul>
+      </section>
+
+      <section className="card">
         <h2>{text.ai.homeTypesTitle}</h2>
         <ul className="ai-types">
           {AI_TYPES.map((type) => (
@@ -109,27 +173,6 @@ async function HomePage({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
         </p>
       </section>
 
-      <section className="figures" aria-label={home.sourcesTitle}>
-        {figures.map((figure) => (
-          <div key={figure.key} className="figure">
-            <CountUp value={figure.value} />
-            <span>{figure.label}</span>
-          </div>
-        ))}
-      </section>
-
-      <section className="card">
-        <h2>{home.sourcesTitle}</h2>
-        <ul className="sources">
-          {home.sources.map((source) => (
-            <li key={source.name}>
-              <strong>{source.name}</strong>
-              <span className="muted">{source.by}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-
       <section className="card">
         <h2>{home.howTitle}</h2>
         <ol className="how">
@@ -142,6 +185,18 @@ async function HomePage({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
           ))}
         </ol>
       </section>
+
+      <footer className="trust">
+        <p>
+          {home.sourcesTitle}:{" "}
+          {home.sources.map((source) => `${source.name} (${source.by})`).join(" · ")}
+        </p>
+        <p>
+          {count(stats.occupations)} {home.stats.occupations} · {count(stats.skills)} {home.stats.skills} ·{" "}
+          {count(stats.links)} {home.stats.links}
+        </p>
+        <p>{home.trust}</p>
+      </footer>
     </main>
   );
 }

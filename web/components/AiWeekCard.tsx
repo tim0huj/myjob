@@ -9,6 +9,7 @@ type Props = {
   report: Parameters<typeof aiWeek>[0];
   lang: Lang;
   className?: string;
+  note?: string;
 };
 
 function WeekBar({ hours, label, names }: { hours: Partial<Record<Part, number>>; label: string; names: Record<Part, string> }) {
@@ -25,7 +26,7 @@ function WeekBar({ hours, label, names }: { hours: Partial<Record<Part, number>>
 }
 
 // "My week with AI": the working week divided by what AI is likely to do with each part (lib/aiWeek.ts).
-export function AiWeekCard({ report, lang, className = "" }: Props) {
+export function AiWeekCard({ report, lang, className = "", note }: Props) {
   const text = t(lang).aiWeek;
   const kinds = t(lang).ai.skillKinds;
   const week = aiWeek(report, text.other);
@@ -37,7 +38,7 @@ export function AiWeekCard({ report, lang, className = "" }: Props) {
       <h2>
         <span className="spark" aria-hidden="true">✦</span> {text.title}
       </h2>
-      <p className="muted">{text.note}</p>
+      <p className="muted">{note ?? text.note}</p>
       <p className="week-headline">{text.headline(String(week.freed))}</p>
 
       <div className="bar-head week-label">

@@ -23,11 +23,15 @@ type Props = {
   report: Parameters<typeof aiIndicator>[0];
   lang: Lang;
   className?: string;
+  single?: boolean;
+  title?: string;
+  skillsTitle?: string;
 };
 
 // The AI indicator of a report: which of the four types the career falls into, three
 // scores, and the reading of each occupation and top skill (lib/aiImpact.ts).
-export function AiImpactCard({ report, lang, className = "" }: Props) {
+// `single` reads one occupation on its own (app/jobs): no mix of types, no list of the person's occupations.
+export function AiImpactCard({ report, lang, className = "", single = false, title, skillsTitle }: Props) {
   const text = t(lang).ai;
   const indicator = aiIndicator(report);
   if (!indicator) return null;
@@ -39,17 +43,19 @@ export function AiImpactCard({ report, lang, className = "" }: Props) {
   return (
     <section className={`card ai-card ${className}`.trim()}>
       <h2>
-        <span className="spark" aria-hidden="true">✦</span> {text.title}
+        <span className="spark" aria-hidden="true">✦</span> {title ?? text.title}
       </h2>
-      <p className="muted">{text.note}</p>
+      {!single && <p className="muted">{text.note}</p>}
 
       <div className="ai-head" style={{ "--ai": AI_COLOR[indicator.type] } as React.CSSProperties}>
         <p className="ai-type">{top.name}</p>
-        <p>{text.headline(percent(indicator.mix[indicator.type]), top.name)}</p>
+        {!single && <p>{text.headline(percent(indicator.mix[indicator.type]), top.name)}</p>}
         <p className="muted">{top.meaning}</p>
         <p className="ai-advice">{top.advice}</p>
       </div>
 
+      {!single && (
+        <>
       <p className="label">{text.mixTitle}</p>
       <div className="ai-mix" role="img" aria-label={shown.map((type) => `${text.types[type].name} ${percent(indicator.mix[type])}`).join(", ")}>
         {shown.map((type) => (
@@ -65,6 +71,8 @@ export function AiImpactCard({ report, lang, className = "" }: Props) {
           </li>
         ))}
       </ul>
+        </>
+      )}
 
       <ul className="ai-meters">
         {meters.map((meter) => (
@@ -79,6 +87,8 @@ export function AiImpactCard({ report, lang, className = "" }: Props) {
         ))}
       </ul>
 
+      {!single && (
+        <>
       <p className="label">{text.occupationsTitle}</p>
       <ol className="bars">
         {indicator.occupations.map((item) => (
@@ -99,10 +109,12 @@ export function AiImpactCard({ report, lang, className = "" }: Props) {
           </li>
         ))}
       </ol>
+        </>
+      )}
 
       {indicator.skills.length > 0 && (
         <>
-          <p className="label">{text.skillsTitle}</p>
+          <p className="label">{skillsTitle ?? text.skillsTitle}</p>
           <p className="muted">{text.skillSummary(durable, indicator.skills.length)}</p>
           <ul className="ai-skills">
             {indicator.skills.map((skill) => (

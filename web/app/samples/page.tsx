@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { PrintButton } from "@/components/PrintButton";
 import { ReportView } from "@/components/ReportView";
+import { reportPaths } from "@/lib/jobStore";
 import type { Report } from "../report";
 import en from "./en.json";
 import ko from "./ko.json";
@@ -24,6 +25,7 @@ async function SamplePage({ searchParams }: Pick<PageProps<"/samples">, "searchP
   const lang: Lang = params.lang === "ko" ? "ko" : "en";
   const sampleKey = params.sample === "ko" ? "ko" : "en";
   const text = t(lang);
+  const paths = await reportPaths(samples[sampleKey]);
 
   return (
     <main className="viz-root">
@@ -45,7 +47,7 @@ async function SamplePage({ searchParams }: Pick<PageProps<"/samples">, "searchP
           <Link href={`/samples?sample=${sampleKey}&lang=ko`} aria-current={lang === "ko"}>한국어</Link>
         </nav>
       </header>
-      <ReportView report={samples[sampleKey]} lang={lang} tag={text.sample} note={text.sampleNote} />
+      <ReportView report={samples[sampleKey]} lang={lang} tag={text.sample} note={text.sampleNote} paths={paths} />
       <PrintButton label={text.pdf.button} note={text.pdf.note} title={text.pdf.title(samples[sampleKey].job_titles[0] ?? "")} />
     </main>
   );
