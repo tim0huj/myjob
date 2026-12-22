@@ -373,10 +373,39 @@ const text = {
       },
     },
     home: {
-      kicker: "The world's occupations and skills on one map",
-      title: "Which occupations is your work really made of?",
+      kicker: "A career check-up for the AI era · no sign-up",
+      title: "How will AI change my work?",
       lead: (occupations: string, skills: string) =>
-        `Put your resume in the middle. It is compared with ${occupations} occupations and ${skills} skills from official classifications, and you see the mix that is your job.`,
+        `Not your job title: the work you actually do. Compared with ${occupations} occupations and ${skills} skills, you see how AI affects your work, which job you really do, and where to go next.`,
+      entry: {
+        tag: "3-minute check-up · recommended",
+        title: "Check my real job from my resume",
+        lead: "Your resume, job description or work notes are read piece by piece. From the work you actually did you get your job mix, the AI impact on it and career paths to consider.",
+        points: [
+          "Which occupations your work really is, in percent",
+          "How much of each skill AI can take on",
+          "Occupations to move toward, with the skills to add",
+        ],
+        sample: "See a sample report first",
+      },
+      getsTitle: "What you get",
+      gets: [
+        { name: "How AI affects my work", meaning: "One of four AI types, with an exposure score from 0 to 100 and what it means for your week." },
+        { name: "My title vs my actual work", meaning: "Whether the work you do matches your job title, and which occupation it is closer to if not." },
+        { name: "Career paths for the AI era", meaning: "Occupations close to your skills with a better AI outlook, and the skills to add for each." },
+      ],
+      example: "Example",
+      gaugeLabel: "AI exposure / 100",
+      titleLabel: "Title: Marketer",
+      actualLabel: "Actual: data analyst 44%",
+      paths: [
+        { name: "BI manager", note: "outlook ↑ · fit 71%" },
+        { name: "Product manager", note: "outlook ↑ · fit 58%" },
+      ],
+      trust: "Not a forecast about you or your employer: a direction to think with.",
+      metaTitle: "MYJOB · How will AI change my work?",
+      metaDescription:
+        "A free career check-up for the AI era. From the work you actually do, see how AI affects it, which job you really do and where to go next. No sign-up.",
       drop: {
         title: "Drop your resume here",
         choose: "Choose a file",
@@ -400,7 +429,7 @@ const text = {
       how: [
         { name: "Read", meaning: "Every piece of work you describe is picked out, with how long you did it." },
         { name: "Match", meaning: "Each one is matched to skills on the map, and the skills point to occupations." },
-        { name: "Mix", meaning: "You get your top occupations in percent and your top 7 skills with a level from 1 to 5." },
+        { name: "Check", meaning: "You get your occupations in percent, your top 7 skills with a level from 1 to 5, the AI impact on each and career paths." },
       ],
       sampleLink: "See a sample report",
     },
@@ -958,10 +987,39 @@ const text = {
       },
     },
     home: {
-      kicker: "세계의 직업과 스킬을 한 장의 지도로",
-      title: "내 일은 어떤 직업들의 조합일까요?",
+      kicker: "AI 시대 커리어 검진 · 회원가입 없음",
+      title: "AI는 내 일을 어떻게 바꿀까요?",
       lead: (occupations: string, skills: string) =>
-        `가운데에 이력서를 넣어 주세요. 공식 분류 체계에서 가져온 직업 ${occupations}개, 스킬 ${skills}개와 비교해 내 일이 어떤 조합인지 보여 드립니다.`,
+        `직함이 아니라 실제로 하는 일로 봅니다. 직업 ${occupations}개, 스킬 ${skills}개와 비교해 AI가 내 일에 주는 영향, 진짜 내 직업, 앞으로 갈 방향을 알려 드립니다.`,
+      entry: {
+        tag: "3분 정밀 진단 · 추천",
+        title: "이력서로 내 진짜 직업 진단하기",
+        lead: "이력서, 직무기술서, 업무 기록을 하나하나 읽고, 내가 실제로 한 일로 직업 구성과 AI 영향, 커리어 경로를 계산합니다.",
+        points: [
+          "내 일이 실제로 어떤 직업들인지 비율로",
+          "스킬마다 AI가 얼마나 맡을 수 있는지",
+          "옮겨 갈 만한 직업과 채워야 할 스킬",
+        ],
+        sample: "예시 리포트 먼저 보기",
+      },
+      getsTitle: "받게 되는 것",
+      gets: [
+        { name: "AI가 내 일에 주는 영향", meaning: "AI 영향 4가지 유형 중 내 유형, 0~100 노출도, 내 한 주가 어떻게 바뀌는지." },
+        { name: "직함 vs 실제로 하는 일", meaning: "하는 일이 직함과 맞는지, 다르다면 실제로는 어떤 직업에 가까운지." },
+        { name: "AI 시대 커리어 경로", meaning: "내 스킬과 가깝고 AI 전망이 더 나은 직업, 그리고 채워야 할 스킬." },
+      ],
+      example: "예시",
+      gaugeLabel: "AI 노출도 / 100",
+      titleLabel: "직함: 마케터",
+      actualLabel: "실제: 데이터 분석가 44%",
+      paths: [
+        { name: "BI 매니저", note: "전망 ↑ · 적합 71%" },
+        { name: "제품 관리자", note: "전망 ↑ · 적합 58%" },
+      ],
+      trust: "나 개인이나 회사에 대한 예측이 아니라, 방향을 생각해 보는 지표입니다.",
+      metaTitle: "MYJOB · AI는 내 일을 어떻게 바꿀까요?",
+      metaDescription:
+        "AI 시대 무료 커리어 검진. 직함이 아니라 실제로 하는 일로 AI 영향, 진짜 내 직업, 앞으로 갈 방향을 알려 드립니다. 회원가입 없음.",
       drop: {
         title: "이력서를 여기에 놓으세요",
         choose: "파일 선택",
@@ -985,7 +1043,7 @@ const text = {
       how: [
         { name: "읽기", meaning: "문서에 적힌 업무를 하나하나 골라내고, 얼마나 오래 했는지 함께 봅니다." },
         { name: "연결", meaning: "각 업무를 지도 위의 스킬에 연결하고, 스킬이 가리키는 직업을 찾습니다." },
-        { name: "조합", meaning: "상위 직업의 비율(%)과 상위 7개 스킬의 레벨(1~5)을 보여 드립니다." },
+        { name: "진단", meaning: "직업 비율(%), 상위 7개 스킬의 레벨(1~5), 각각의 AI 영향과 커리어 경로를 보여 드립니다." },
       ],
       sampleLink: "예시 리포트 보기",
     },
