@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { PrintButton } from "@/components/PrintButton";
 import { ReportView } from "@/components/ReportView";
 import { reportPaths } from "@/lib/jobStore";
+import { withKo } from "@/lib/koNames";
 import type { Report } from "../report";
 import en from "./en.json";
 import ko from "./ko.json";
@@ -47,7 +48,7 @@ async function SamplePage({ searchParams }: Pick<PageProps<"/samples">, "searchP
           <Link href={`/samples?sample=${sampleKey}&lang=ko`} aria-current={lang === "ko"}>한국어</Link>
         </nav>
       </header>
-      <ReportView report={samples[sampleKey]} lang={lang} tag={text.sample} note={text.sampleNote} paths={paths} />
+      <ReportView report={withKo(samples[sampleKey])} lang={lang} tag={text.sample} note={text.sampleNote} paths={paths} />
       <PrintButton label={text.pdf.button} note={text.pdf.note} title={text.pdf.title(samples[sampleKey].job_titles[0] ?? "")} />
     </main>
   );

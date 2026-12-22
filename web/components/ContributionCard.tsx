@@ -1,4 +1,4 @@
-import type { Contribution } from "@/app/report";
+import { label, type Contribution } from "@/app/report";
 import { t, type Lang } from "@/app/text";
 import { part } from "@/lib/contribution";
 
@@ -38,7 +38,7 @@ export function ContributionCard({ contribution, lang }: { contribution: Contrib
               return (
                 <li key={item.id}>
                   <div className="bar-head">
-                    <span>{item.name}</span>
+                    <span>{label(item, lang)}</span>
                     <span className="value">{share(mine, text.under)}</span>
                   </div>
                   <div className="track">

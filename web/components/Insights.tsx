@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Report } from "@/app/report";
+import { label, type Report } from "@/app/report";
 import { t, type Lang } from "@/app/text";
 import type { FitRow, Insights as Data } from "@/lib/insightsStore";
 import { AiPaths } from "./AiPaths";
@@ -14,14 +14,14 @@ const whole = (value: number) => `${Math.round(value * 100)}%`;
 // By the rounded figure, so that a shown 70% is never called medium.
 const band = (value: number) => (Math.round(value * 100) >= 70 ? "high" : Math.round(value * 100) >= 40 ? "medium" : "low");
 
-function FitList({ rows, chosen, text, onChoose }: { rows: FitRow[]; chosen: string | null; text: Text; onChoose: (id: string) => void }) {
+function FitList({ rows, chosen, text, lang, onChoose }: { rows: FitRow[]; chosen: string | null; text: Text; lang: Lang; onChoose: (id: string) => void }) {
   return (
     <ol className="fits">
       {rows.map((row) => (
         <li key={row.id}>
           <button type="button" className={row.id === chosen ? "fit chosen" : "fit"} aria-pressed={row.id === chosen} onClick={() => onChoose(row.id)}>
             <span className="bar-head">
-              <span>{row.name}</span>
+              <span>{label(row, lang)}</span>
               <span className="value">
                 {whole(row.fit)} · {text.bands[band(row.fit)]}
               </span>
@@ -45,7 +45,7 @@ export function Insights({ report, lang }: { report: Report; lang: Lang }) {
   const [error, setError] = useState<ErrorKey | null>(null);
   const [busy, setBusy] = useState(true);
   const [query, setQuery] = useState("");
-  const [found, setFound] = useState<{ id: string; name: string }[] | null>(null);
+  const [found, setFound] = useState<{ id: string; name: string; ko?: string }[] | null>(null);
   const latest = useRef(0);
   const typing = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
@@ -131,13 +131,13 @@ export function Insights({ report, lang }: { report: Report; lang: Lang }) {
         {data.own.length > 0 && (
           <>
             <h3>{text.own}</h3>
-            <FitList rows={data.own} chosen={target?.id ?? null} text={text} onChoose={load} />
+            <FitList rows={data.own} chosen={target?.id ?? null} text={text} lang={lang} onChoose={load} />
           </>
         )}
         {data.others.length > 0 && (
           <>
             <h3>{text.others}</h3>
-            <FitList rows={data.others} chosen={target?.id ?? null} text={text} onChoose={load} />
+            <FitList rows={data.others} chosen={target?.id ?? null} text={text} lang={lang} onChoose={load} />
           </>
         )}
         <label className="field lookup">
@@ -159,7 +159,7 @@ export function Insights({ report, lang }: { report: Report; lang: Lang }) {
                   load(item.id);
                 }}
               >
-                {item.name}
+                {label(item, lang)}
               </button>
             ))}
           </div>
@@ -175,7 +175,7 @@ export function Insights({ report, lang }: { report: Report; lang: Lang }) {
 
       {target && (
         <section className="card insights" aria-busy={busy}>
-          <h2>{text.growthTitle(target.name)}</h2>
+          <h2>{text.growthTitle(label(target, lang))}</h2>
           <p className="muted">
             {text.growthNote(whole(target.fit))} {text.parts(whole(target.experience), whole(target.skills))}.
             {target.essential.total > 0 && ` ${text.essential(target.essential.held, target.essential.total)}`}
@@ -186,7 +186,7 @@ export function Insights({ report, lang }: { report: Report; lang: Lang }) {
               <ol className="grow">
                 {target.learn.map((skill) => (
                   <li key={skill.id}>
-                    <span>{skill.name}</span>
+                    <span>{label(skill, lang)}</span>
                     <span className="muted">
                       {[skill.essential ? text.essentialMark : null, skill.near ? text.near(skill.near) : null].filter(Boolean).join(" · ")}
                     </span>
@@ -203,7 +203,7 @@ export function Insights({ report, lang }: { report: Report; lang: Lang }) {
               <ol className="grow">
                 {target.raise.map((skill) => (
                   <li key={skill.id}>
-                    <span>{skill.name}</span>
+                    <span>{label(skill, lang)}</span>
                     <span className="muted">{text.level(skill.level)}</span>
                   </li>
                 ))}
@@ -214,7 +214,7 @@ export function Insights({ report, lang }: { report: Report; lang: Lang }) {
             <>
               <h3>{text.have}</h3>
               <p className="held">
-                {target.have.map((skill) => (skill.level ? `${skill.name} (${text.level(skill.level)})` : skill.name)).join(" · ")}
+                {target.have.map((skill) => (skill.level ? `${label(skill, lang)} (${text.level(skill.level)})` : label(skill, lang))).join(" · ")}
               </p>
             </>
           )}

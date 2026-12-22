@@ -67,7 +67,7 @@ async function JobView({ params, searchParams }: Pick<PageProps<"/jobs/[id]">, "
         {lang === "ko" && found.ko && <p className="muted">{found.name}</p>}
         {found.group && (
           <p className="muted small">
-            {text.jobs.group}: {found.group}
+            {text.jobs.group}: {(lang === "ko" && found.group_ko) || found.group}
             {found.isco ? ` (ISCO-08 ${found.isco})` : ""}
           </p>
         )}

@@ -4,7 +4,8 @@ import { cacheLife } from "next/cache";
 import postgres from "postgres";
 import type { Report } from "@/app/report";
 import { findOccupations, insightsFor, type AiPaths } from "./insightsStore";
-import { findKo, koName } from "./koOccupations";
+import { findKo } from "./koOccupations";
+import { koGroup, koOccupation, searchKo, withKo } from "./koNames";
 
 // How many of the occupation's skills stand for it on the page, and how many feed job fit.
 export const JOB_TOP_SKILLS = 7;
@@ -15,7 +16,8 @@ const ASSUMED_YEARS = 5;
 export type Job = {
   id: string;
   name: string; // English name from the map
-  ko?: string; // Korean name, where lib/koOccupations.ts has one
+  ko?: string; // Korean name, where lib/koNames.ts has one
+  group_ko?: string;
   description: string;
   isco?: string;
   group?: string;
@@ -48,7 +50,7 @@ export async function job(id: string): Promise<Job | null> {
     const top = shares.slice(0, JOB_TOP_SKILLS);
     const topTotal = top.reduce((sum, skill) => sum + skill.share, 0) || 1;
     const isco = (row.isco_code as string | null) ?? undefined;
-    const report: Report = {
+    const report: Report = withKo({
       job_titles: [row.name_en],
       statements: 0,
       matched_statements: 0,
@@ -66,11 +68,12 @@ export async function job(id: string): Promise<Job | null> {
       other_occupations: 0,
       skills: top.map((skill) => ({ ...skill, share: skill.share / topTotal, evidence: [] })),
       skill_profile: shares,
-    };
+    });
     return {
       id: row.id,
       name: row.name_en,
-      ...(koName(row.id) ? { ko: koName(row.id) } : {}),
+      ...(koOccupation(row.id) ? { ko: koOccupation(row.id) } : {}),
+      ...(koGroup(isco) ? { group_ko: koGroup(isco) } : {}),
       description: row.description ?? "",
       ...(isco ? { isco } : {}),
       ...(row.group_name ? { group: row.group_name } : {}),
@@ -105,10 +108,11 @@ export async function searchJobs(query: string, limit = 12): Promise<JobHit[]> {
   const q = query.trim().slice(0, 60);
   if (!q) return [];
   const hits: JobHit[] = findKo(q, limit).map((entry) => ({ id: entry.id, name: entry.en, ko: entry.ko }));
+  for (const found of searchKo(q, limit)) if (!hits.some((hit) => hit.id === found.id)) hits.push(found);
   if (/[a-z]/i.test(q) && process.env.DATABASE_URL) {
     try {
       for (const found of await findOccupations(q, limit)) {
-        if (!hits.some((hit) => hit.id === found.id)) hits.push({ ...found, ...(koName(found.id) ? { ko: koName(found.id) } : {}) });
+        if (!hits.some((hit) => hit.id === found.id)) hits.push({ ...found, ...(koOccupation(found.id) ? { ko: koOccupation(found.id) } : {}) });
       }
     } catch (error) {
       console.error("job search failed", error);

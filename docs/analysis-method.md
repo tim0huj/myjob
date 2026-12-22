@@ -128,8 +128,13 @@ occupations and no thresholds. So the scores are MYJOB's own estimates:
   of the four types, the largest type as the headline, and three scores out of 100 (AI exposure,
   need for a person, room for demand to grow). Occupations without an ISCO code are left out.
   Reports made before the code was stored are read from the name of their ISCO sub-major group.
-- Skills are read from their names with word lists, in this order: hands-on, stays with people,
-  AI can do much of it, otherwise stronger with AI.
+- Skills are read from their names with word lists, in this order: stays with people,
+  hands-on, AI can do much of it, otherwise stronger with AI. Since version 2026-12-22.1, work
+  done on screens (software, data, models, databases, online) is never read as hands-on, and
+  words like "customer", "patient" or "regulations" count as people work only when the skill is
+  not itself digital work: "build predictive models" and "customer segmentation" are now
+  "stronger with AI", not hands-on or people work. Of the 3,000 most listed skills, 235 come out
+  hands-on, 361 people, 167 AI-heavy and 2,237 stronger with AI.
 
 Limits: the scores are judgement, not measurement, and were not checked against OpenAI's own
 classification (not public). Of the 436 ISCO unit groups 9% come out as high risk, 25% as
@@ -237,3 +242,16 @@ careers (`web/lib/contribution.ts`, tables `data_total`, `data_occupation`, `dat
 - Reasons and evidence are written in English whatever the page language.
 - Levels are an estimate from documents, corrected by the survey when it is filled in; not an assessment.
 - Text search for candidates is slow (2 to 4 s per query) and noisy.
+
+## Korean names (2026-12-22)
+
+Korean pages show Korean names for occupations, occupation groups and skills where MYJOB has one,
+and the English name otherwise. The analysis itself always runs on the English map; names are
+added only for display (`web/lib/koNames.ts`, a `ko` field next to each English name).
+
+- Hand-written, always used first: about 100 commonly searched job titles (`web/lib/koOccupations.ts`)
+  and the ISCO-08 major and sub-major groups (`web/i18n/ko/groups.json`).
+- Machine-written for the rest of the map: `web/i18n/ko/occupations.json` and `skills.json`, made by
+  `web/scripts/translate-ko.ts` (workflow `Load taxonomy`, task `translate-ko`). It sends only names
+  that are still missing, in batches of 150, and pushes the result to the branch `ko-names` for review.
+  The Korean search on /jobs also searches these names.

@@ -1,5 +1,6 @@
 // Reads what lib/insights.ts needs from the map and the pins.
 import postgres from "postgres";
+import { insightsKo } from "./koNames";
 import type { Report } from "@/app/report";
 import {
   carriedBy,
@@ -25,7 +26,7 @@ import { choosePaths, type Candidate } from "./aiPaths";
 
 const connect = () => postgres(process.env.DATABASE_URL!, { max: 1, prepare: false, idle_timeout: 5, connect_timeout: 15 });
 
-export type FitRow = Fit & { id: string; name: string; years?: number; share?: number };
+export type FitRow = Fit & { id: string; name: string; ko?: string; years?: number; share?: number };
 export type SimilarPin = {
   id: string;
   color: string;
@@ -39,6 +40,7 @@ export type SimilarPin = {
 export type AiPath = {
   id: string;
   name: string;
+  ko?: string;
   fit: number;
   skills: number; // how much of the person's skills it uses (the skills half of the fit)
   type: AiType;
@@ -199,7 +201,7 @@ export async function insightsFor(report: Report, targetId: string | null, ownPi
     }
 
     const ai = await aiPaths(sql, report, rated, isco, profile, skillLinks);
-    return { own, others, target, ...(await comparePins(sql, mixOf(report), new Set(ownPins))), ai };
+    return insightsKo({ own, others, target, ...(await comparePins(sql, mixOf(report), new Set(ownPins))), ai });
   } finally {
     await sql.end({ timeout: 5 }).catch(() => {});
   }

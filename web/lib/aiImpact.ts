@@ -6,7 +6,7 @@
 // examples OpenAI names (data entry clerks, lawyers, tutors, electricians, ...) were used
 // as anchors.
 
-export const AI_IMPACT_VERSION = "2026-12-18.1";
+export const AI_IMPACT_VERSION = "2026-12-22.1";
 
 export const AI_TYPES = ["risk", "reorganize", "grow", "steady"] as const;
 // risk: high automation risk · reorganize: the job stays, the work changes ·
@@ -211,28 +211,41 @@ const HANDS = word(
     "manual dexterity|stamina|physical",
 );
 const PEOPLE = word(
-  "lead |leading|leadership|team|negotiat|coach|mentor|teach|train (?:employees|staff)|counsel|care |caring|patient|customer|client|stakeholder|" +
-    "persua|motivat|supervis|collaborat|liais|relationship|interview|advis|public speaking|empath|conflict|sell |selling|social perceptiveness|" +
-    "service orientation|active listening|speaking|instructing|recruit|complian|legal|law |regulat|audit|ethic|safety|approve|accountab|" +
-    "quality assurance|decision",
+  "lead |leading|leadership|team|negotiat|coach|mentor|teach|train (?:employees|staff)|counsel|care |caring|" +
+    "persua|motivat|supervis|collaborat|liais|relationship|relations(?![a-z])|interview|advis|public speaking|empath|conflict|sell |selling|social perceptiveness|" +
+    "service orientation|active listening|speaking|instructing|recruit|ethic|approve|accountab",
 );
+// Words that point to people or responsibility only when the skill is not itself digital work
+// ("customer service" is people work; "customer segmentation" and "patient record software" are not).
+const PEOPLE_WEAK = word("patient|customer|client|stakeholder|complian|legal|law |regulat|audit|safety|quality assurance|decision");
+// Work done on screens: never hands-on, and the weak people words above do not count for it.
+// "physical" keeps things like "build a product's physical model" hands-on.
+const DIGITAL = word(
+  "software|database|data(?![a-z])|data |dataset|digital|online|computer|website|web |internet|e-commerce|spreadsheet|" +
+    "(?:predictive|statistical|financial|data|machine learning|business) model|models|algorithm|analytic|segment|" +
+    "machine learning|artificial intelligence|programming|cloud|electronic (?:medical|health)? ?record|information system|erp|crm",
+);
+const PHYSICAL = word("physical|by hand|manual");
 const AI = word(
   "writ(?:e|ing)|draft|translat|summar|transcri|proofread|typ(?:e|ing) |data entry|record|bookkeep|calculat|schedul|" +
     "document|report|filing|invoice|spreadsheet|sql|python|java|javascript|typescript|c\\+\\+|c#|html|css|php|programming|scripting|" +
     "coding|query language|compile|correspondence|clerical|reading comprehension|search(?:ing)? (?:for|databases)|gather data",
 );
 
-// Read from the skill's name alone, in this order: hands, people, ai, otherwise "with".
+// Read from the skill's name alone, in this order: people, hands, ai, otherwise "with".
+// Digital work is never hands-on ("build predictive models", "install software").
 export function skillAiKind(name: string): SkillAiKind {
   const text = ` ${name.toLowerCase()} `;
-  if (HANDS.test(text)) return "hands";
+  const digital = DIGITAL.test(text) && !PHYSICAL.test(text);
   if (PEOPLE.test(text)) return "people";
+  if (!digital && HANDS.test(text)) return "hands";
+  if (!digital && PEOPLE_WEAK.test(text)) return "people";
   if (AI.test(text)) return "ai";
   return "with";
 }
 
 // --- A person's report ------------------------------------------------------------------
-export type AiOccupation = { id: string; name: string; share: number; impact: AiImpact };
+export type AiOccupation = { id: string; name: string; ko?: string; share: number; impact: AiImpact };
 export type AiIndicator = {
   // 0 to 100, weighted by the share of each occupation in the career.
   exposure: number;
@@ -243,13 +256,13 @@ export type AiIndicator = {
   type: AiType;
   covered: number; // the part of the career whose occupations could be read (0 to 1)
   occupations: AiOccupation[];
-  skills: { id: string; name: string; kind: SkillAiKind }[];
+  skills: { id: string; name: string; ko?: string; kind: SkillAiKind }[];
 };
 
 type ReportLike = {
-  occupations: { id: string; name: string; share: number; isco?: string; group?: string }[];
-  minor_occupations?: { id: string; name: string; share: number; isco?: string; group?: string }[];
-  skills: { id: string; name: string }[];
+  occupations: { id: string; name: string; ko?: string; share: number; isco?: string; group?: string }[];
+  minor_occupations?: { id: string; name: string; ko?: string; share: number; isco?: string; group?: string }[];
+  skills: { id: string; name: string; ko?: string }[];
 };
 
 // The AI indicator of a report. Null when none of its occupations has a known group.
@@ -257,7 +270,7 @@ export function aiIndicator(report: ReportLike): AiIndicator | null {
   const occupations: AiOccupation[] = [];
   for (const item of [...report.occupations, ...(report.minor_occupations ?? [])]) {
     const impact = impactOfOccupation(item);
-    if (impact && item.share > 0) occupations.push({ id: item.id, name: item.name, share: item.share, impact });
+    if (impact && item.share > 0) occupations.push({ id: item.id, name: item.name, ...(item.ko ? { ko: item.ko } : {}), share: item.share, impact });
   }
   const covered = occupations.reduce((sum, item) => sum + item.share, 0);
   if (covered <= 0) return null;
@@ -275,6 +288,6 @@ export function aiIndicator(report: ReportLike): AiIndicator | null {
     type,
     covered: Math.min(1, covered),
     occupations,
-    skills: report.skills.map((skill) => ({ id: skill.id, name: skill.name, kind: skillAiKind(skill.name) })),
+    skills: report.skills.map((skill) => ({ id: skill.id, name: skill.name, ...(skill.ko ? { ko: skill.ko } : {}), kind: skillAiKind(skill.name) })),
   };
 }

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { fail, overLimit } from "@/lib/access";
 import { findOccupations, insightsFor } from "@/lib/insightsStore";
+import { koOccupation } from "@/lib/koNames";
 import { ReportShape } from "@/lib/shared";
 
 const Body = z.object({
@@ -34,7 +35,7 @@ export async function GET(request: Request) {
   try {
     const over = await overLimit(request, "lookup");
     if (over) return fail(429, over);
-    return Response.json({ occupations: await findOccupations(query) });
+    return Response.json({ occupations: (await findOccupations(query)).map((item) => (koOccupation(item.id) ? { ...item, ko: koOccupation(item.id) } : item)) });
   } catch (error) {
     console.error("occupation lookup failed", error);
     return fail(500, "database");

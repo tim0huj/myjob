@@ -1,3 +1,4 @@
+import { label } from "@/app/report";
 import { t, type Lang } from "@/app/text";
 import type { AiPaths as Data } from "@/lib/insightsStore";
 import { AI_COLOR } from "./AiImpactCard";
@@ -32,7 +33,7 @@ export function AiPaths({ data, lang, busy = false, onPlan, note }: { data: Data
           {data.paths.map((path) => (
             <li key={path.id} style={{ "--ai": AI_COLOR[path.type] } as React.CSSProperties}>
               <div className="bar-head">
-                <strong>{path.name}</strong>
+                <strong>{label(path, lang)}</strong>
                 <span className="ai-chip">{types[path.type].name}</span>
               </div>
               <p className="overlap">
@@ -61,7 +62,7 @@ export function AiPaths({ data, lang, busy = false, onPlan, note }: { data: Data
                   <span className="label" style={{ border: 0, padding: 0 }}>{text.add}:</span>
                   {path.learn.map((skill) => (
                     <span key={skill.id}>
-                      + {skill.name}
+                      + {label(skill, lang)}
                       {skill.near && <em>{text.near(skill.near)}</em>}
                     </span>
                   ))}

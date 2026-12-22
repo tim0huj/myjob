@@ -16,9 +16,9 @@ on:
         default: latest
         required: true
       task:
-        description: "load = rebuild the map, restore = publish an old version again, analyze = run the sample analysis, schema = only apply db/schema.sql, usage = time and tokens of the site's recent analyses (free), insights = job fit, skill growth and similar pins for the sample report (free), shrink = empty the unused raw source table and give unused space back"
+        description: "load = rebuild the map, restore = publish an old version again, analyze = run the sample analysis, schema = only apply db/schema.sql, usage = time and tokens of the site's recent analyses (free), insights = job fit, skill growth and similar pins for the sample report (free), shrink = empty the unused raw source table and give unused space back, translate-ko = Korean names for occupations and skills (Claude API, costs money; pushes branch ko-names)"
         type: choice
-        options: [load, restore, analyze, schema, shrink, insights, usage]
+        options: [load, restore, analyze, schema, shrink, insights, usage, translate-ko]
         default: load
       version:
         description: "restore only: the version number to publish again"
@@ -28,6 +28,14 @@ on:
         type: choice
         options: [tuned, baseline]
         default: tuned
+      model:
+        description: "translate-ko only: the model that writes the Korean names"
+        type: choice
+        options: [claude-opus-5-5, claude-haiku-5-5]
+        default: claude-opus-5-5
+      limit:
+        description: "translate-ko only: at most this many names of each kind (empty = all)"
+        required: false
 
 permissions:
   contents: read
@@ -247,6 +255,50 @@ jobs:
       - name: Insights for the sample report
         working-directory: web
         run: npx tsx scripts/insights.ts app/samples/en.json
+
+  # Writes Korean names for the map's occupations and skills (web/scripts/translate-ko.ts) and
+  # pushes them to the branch ko-names, for a pull request. Only missing names are sent.
+  # Needs DATABASE_URL and ANTHROPIC_API_KEY; costs money.
+  translate-ko:
+    if: github.event_name == 'workflow_dispatch' && inputs.task == 'translate-ko'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write # to push the branch ko-names
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      MODEL: ${{ inputs.model }}
+      LIMIT: ${{ inputs.limit }}
+    steps:
+      - name: Check secrets
+        run: |
+          for name in DATABASE_URL ANTHROPIC_API_KEY; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The repository secret $name is not set."
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install web app
+        working-directory: web
+        run: npm ci
+      - name: Translate names
+        working-directory: web
+        run: npx tsx scripts/translate-ko.ts model="$MODEL" ${LIMIT:+limit=$LIMIT}
+      - name: Push branch ko-names
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B ko-names
+          git add web/i18n/ko
+          if git diff --cached --quiet; then echo "No new names."; exit 0; fi
+          git commit -m "Add Korean occupation and skill names ($MODEL)"
+          git push --force origin ko-names
 
   # Puts an old version of the map back: downloads its snapshot from the release
   # map-vN and publishes it as a new version with the old content.
