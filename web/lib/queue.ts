@@ -95,14 +95,14 @@ export const matches = (secret: string, stored: string) => {
 // as soon as the analysis has run.
 const key = () => createHash("sha256").update(`queue-key|${process.env.QUEUE_KEY || process.env.DATABASE_URL}`).digest();
 
-export function seal(documents: InputDocument[]): Buffer {
+export function seal(value: unknown): Buffer {
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key(), iv);
-  const body = Buffer.concat([cipher.update(JSON.stringify(documents), "utf8"), cipher.final()]);
+  const body = Buffer.concat([cipher.update(JSON.stringify(value), "utf8"), cipher.final()]);
   return Buffer.concat([iv, cipher.getAuthTag(), body]);
 }
 
-export function open(sealed: Buffer): InputDocument[] {
+export function open<T = InputDocument[]>(sealed: Buffer): T {
   const decipher = createDecipheriv("aes-256-gcm", key(), sealed.subarray(0, 12));
   decipher.setAuthTag(sealed.subarray(12, 28));
   return JSON.parse(Buffer.concat([decipher.update(sealed.subarray(28)), decipher.final()]).toString("utf8"));
@@ -273,6 +273,33 @@ export class Queue {
       WHERE id = ${id}`;
     await this.countDay(ok ? "processed" : "failed", ok ? Math.round(waited) : 0);
     return true;
+  }
+
+  // Asks to be emailed when the result is ready. The address and the ticket's secret
+  // (needed for the link in the email) are kept sealed and deleted once it is sent.
+  // Answers "later", "now" (already finished: send at once) or null (wrong ticket).
+  async notifyAt(ticket: Ticket, email: string): Promise<"later" | "now" | null> {
+    const [row] = await this.sql`SELECT token_hash, status FROM analysis_queue WHERE id = ${ticket.id}`;
+    if (!row || !matches(ticket.secret, row.token_hash)) return null;
+    await this.sql`UPDATE analysis_queue SET notify = ${seal({ email, secret: ticket.secret })} WHERE id = ${ticket.id}`;
+    return row.status === "waiting" || row.status === "running" ? "later" : "now";
+  }
+
+  // Once a request has its final result: who asked to be told, taken out of the row.
+  async takeNotify(id: string): Promise<{ email: string; secret: string; lang: "en" | "ko"; ok: boolean } | null> {
+    const [row] = await this.sql`
+      UPDATE analysis_queue AS q SET notify = NULL
+      FROM (SELECT id, notify FROM analysis_queue WHERE id = ${id} AND notify IS NOT NULL
+              AND status IN ('done', 'failed') FOR UPDATE) AS old
+      WHERE q.id = old.id
+      RETURNING old.notify, q.lang, q.status`;
+    if (!row) return null;
+    try {
+      const { email, secret } = open<{ email: string; secret: string }>(row.notify);
+      return { email, secret, lang: row.lang === "ko" ? "ko" : "en", ok: row.status === "done" };
+    } catch {
+      return null;
+    }
   }
 
   // For the owner and the front page: the line as it stands now, nothing personal.

@@ -427,3 +427,6 @@ CREATE TABLE IF NOT EXISTS queue_day (
     wait_minutes BIGINT NOT NULL DEFAULT 0
 );
 ALTER TABLE queue_day ENABLE ROW LEVEL SECURITY;
+-- Asked to be emailed when the result is ready: the address and the ticket's secret,
+-- encrypted like the documents and deleted as soon as the email is sent.
+ALTER TABLE analysis_queue ADD COLUMN IF NOT EXISTS notify BYTEA;

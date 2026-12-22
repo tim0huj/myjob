@@ -107,3 +107,15 @@ export async function deleteShared(id: string, token: string) {
     await sql.end({ timeout: 5 });
   }
 }
+
+// Whether this browser made the shared report (it holds the delete token).
+export async function sharedOwned(id: string, token: string) {
+  if (!z.uuid().safeParse(id).success) return false;
+  const sql = connect();
+  try {
+    const rows = await sql`SELECT 1 FROM shared_report WHERE id = ${id} AND delete_token = ${token}`;
+    return rows.length > 0;
+  } finally {
+    await sql.end({ timeout: 5 });
+  }
+}
