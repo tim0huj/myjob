@@ -60,6 +60,23 @@ shows the full report when it is ready.
 - How long the line gets: table `queue_day` (joined, peak waiting, run, failed, turned away, total wait minutes per day),
   printed by the workflow task `usage`. `GET /api/queue` answers the line as it stands now.
 
+## Email (results and report links)
+
+No accounts, so email is the way a result reaches someone later (`lib/email.ts`). Set one provider key in Vercel:
+
+- `BREVO_API_KEY` (recommended: free plan 300 emails a day) or `RESEND_API_KEY` (free plan 100 a day).
+- `EMAIL_FROM`, default `MYJOB <results@myjobmap.io>`. The domain must be verified with the provider (DNS records).
+- `SITE_URL`, default `https://myjobmap.io`, used for links in emails.
+
+Without a key the email boxes do not show. Two emails exist:
+
+- Waiting in line: "Email me" stores the address and the ticket's secret encrypted in `analysis_queue.notify`; when the result
+  is final the worker sends the private link and deletes them (`POST /api/queue/<id>`).
+- A shared report: "Send this link to my email" sends `/r/<id>` once and stores nothing (`POST /api/share/email`, only the
+  browser holding the share's delete token can ask).
+- Limits: `EMAILS_PER_DAY` 90 report-link emails site-wide (the line takes at most 200 a day), `EMAILS_PER_VISITOR_PER_DAY` 5,
+  `QUEUE_EMAILS_PER_VISITOR_PER_DAY` 5.
+
 ## The full map and pins
 
 `/map` draws every occupation that has coordinates (`GET /api/map`, from `occupation.map_x` and `map_y`) and the pins on top (`GET /api/pins`).

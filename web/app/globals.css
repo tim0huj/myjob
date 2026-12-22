@@ -688,3 +688,10 @@ button.fit .track, button.fit .bar { display: block; }
 .queued .ticket button { justify-self: start; }
 .queued .pins-invite { display: grid; gap: 10px; padding-top: 6px; }
 .queued > button.quiet { justify-self: start; }
+
+/* "Send the link by email" (queued result, shared report) */
+.mail { display: grid; gap: 8px; margin-top: 12px; }
+.mail label { display: grid; gap: 6px; }
+.mail input { max-width: 360px; padding: 12px 14px; font: inherit; color: var(--text-primary); background: var(--page); border: 1px solid var(--line); border-radius: 10px; }
+.mail button { justify-self: start; }
+.ticket .mail { margin-top: 0; }

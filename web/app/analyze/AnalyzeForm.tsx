@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Insights } from "@/components/Insights";
 import { PinMe, PINS_KEY } from "@/components/PinMe";
 import { PhotoPicker, type Photo } from "@/components/PhotoPicker";
@@ -99,9 +99,11 @@ type Props = {
   codeRequired: boolean;
   // Arriving from the front page with a resume just dropped there: start at once.
   autoStart: boolean;
+  // Whether the site can send email (lib/email.ts); the email boxes show only then.
+  emailOn: boolean;
 };
 
-export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
+export function AnalyzeForm({ lang, codeRequired, autoStart, emailOn }: Props) {
   const text = t(lang).form;
   const pdf = t(lang).pdf;
   const router = useRouter();
@@ -124,7 +126,12 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
   const [consent, setConsent] = useState(false);
   const [improve, setImprove] = useState(false);
   const [sharing, setSharing] = useState(false);
-  const [shared, setShared] = useState<{ url: string; kept: boolean } | null>(null);
+  const [shared, setShared] = useState<{ url: string; kept: boolean; id: string; token: string } | null>(null);
+  // Sending a link by email (the queued result, or a shared report): the address typed and what happened.
+  const [email, setEmail] = useState("");
+  const [mailing, setMailing] = useState(false);
+  const [mailed, setMailed] = useState<string | null>(null);
+  const [mailError, setMailError] = useState<ErrorKey | null>(null);
   const [copied, setCopied] = useState(false);
   const [erased, setErased] = useState<"done" | "failed" | null>(null);
   const hasFiles = Object.keys(files).length > 0;
@@ -434,6 +441,63 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
     }
   }
 
+  // Sends (or, for a queued result, arranges) an email with the link.
+  async function mailLink(event: FormEvent) {
+    event.preventDefault();
+    const to = email.trim();
+    if (!to) return;
+    setMailing(true);
+    setMailError(null);
+    try {
+      const response = shared
+        ? await fetch("/api/share/email", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: shared.id, token: shared.token, email: to, lang }),
+          })
+        : ticket
+          ? await fetch(`/api/queue/${ticket.id}`, {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "x-queue-secret": ticket.secret },
+              body: JSON.stringify({ email: to }),
+            })
+          : null;
+      if (!response) return;
+      const body = await response.json().catch(() => ({}));
+      if (!response.ok) return setMailError(body.error === "invalid" ? "email_failed" : known(body.error ?? "email_failed"));
+      setMailed(to);
+      setEmail("");
+    } catch {
+      setMailError("connection");
+    } finally {
+      setMailing(false);
+    }
+  }
+
+  const mailForm = (label: string, button: string, note: string, done: string | null) => (
+    <form className="mail" onSubmit={mailLink}>
+      {done ? (
+        <p role="status">{done}</p>
+      ) : (
+        <>
+          <label>
+            <span className="label">{label}</span>
+            <input type="email" required autoComplete="email" value={email} onChange={(event) => setEmail(event.target.value)} />
+          </label>
+          <button type="submit" className="quiet" disabled={mailing}>
+            {mailing ? text.share.emailSending : button}
+          </button>
+          <p className="muted">{note}</p>
+        </>
+      )}
+      {mailError && (
+        <p className="error" role="alert">
+          {text.errors[mailError]}
+        </p>
+      )}
+    </form>
+  );
+
   async function leaveQueue() {
     if (!ticket) return;
     const ok = await fetch(`/api/queue/${ticket.id}`, { method: "DELETE", headers: { "x-queue-secret": ticket.secret } })
@@ -531,7 +595,9 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
       forgetInterview();
       await clearTemp().catch(() => {});
       setFiles({});
-      setShared({ url: `${window.location.origin}/r/${body.id}`, kept: consent });
+      setShared({ url: `${window.location.origin}/r/${body.id}`, kept: consent, id: body.id, token: body.token });
+      setMailed(null);
+      setMailError(null);
     } catch {
       setError("failed");
     } finally {
@@ -653,6 +719,12 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
               {linkCopied ? text.queue.copied : text.queue.copy}
             </button>
           </div>
+          {emailOn && (
+          <div className="ticket">
+            <h2>{text.queue.emailTitle}</h2>
+            {mailForm(text.queue.emailLabel, text.queue.emailButton, text.queue.emailNote, mailed && text.queue.emailSaved(mailed))}
+          </div>
+          )}
           <div className="pins-invite">
             <p>{text.queue.pins}</p>
             <a className="button" href={`/map?lang=${lang}`}>
@@ -853,6 +925,7 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
                 >
                   {copied ? text.share.copied : text.share.copy}
                 </button>
+                {emailOn && mailForm(text.share.emailLabel, text.share.emailButton, text.share.emailNote, mailed && text.share.emailSent(mailed))}
               </>
             ) : (
               <>

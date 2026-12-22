@@ -1,8 +1,9 @@
 import { after } from "next/server";
 import { z } from "zod";
-import { fail } from "@/lib/access";
+import { fail, overLimit } from "@/lib/access";
+import { emailConfigured } from "@/lib/email";
 import { Queue } from "@/lib/queue";
-import { kick } from "@/lib/queueWorker";
+import { kick, tell } from "@/lib/queueWorker";
 
 const Id = z.uuid();
 const Secret = z.string().min(10).max(100);
@@ -30,6 +31,31 @@ export async function GET(request: Request, { params }: RouteContext<"/api/queue
     return Response.json(status, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("queue status failed", error);
+    return fail(503, "database");
+  } finally {
+    await queue.close();
+  }
+}
+
+const Notify = z.object({ email: z.email().max(254) });
+
+// "Email me when it is ready": keeps the address (sealed) until the result is final,
+// or sends at once if it already is.
+export async function POST(request: Request, { params }: RouteContext<"/api/queue/[id]">) {
+  const found = ticket(request, (await params).id);
+  const body = Notify.safeParse(await request.json().catch(() => null));
+  if (!found || !body.success) return fail(400, "invalid");
+  if (!process.env.DATABASE_URL || !emailConfigured()) return fail(503, "not_configured");
+  const queue = new Queue();
+  try {
+    const over = await overLimit(request, "notify");
+    if (over) return fail(429, over);
+    const when = await queue.notifyAt(found, body.data.email);
+    if (!when) return fail(404, "not_found");
+    if (when === "now") await tell(queue, found.id);
+    return Response.json({ saved: true });
+  } catch (error) {
+    console.error("queue email request failed", error);
     return fail(503, "database");
   } finally {
     await queue.close();
