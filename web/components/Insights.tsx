@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { label, type Report } from "@/app/report";
 import { t, type Lang } from "@/app/text";
 import type { FitRow, Insights as Data } from "@/lib/insightsStore";
+import { affiliateOn } from "@/lib/monetize";
 import { AiPaths } from "./AiPaths";
+import { CourseLinks } from "./CourseLinks";
 import { readOwnPins } from "./PinMe";
 
 type Text = ReturnType<typeof t>["insights"];
@@ -190,9 +192,11 @@ export function Insights({ report, lang }: { report: Report; lang: Lang }) {
                     <span className="muted">
                       {[skill.essential ? text.essentialMark : null, skill.near ? text.near(skill.near) : null].filter(Boolean).join(" · ")}
                     </span>
+                    <CourseLinks skill={skill.name} label={t(lang).money.courses.label} />
                   </li>
                 ))}
               </ol>
+              {affiliateOn() && <p className="muted small">{t(lang).money.courses.disclosure}</p>}
             </>
           ) : (
             <p className="empty">{text.nothingToLearn}</p>

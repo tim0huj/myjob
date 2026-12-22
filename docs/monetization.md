@@ -23,22 +23,22 @@ Consent: turn on AdSense → Privacy & messaging → European regulations messag
 own certified consent tool). Without it, visitors from the EEA, UK and Switzerland only
 get limited ads.
 
-## 2. Affiliate course links — "Skills to add" in AI career paths
+## 2. Recommended courses — "Skills to add"
 
-Each skill to add gets course-search links on the learning sites that have a tracking
-link set (`components/CourseLinks.tsx`, `lib/monetize.ts`). Links carry
-`rel="sponsored"` and a disclosure line is shown.
+Every skill to add (AI career paths, and the skill plan under job fit) gets course
+searches on **Coursera, edX and DataCamp** (`components/CourseLinks.tsx`,
+`lib/monetize.ts`). They are plain links now and become affiliate links when a value is set:
 
-| Variable | Network |
+| Variable | Program |
 |---|---|
-| `NEXT_PUBLIC_AFFILIATE_COURSERA` | Impact (15–45%, 30-day cookie) |
-| `NEXT_PUBLIC_AFFILIATE_UDEMY` | Udemy affiliate program (Impact) |
-| `NEXT_PUBLIC_AFFILIATE_EDX` | Impact |
-| `NEXT_PUBLIC_AFFILIATE_LINKEDIN` | LinkedIn Learning, if accepted |
+| `NEXT_PUBLIC_AFFILIATE_COURSERA` | Coursera affiliate program (15–45%, 30-day cookie) |
+| `NEXT_PUBLIC_AFFILIATE_EDX` | edX affiliate program |
+| `NEXT_PUBLIC_AFFILIATE_DATACAMP` | DataCamp affiliate program |
 
-Paste the network's general tracking link for the site (e.g. `https://imp.i123.net/c/…/…/…`).
-The site adds `?u=<course search address>`, which Impact links follow. For a network
-that works differently, write `{url}` where the destination goes.
+A value can be: a tracking link with `{url}` where the course address goes; a tracking
+link without it (Impact style, the course address is added as `u`); or only parameters
+such as `utm_source=myjob&ref=123`, which are added to the course address. Once any is
+set, affiliate links carry `rel="sponsored"` and a disclosure line is shown.
 
 ## 3. Paid "skip the line" (Polar)
 

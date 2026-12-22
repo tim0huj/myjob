@@ -1,6 +1,7 @@
 // Revenue features, each off until its account exists (docs/monetization.md):
 //   1. Ads (Google AdSense) on the public occupation pages only, never on a report.
-//   2. Affiliate course links next to "skills to add" in the AI career paths.
+//   2. Recommended courses (Coursera, edX, DataCamp) for each skill to add, affiliate
+//      links once the programs accept the site.
 //   3. A paid "skip the line" for a queued analysis (lib/pay.ts, Polar checkout).
 // Ads and course links are read at build time (NEXT_PUBLIC_*), so changing them
 // needs a new deployment, which Vercel does when an environment variable is saved
@@ -26,48 +27,57 @@ export function adsTxt(client: string) {
 }
 
 // ---------------------------------------------------------------------------
-// 2. Affiliate course links
+// 2. Recommended courses (affiliate links once the programs accept the site)
 
-export type CourseSite = { id: "coursera" | "udemy" | "edx" | "linkedin"; name: string };
-export type CourseLink = CourseSite & { href: string };
+export type CourseSite = { id: "coursera" | "edx" | "datacamp"; name: string };
+export type CourseLink = CourseSite & { href: string; affiliate: boolean };
 
 const SITES: (CourseSite & { search: (q: string) => string; env: string })[] = [
   { id: "coursera", name: "Coursera", env: "NEXT_PUBLIC_AFFILIATE_COURSERA", search: (q) => `https://www.coursera.org/search?query=${encodeURIComponent(q)}` },
-  { id: "udemy", name: "Udemy", env: "NEXT_PUBLIC_AFFILIATE_UDEMY", search: (q) => `https://www.udemy.com/courses/search/?q=${encodeURIComponent(q)}` },
   { id: "edx", name: "edX", env: "NEXT_PUBLIC_AFFILIATE_EDX", search: (q) => `https://www.edx.org/search?q=${encodeURIComponent(q)}` },
-  { id: "linkedin", name: "LinkedIn Learning", env: "NEXT_PUBLIC_AFFILIATE_LINKEDIN", search: (q) => `https://www.linkedin.com/learning/search?keywords=${encodeURIComponent(q)}` },
+  { id: "datacamp", name: "DataCamp", env: "NEXT_PUBLIC_AFFILIATE_DATACAMP", search: (q) => `https://www.datacamp.com/search?q=${encodeURIComponent(q)}` },
 ];
 
-// Each variable holds the tracking link the affiliate network gives for that site.
-// Impact links (Coursera, Udemy, edX, LinkedIn Learning are all on Impact) send the
-// visitor on to the page named in their "u" parameter, which is how a course search
-// is reached. A link written with "{url}" has the search address put there instead,
-// for networks that work differently. Sites without a variable are not shown.
+// Course searches for one skill on Coursera, edX and DataCamp. They are plain links until
+// the site's affiliate program gives a tracking link, which goes in that site's variable,
+// in one of three forms:
+//   - a link with "{url}" where the course address goes (any network),
+//   - a tracking link without "{url}" (Impact style): the course address is added as "u",
+//   - only parameters, e.g. "utm_source=myjob&ref=123": added to the course address.
 export function courseLinks(skill: string, env: Record<string, string | undefined> = publicEnv()): CourseLink[] {
   const query = skill.trim();
   if (!query) return [];
-  const links: CourseLink[] = [];
-  for (const site of SITES) {
-    const base = env[site.env]?.trim();
-    if (!base || !/^https:\/\//.test(base)) continue;
+  return SITES.map((site) => {
     const target = site.search(query);
-    let href: string;
-    if (base.includes("{url}")) href = base.replace("{url}", encodeURIComponent(target));
-    else {
-      try {
-        const url = new URL(base);
-        url.searchParams.set("u", target);
-        href = url.toString();
-      } catch {
-        continue;
-      }
-    }
-    links.push({ id: site.id, name: site.name, href });
-  }
-  return links;
+    const tracking = env[site.env]?.trim() ?? "";
+    const href = withTracking(target, tracking);
+    return { id: site.id, name: site.name, href: href ?? target, affiliate: href !== null };
+  });
 }
 
-export const coursesOn = (env: Record<string, string | undefined> = publicEnv()) => courseLinks("x", env).length > 0;
+function withTracking(target: string, tracking: string): string | null {
+  if (!tracking) return null;
+  if (/^https:\/\//.test(tracking)) {
+    if (tracking.includes("{url}")) return tracking.replace("{url}", encodeURIComponent(target));
+    try {
+      const url = new URL(tracking);
+      url.searchParams.set("u", target);
+      return url.toString();
+    } catch {
+      return null;
+    }
+  }
+  if (/^[\w.-]+=[^\s]*$/.test(tracking.split("&")[0])) {
+    const url = new URL(target);
+    for (const [key, value] of new URLSearchParams(tracking)) url.searchParams.set(key, value);
+    return url.toString();
+  }
+  return null;
+}
+
+// Whether any course link earns a commission, which the page must then say.
+export const affiliateOn = (env: Record<string, string | undefined> = publicEnv()) =>
+  courseLinks("x", env).some((link) => link.affiliate);
 
 // Next.js only inlines NEXT_PUBLIC_* values written out in full, so they are listed here.
 function publicEnv(): Record<string, string | undefined> {
@@ -75,8 +85,7 @@ function publicEnv(): Record<string, string | undefined> {
     NEXT_PUBLIC_ADSENSE_CLIENT: process.env.NEXT_PUBLIC_ADSENSE_CLIENT,
     NEXT_PUBLIC_ADSENSE_SLOT_JOB: process.env.NEXT_PUBLIC_ADSENSE_SLOT_JOB,
     NEXT_PUBLIC_AFFILIATE_COURSERA: process.env.NEXT_PUBLIC_AFFILIATE_COURSERA,
-    NEXT_PUBLIC_AFFILIATE_UDEMY: process.env.NEXT_PUBLIC_AFFILIATE_UDEMY,
     NEXT_PUBLIC_AFFILIATE_EDX: process.env.NEXT_PUBLIC_AFFILIATE_EDX,
-    NEXT_PUBLIC_AFFILIATE_LINKEDIN: process.env.NEXT_PUBLIC_AFFILIATE_LINKEDIN,
+    NEXT_PUBLIC_AFFILIATE_DATACAMP: process.env.NEXT_PUBLIC_AFFILIATE_DATACAMP,
   };
 }

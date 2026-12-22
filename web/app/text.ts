@@ -720,7 +720,7 @@ const text = {
     money: {
       ad: "Advertisement",
       courses: {
-        label: "Courses",
+        label: "Recommended courses",
         disclosure: "Course links are affiliate links: if you buy a course, MYJOB may earn a commission at no extra cost to you. It does not change which skills or paths are shown.",
       },
       pay: {
@@ -1469,7 +1469,7 @@ const text = {
     money: {
       ad: "광고",
       courses: {
-        label: "강의",
+        label: "추천 강의",
         disclosure: "강의 링크는 제휴 링크예요. 강의를 구매하면 추가 비용 없이 MYJOB이 수수료를 받을 수 있어요. 보여주는 스킬과 경로에는 영향을 주지 않아요.",
       },
       pay: {

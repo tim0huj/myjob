@@ -703,3 +703,6 @@ button.fit .track, button.fit .bar { display: block; }
 .legal-links a { color: inherit; }
 .legal .card h2 { font-size: 1.05rem; margin: 18px 0 4px; }
 .legal .card p { line-height: 1.6; }
+.grow li { flex-wrap: wrap; }
+.grow li > .course-links { flex-basis: 100%; font-size: 0.8rem; }
+.paths .adds > span { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 4px; }
