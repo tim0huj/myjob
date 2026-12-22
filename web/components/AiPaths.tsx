@@ -6,7 +6,7 @@ const whole = (value: number) => `${Math.round(value * 100)}%`;
 
 // Where the person's skills can take them, toward work AI weighs on less (lib/aiPaths.ts).
 // Shown with the job fit cards; choosing a path opens its full skill plan there.
-export function AiPaths({ data, lang, busy, onPlan }: { data: Data; lang: Lang; busy: boolean; onPlan: (id: string) => void }) {
+export function AiPaths({ data, lang, busy = false, onPlan, note }: { data: Data; lang: Lang; busy?: boolean; onPlan?: (id: string) => void; note?: string }) {
   const text = t(lang).aiPaths;
   const types = t(lang).ai.types;
   const meters = t(lang).ai.meters;
@@ -16,7 +16,7 @@ export function AiPaths({ data, lang, busy, onPlan }: { data: Data; lang: Lang; 
       <h2>
         <span className="spark" aria-hidden="true">✦</span> {text.title}
       </h2>
-      <p className="muted">{text.note(types[from.type].name)}</p>
+      <p className="muted">{note ?? text.note(types[from.type].name)}</p>
       <p className="paths-from">
         <span className="ai-chip" style={{ "--ai": AI_COLOR[from.type] } as React.CSSProperties}>
           {types[from.type].name}
@@ -69,9 +69,11 @@ export function AiPaths({ data, lang, busy, onPlan }: { data: Data; lang: Lang; 
               ) : (
                 <p className="muted">{text.nothingToAdd}</p>
               )}
-              <button type="button" className="quiet" onClick={() => onPlan(path.id)}>
-                {text.plan}
-              </button>
+              {onPlan && (
+                <button type="button" className="quiet" onClick={() => onPlan(path.id)}>
+                  {text.plan}
+                </button>
+              )}
             </li>
           ))}
         </ol>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
 import { AI_COLOR } from "@/components/AiImpactCard";
+import { JobCheck } from "@/components/JobCheck";
 import { ResumeDrop } from "@/components/ResumeDrop";
 import { AI_TYPES } from "@/lib/aiImpact";
 import { mapStats } from "@/lib/stats";
@@ -65,6 +66,7 @@ async function HomePage({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
       <header>
         <p className="brand">MYJOB</p>
         <nav>
+          <Link href={`/jobs?lang=${lang}`}>{text.jobs.link}</Link>
           <Link href={`/samples?lang=${lang}`}>{home.sampleLink}</Link>
           <Link href={`/radar?lang=${lang}`}>{text.radar.link}</Link>
           <Link href={`/map?lang=${lang}`}>{text.mapLink}</Link>
@@ -78,6 +80,15 @@ async function HomePage({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
         <p className="tag">{home.kicker}</p>
         <h1>{home.title}</h1>
         <p className="lead">{home.lead(count(stats.occupations), count(stats.skills))}</p>
+      </section>
+
+      <section className="card quick">
+        <div>
+          <p className="entry-tag">{text.jobs.tag}</p>
+          <h2>{text.jobs.title}</h2>
+          <p className="muted">{text.jobs.lead}</p>
+        </div>
+        <JobCheck lang={lang} />
       </section>
 
       <section className="card entry">
