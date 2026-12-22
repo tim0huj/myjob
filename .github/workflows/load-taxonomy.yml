@@ -304,6 +304,9 @@ jobs:
       - uses: actions/checkout@v4
       - name: Apply schema
         run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/schema.sql
+      # The search functions and their indexes (also applied after every map build).
+      - name: Apply search functions
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f db/search.sql
       - name: Row level security
         run: psql "$DATABASE_URL" -c "SELECT relname, relrowsecurity FROM pg_class WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' ORDER BY 1"
       - name: Columns of analysis_log

@@ -2,6 +2,7 @@
 // the real database, to see where the analysis waits on it. Free: database only.
 //   npx tsx scripts/bench-search.ts
 // Needs DATABASE_URL.
+import postgres from "postgres";
 import { PostgresStore } from "../lib/store";
 
 // Typical statements as the extraction writes them, with their search terms.
@@ -53,12 +54,31 @@ async function main() {
     const full = STATEMENTS.map((s) => s.join("; "));
     const terms = [...new Set(STATEMENTS.flatMap((s) => s.slice(1)))];
     const skills = (q: string) => store.searchSkills(q, 25);
-    // Warm the database cache once so every variant starts equal.
-    await run(store, "warm-up", full, 8, skills);
-    for (const atOnce of [1, 4, 8]) await run(store, "skills: statement + terms (current)", full, atOnce, skills);
-    await run(store, "skills: each search term alone", terms, 8, skills);
-    await run(store, "skills: statement + terms, 3rd time (cache)", full, 8, skills);
-    for (const atOnce of [4, 8]) await run(store, "occupations: titles", TITLES, atOnce, (q) => store.searchOccupations(q, 3));
+    const sql = postgres(process.env.DATABASE_URL!, { max: 8, prepare: false, idle_timeout: 5 });
+    const v1 = (q: string) => sql`SELECT skill_id FROM search_skills(${q}, 25)`;
+    const v2 = (q: string) => sql`SELECT skill_id FROM search_skills_v2(${q}, 25)`;
+    try {
+      // Warm the database cache once so every variant starts equal.
+      await run(store, "warm-up", full, 4, skills);
+      for (const atOnce of [1, 4]) await run(store, "skills v1: full scan", full, atOnce, v1);
+      const hasV2 = (await sql`SELECT 1 FROM pg_proc WHERE proname = 'search_skills_v2'`).length > 0;
+      if (hasV2) {
+        for (const atOnce of [1, 4, 8]) await run(store, "skills v2: word stems first", full, atOnce, v2);
+        let same = 0;
+        let total = 0;
+        for (const q of full) {
+          const a = new Set((await v1(q)).map((r) => r.skill_id));
+          const b = new Set((await v2(q)).map((r) => r.skill_id));
+          total += a.size;
+          for (const id of a) if (b.has(id)) same++;
+        }
+        console.log(`BENCH v2 returns ${same} of ${total} v1 candidates (${((100 * same) / Math.max(1, total)).toFixed(1)}%)`);
+      } else console.log("BENCH search_skills_v2 is not in the database yet (workflow task schema applies it)");
+      await run(store, "skills: each search term alone (store)", terms, 4, skills);
+      for (const atOnce of [4, 8]) await run(store, "occupations: titles (store)", TITLES, atOnce, (q) => store.searchOccupations(q, 3));
+    } finally {
+      await sql.end({ timeout: 5 });
+    }
   } finally {
     await store.close();
   }

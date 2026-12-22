@@ -178,6 +178,11 @@ careers (`web/lib/contribution.ts`, tables `data_total`, `data_occupation`, `dat
   out as "manufacturing manager", and "project management" appeared twice in the top skills.
 - 2026-12-18.3: every occupation at 5% or more is shown in the ring and the list, not only the top
   three; only those under 5% are grouped as other. Feedback: a 6% or 12% line of work was hidden in "Other".
+- 2026-12-22.1: the analysis runs as named skills with their own settings (`web/lib/skills.ts`,
+  `docs/skills.md`) to cut time and tokens: the catalogue search first narrows the map to labels that
+  share a word stem with the statement (same scores, about 15 times faster, 98.9% the same candidates);
+  occupation titles are looked up during the skill search; skill matching and level rating think at
+  low effort; fixed instructions are cached. The rules for judging are unchanged. Asked by HeeJae.
 
 ## Known limits
 

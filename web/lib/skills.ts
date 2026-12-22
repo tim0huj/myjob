@@ -29,14 +29,16 @@ export const SKILLS: Record<SkillName, SkillSpec> = {
   // Quality-critical: everything after it depends on the statements, their roles and dates.
   extract: { name: "extract", effort: "medium", cache: true, maxTokens: 16000 },
   search_skills: { name: "search_skills", code: true },
-  // A matching task over a given list: little reasoning needed.
-  match_skills: { name: "match_skills", effort: "low", cache: true, maxTokens: 16000 },
+  // A matching task over a given list: little reasoning needed. Its instruction is
+  // shorter than the 512 tokens the cache needs, so it is not cached.
+  match_skills: { name: "match_skills", effort: "low", cache: false, maxTokens: 16000 },
   find_occupations: { name: "find_occupations", code: true },
   // Judging meaning, level of responsibility and time: keeps medium.
   choose_occupations: { name: "choose_occupations", effort: "medium", cache: true, maxTokens: 16000 },
   // A rubric (NIH scale) applied to a short list of evidence.
   rate_levels: { name: "rate_levels", effort: "low", cache: true, maxTokens: 8000 },
-  survey: { name: "survey", effort: "medium", cache: true, maxTokens: 16000 },
+  // Writing five level descriptions per skill from a fixed rubric: the text is the work, not the reasoning.
+  survey: { name: "survey", effort: "low", cache: true, maxTokens: 16000 },
 };
 
 // What one skill used during one analysis.

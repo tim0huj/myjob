@@ -24,16 +24,41 @@ export class PostgresStore implements Store {
     return this.sql.end({ timeout: 5 });
   }
 
+  // The fast search (search_*_v2 in db/search.sql) until the database turns out not to
+  // have it yet; then the original one, so the site keeps working before the SQL is applied.
+  private fast = true;
+
+  private async withFallback<T>(run: (fast: boolean) => Promise<T>): Promise<T> {
+    if (!this.fast) return run(false);
+    try {
+      return await run(true);
+    } catch (error) {
+      if ((error as { code?: string }).code !== "42883") throw error; // 42883: no such function
+      this.fast = false;
+      return run(false);
+    }
+  }
+
   async searchSkills(text: string, n: number): Promise<SkillCandidate[]> {
-    const rows = await this.sql`SELECT skill_id, name_en, kind FROM search_skills(${text}, ${n})`;
+    const rows = await this.withFallback((fast) =>
+      fast
+        ? this.sql`SELECT skill_id, name_en, kind FROM search_skills_v2(${text}, ${n})`
+        : this.sql`SELECT skill_id, name_en, kind FROM search_skills(${text}, ${n})`,
+    );
     return rows.map((row) => ({ skillId: row.skill_id, name: row.name_en, kind: row.kind }));
   }
 
   async searchOccupations(text: string, n: number): Promise<string[]> {
     // ISCO groups are in the same table (ids "isco_..."); only real occupations are candidates.
-    const rows = await this.sql`
-      SELECT occupation_id FROM search_occupations(${text}, ${n + 5})
-      WHERE occupation_id NOT LIKE 'isco\_%' LIMIT ${n}`;
+    const rows = await this.withFallback((fast) =>
+      fast
+        ? this.sql`
+            SELECT occupation_id FROM search_occupations_v2(${text}, ${n + 5})
+            WHERE occupation_id NOT LIKE 'isco\_%' LIMIT ${n}`
+        : this.sql`
+            SELECT occupation_id FROM search_occupations(${text}, ${n + 5})
+            WHERE occupation_id NOT LIKE 'isco\_%' LIMIT ${n}`,
+    );
     return rows.map((row) => row.occupation_id);
   }
 

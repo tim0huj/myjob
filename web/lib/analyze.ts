@@ -36,7 +36,7 @@ const SEARCHES_AT_ONCE = 4;
 const SECONDARY_PART = 0.2;
 
 // Changes whenever the way a report is worked out changes, so recorded runs can be compared.
-export const METHOD_VERSION = "2026-12-18.3";
+export const METHOD_VERSION = "2026-12-22.1";
 
 export const Extraction = z.object({
   job_titles: z.array(z.string()),
@@ -298,6 +298,16 @@ export async function analyse(
   }
 
   onStep("search");
+  // Occupations named by the job titles and by the extraction need nothing but the
+  // extraction, so they are looked up now, while the skills are searched.
+  const lookups = [
+    ...extraction.job_titles.slice(0, 6).map((text) => ({ text, from: "titles" as const })),
+    ...extraction.occupation_terms.slice(0, OCCUPATION_TERMS).map((text) => ({ text, from: "terms" as const })),
+  ];
+  const titleSearch = clocked(trace, "find_occupations", () =>
+    inBatches(lookups, SEARCHES_AT_ONCE, (lookup) => store.searchOccupations(lookup.text, 3)),
+  );
+  titleSearch.catch(() => {}); // awaited below; a failure there must not also surface here
   const candidates = await clocked(trace, "search_skills", () =>
     inBatches(statements, SEARCHES_AT_ONCE, (statement) =>
       store.searchSkills([statement.text, ...statement.search_terms].join("; "), SKILL_CANDIDATES),
@@ -374,7 +384,7 @@ export async function analyse(
     rating.catch(() => {}); // awaited below; a failure there must not also surface here
 
     const occupationsStarted = Date.now();
-    const linked = await store.occupationsForSkills([...skills.keys()]);
+    const [linked, found] = await Promise.all([store.occupationsForSkills([...skills.keys()]), titleSearch]);
     const scores = [...linked].map(([occupationId, weights]) => {
       let score = 0;
       for (const [skillId, weight] of weights) score += (skills.get(skillId) ?? 0) * weight;
@@ -385,11 +395,6 @@ export async function analyse(
     // names the extraction proposed from the meaning of the work.
     const candidateIds = scores.slice(0, OCCUPATION_CANDIDATES).map(([id]) => id);
     const origin = new Map<string, "skills" | "titles" | "terms">(candidateIds.map((id) => [id, "skills"]));
-    const lookups = [
-      ...extraction.job_titles.slice(0, 6).map((text) => ({ text, from: "titles" as const })),
-      ...extraction.occupation_terms.slice(0, OCCUPATION_TERMS).map((text) => ({ text, from: "terms" as const })),
-    ];
-    const found = await inBatches(lookups, SEARCHES_AT_ONCE, (lookup) => store.searchOccupations(lookup.text, 3));
     found.forEach((ids, i) => {
       for (const id of ids) {
         if (origin.has(id)) continue;
@@ -399,7 +404,8 @@ export async function analyse(
     });
     if (trace) trace.occupation_candidates = candidateIds.map((id) => ({ id, from: origin.get(id)! }));
     const names = await store.occupationNames(candidateIds);
-    if (trace) (trace.ms ??= {}).find_occupations = Date.now() - occupationsStarted;
+    // Added to the time of the title lookups above (which mostly ran during the skill search).
+    if (trace) (trace.ms ??= {}).find_occupations = (trace.ms.find_occupations ?? 0) + Date.now() - occupationsStarted;
     const known = candidateIds.filter((id) => names.has(id));
 
     if (known.length > 0) {
