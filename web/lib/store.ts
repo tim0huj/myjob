@@ -3,13 +3,16 @@ import postgres from "postgres";
 import type { SkillCandidate, Store } from "./analyze";
 import type { Counted, Given } from "./contribution";
 
+export const SEARCH_CONNECTIONS = 4;
+
 // Reads the unified map through the functions in db/search.sql.
 export class PostgresStore implements Store {
   private sql: postgres.Sql;
 
-  constructor(url: string) {
+  // connections: how many queries may run at once (the catalogue searches run in parallel).
+  constructor(url: string, connections = SEARCH_CONNECTIONS) {
     // prepare: false keeps it working behind a transaction-mode pooler too.
-    this.sql = postgres(url, { max: 4, prepare: false, idle_timeout: 5, connect_timeout: 15 });
+    this.sql = postgres(url, { max: connections, prepare: false, idle_timeout: 5, connect_timeout: 15 });
   }
 
   // Fails fast when the connection settings are wrong, before any paid work starts.
