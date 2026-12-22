@@ -37,6 +37,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" data-mode="ai" className={`${geistSans.variable} ${geistMono.variable} ${notoKr.variable}`} suppressHydrationWarning>
       <head>
+        {/* Impact.com (affiliate network) checks this tag to confirm the site belongs to the account. */}
+        <meta name="impact-site-verification" content="f4f9c44a-fb89-4644-9cbb-ea0cbc070a77" {...{ value: "f4f9c44a-fb89-4644-9cbb-ea0cbc070a77" }} />
         {/* The AI view is the default; a stored switch to the job mix (components/ModeSwitch.tsx)
             and the page language (?lang=ko) are applied before the first paint. */}
         <script
