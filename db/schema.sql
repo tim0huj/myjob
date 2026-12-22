@@ -391,3 +391,39 @@ CREATE TABLE IF NOT EXISTS data_link (
     PRIMARY KEY (occupation_id, skill_id)
 );
 ALTER TABLE data_link ENABLE ROW LEVEL SECURITY;
+
+-- The waiting line for analyses once the site's daily limit is used up (web/lib/queue.ts).
+-- No accounts: the person holds a private ticket (id + secret); only a hash of the
+-- secret is kept. Documents wait encrypted with a key that is not in the database and
+-- are deleted as soon as the analysis has run; results are deleted after 30 days.
+CREATE TABLE IF NOT EXISTS analysis_queue (
+    id          UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    seq         BIGSERIAL UNIQUE,                 -- order in line
+    created_at  TIMESTAMPTZ NOT NULL DEFAULT now(),
+    token_hash  TEXT NOT NULL,
+    status      TEXT NOT NULL DEFAULT 'waiting',  -- waiting, running, done, failed
+    lang        TEXT NOT NULL DEFAULT 'en',
+    improve     BOOLEAN NOT NULL DEFAULT false,
+    documents   BYTEA,                            -- encrypted; NULL once run
+    bytes       INTEGER NOT NULL DEFAULT 0,
+    attempts    INTEGER NOT NULL DEFAULT 0,
+    started_at  TIMESTAMPTZ,
+    finished_at TIMESTAMPTZ,
+    result      JSONB                             -- {report, log} or {error, log}
+);
+CREATE INDEX IF NOT EXISTS analysis_queue_line ON analysis_queue (status, seq);
+ALTER TABLE analysis_queue ENABLE ROW LEVEL SECURITY;
+
+-- One row per day (UTC) about the line, for deciding whether to raise the daily limit:
+-- how many joined, the longest it got, how many were run, failed or turned away
+-- because it was full, and the total minutes people waited (divide by processed).
+CREATE TABLE IF NOT EXISTS queue_day (
+    day          DATE PRIMARY KEY,
+    joined       INTEGER NOT NULL DEFAULT 0,
+    peak_waiting INTEGER NOT NULL DEFAULT 0,
+    processed    INTEGER NOT NULL DEFAULT 0,
+    failed       INTEGER NOT NULL DEFAULT 0,
+    turned_away  INTEGER NOT NULL DEFAULT 0,
+    wait_minutes BIGINT NOT NULL DEFAULT 0
+);
+ALTER TABLE queue_day ENABLE ROW LEVEL SECURITY;

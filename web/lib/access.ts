@@ -19,7 +19,7 @@ export const configured = () =>
 
 export const fail = (status: number, error: string) => Response.json({ error }, { status });
 
-type Kind = "analyze" | "share" | "survey" | "caricature" | "pin" | "find" | "insight" | "lookup";
+type Kind = "analyze" | "share" | "survey" | "caricature" | "pin" | "find" | "insight" | "lookup" | "queue";
 
 const limit = (name: string, fallback: number) => {
   const value = Number(process.env[name]);
@@ -29,6 +29,9 @@ const limit = (name: string, fallback: number) => {
 // Per day (UTC): what one visitor may do, and what the whole site may do.
 const LIMITS: Record<Kind, () => { visitor: number; site: number }> = {
   analyze: () => ({ visitor: limit("ANALYSES_PER_VISITOR_PER_DAY", 5), site: limit("ANALYSES_PER_DAY", 200) }),
+  // Joining the waiting line once the site's daily analyses are used up (lib/queue.ts).
+  // The line has its own size limit, so the site figure here is only a backstop.
+  queue: () => ({ visitor: limit("QUEUED_PER_VISITOR_PER_DAY", 5), site: limit("QUEUED_PER_DAY", 100000) }),
   share: () => ({ visitor: limit("SHARES_PER_VISITOR_PER_DAY", 20), site: limit("SHARES_PER_DAY", 1000) }),
   survey: () => ({ visitor: limit("SURVEYS_PER_VISITOR_PER_DAY", 10), site: limit("SURVEYS_PER_DAY", 400) }),
   pin: () => ({ visitor: limit("PINS_PER_VISITOR_PER_DAY", 10), site: limit("PINS_PER_DAY", 2000) }),

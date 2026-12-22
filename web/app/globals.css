@@ -676,3 +676,15 @@ button.fit .track, button.fit .bar { display: block; }
 .share-card button { padding: 11px 20px; border: 0; border-radius: 999px; background: var(--ai-accent); color: #fff; font-weight: 700; }
 @media (max-width: 720px) { .summary-grid { grid-template-columns: 1fr; } }
 @media print { .summary, .share-card { display: none !important; } }
+
+/* Waiting in line (AnalyzeForm "queued") */
+.queued { display: grid; gap: 14px; padding: 32px 24px; }
+.queued h1 { margin: 0; }
+.queued .place { font-size: 1.35rem; font-weight: 700; margin: 0; }
+.queued p { margin: 0; }
+.queued .ticket { display: grid; gap: 8px; padding: 16px; border-radius: 12px; border: 1px solid var(--line); background: var(--page); }
+.queued .ticket h2 { margin: 0; font-size: 1rem; }
+.queued .ticket .link { word-break: break-all; }
+.queued .ticket button { justify-self: start; }
+.queued .pins-invite { display: grid; gap: 10px; padding-top: 6px; }
+.queued > button.quiet { justify-self: start; }

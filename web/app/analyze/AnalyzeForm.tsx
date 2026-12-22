@@ -39,7 +39,35 @@ const LABEL = { resume: "resume", job_description: "jd", kpi: "kpi", output: "ou
 // Material that shows the person's own work; a job description alone does not.
 const ownWork = (files: Files) => SLOTS.some((slot) => slot !== "job_description" && files[slot]);
 const STEPS = ["extract", "search", "skills", "occupations"] as const;
-type View = "form" | "working" | "result";
+type View = "form" | "working" | "queued" | "result";
+
+// A request waiting in line (lib/queue.ts): the ticket and where it stands.
+const QUEUE_KEY = "myjob-queue";
+// seen: its finished report was shown once already, so the page no longer opens on it
+// (the private link still does). Kept so "Delete my data" can remove it from the site.
+type Ticket = { id: string; secret: string; seen?: boolean };
+type Place = { status: "waiting" | "running"; position: number; minutes: number; readyAt: string; today: boolean; cap: number };
+const readTickets = (): Ticket[] => {
+  try {
+    return JSON.parse(localStorage.getItem(QUEUE_KEY) ?? "[]");
+  } catch {
+    return [];
+  }
+};
+const keepTicket = (ticket: Ticket) =>
+  localStorage.setItem(QUEUE_KEY, JSON.stringify([...readTickets().filter((t) => t.id !== ticket.id), ticket]));
+const dropTicket = (id: string) => {
+  const left = readTickets().filter((t) => t.id !== id);
+  if (left.length > 0) localStorage.setItem(QUEUE_KEY, JSON.stringify(left));
+  else localStorage.removeItem(QUEUE_KEY);
+};
+// The private link: the secret sits after "#", so it never reaches a server log.
+const ticketFromHash = (): Ticket | null => {
+  const match = /(?:^#|&)q=([0-9a-f-]{36})\.([\w-]{10,100})/.exec(window.location.hash);
+  return match ? { id: match[1], secret: match[2] } : null;
+};
+const queueStatus = (ticket: Ticket) =>
+  fetch(`/api/queue/${ticket.id}`, { headers: { "x-queue-secret": ticket.secret }, cache: "no-store" });
 
 // Share links made in this browser, with the token that lets it delete them.
 // The parts of the caricature a person can change by hand after it is drawn.
@@ -110,6 +138,33 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
   const [drawing, setDrawing] = useState(false);
   const [drawError, setDrawError] = useState<ErrorKey | null>(null);
   const [fromPhoto, setFromPhoto] = useState(false);
+  const [ticket, setTicket] = useState<Ticket | null>(null);
+  const [place, setPlace] = useState<Place | null>(null);
+  const [queueNote, setQueueNote] = useState<"ready" | "gone" | "cancelled" | null>(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const queueLink = ticket ? `${typeof window === "undefined" ? "" : window.location.origin}/analyze?lang=${lang}#q=${ticket.id}.${ticket.secret}` : "";
+
+  // A request waiting in line, from the private link or remembered by this browser.
+  useEffect(() => {
+    const fromLink = ticketFromHash();
+    const remembered = readTickets().filter((t) => !t.seen).at(-1);
+    const found = fromLink ?? remembered;
+    if (!found) return;
+    if (fromLink && !readTickets().some((t) => t.id === fromLink.id)) keepTicket(fromLink);
+    void checkQueue(found, true);
+    // Runs once, when the page opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // While waiting, ask again: often when it runs today, rarely when it is days away.
+  useEffect(() => {
+    if (view !== "queued" || !ticket) return;
+    const soon = !place || place.status === "running" || place.today;
+    const timer = setTimeout(() => void checkQueue(ticket, false), soon ? 20_000 : 5 * 60_000);
+    return () => clearTimeout(timer);
+    // checkQueue changes on every render; the place is what matters here.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view, ticket, place]);
 
   // Files left from an earlier visit: show them and ask what to do.
   useEffect(() => {
@@ -235,6 +290,17 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
       else localStorage.removeItem(key);
       failed ||= left.length > 0;
     }
+    for (const queued of readTickets()) {
+      const ok = await fetch(`/api/queue/${queued.id}`, { method: "DELETE", headers: { "x-queue-secret": queued.secret } }).then(
+        (response) => response.ok,
+        () => false,
+      );
+      if (ok) dropTicket(queued.id);
+      failed ||= !ok;
+    }
+    setTicket(null);
+    setPlace(null);
+    if (ticketFromHash()) history.replaceState(null, "", `/analyze?lang=${lang}`);
     setImprove(false);
     setErased(failed ? "failed" : "done");
   }
@@ -260,6 +326,8 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
   }
 
   function startOver() {
+    setQueueNote(null);
+    if (ticketFromHash()) history.replaceState(null, "", `/analyze?lang=${lang}`);
     setReport(null);
     setShared(null);
     setError(null);
@@ -307,6 +375,79 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
   const setPart = (part: Partial<Avatar>) =>
     setReport((current) => (current?.avatar ? { ...current, avatar: { ...current.avatar, ...part } } : current));
 
+  function showReport(next: Report) {
+    setReport(next);
+    setBase(next);
+    setView("result");
+    window.scrollTo(0, 0);
+    // A photo added while waiting: draw the caricature straight away.
+    if (photoRef.current) void draw(next, photoRef.current);
+  }
+
+  const saveLog = (log: unknown) => {
+    const record = log as SharedRecord | null;
+    if (record?.id && !readShared(LOGS_KEY).some((item) => item.id === record.id))
+      localStorage.setItem(LOGS_KEY, JSON.stringify([...readShared(LOGS_KEY), record]));
+  };
+
+  // Where a queued request stands. opening: the page has just opened (a result that
+  // is ready replaces the form; a failed one is only reported).
+  async function checkQueue(using: Ticket, opening: boolean) {
+    setTicket(using);
+    let response: Response;
+    try {
+      response = await queueStatus(using);
+    } catch {
+      return; // offline for a moment: the next check will try again
+    }
+    if (response.status === 404) {
+      dropTicket(using.id);
+      setTicket(null);
+      setPlace(null);
+      if (opening && ticketFromHash()) setQueueNote("gone");
+      if (!opening) setView("form");
+      return;
+    }
+    const body = await response.json().catch(() => ({}));
+    if (!response.ok) return;
+    if (body.status === "waiting" || body.status === "running") {
+      setPlace(body as Place);
+      setView((current) => (current === "result" ? current : "queued"));
+      return;
+    }
+    if (body.status === "failed") {
+      dropTicket(using.id);
+      setTicket(null);
+      return stop(known(body.error));
+    }
+    if (body.status === "done") {
+      setPlace(null);
+      saveLog(body.result?.log);
+      if (body.result?.error) {
+        dropTicket(using.id);
+        setTicket(null);
+        return stop(known(body.result.error));
+      }
+      keepTicket({ id: using.id, secret: using.secret, seen: true });
+      setQueueNote("ready");
+      showReport(body.result.report as Report);
+    }
+  }
+
+  async function leaveQueue() {
+    if (!ticket) return;
+    const ok = await fetch(`/api/queue/${ticket.id}`, { method: "DELETE", headers: { "x-queue-secret": ticket.secret } })
+      .then((response) => response.json())
+      .then((body) => body.deleted === true, () => false);
+    if (!ok) return void checkQueue(ticket, false); // it may have started running meanwhile
+    dropTicket(ticket.id);
+    setTicket(null);
+    setPlace(null);
+    setQueueNote("cancelled");
+    setView("form");
+    history.replaceState(null, "", `/analyze?lang=${lang}`);
+  }
+
   async function analyse(using: Files = files) {
     setStopped(false);
     setError(null);
@@ -321,10 +462,27 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
       response = await fetch("/api/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code, improve, files: await payload(using) }),
+        body: JSON.stringify({ code, improve, lang, files: await payload(using) }),
       });
     } catch {
       return stop("connection");
+    }
+    if (response.status === 202) {
+      // Today's analyses are used up: the request waits in line on the site, which
+      // now holds the files, so the copies kept in this browser go.
+      const body = await response.json().catch(() => ({}));
+      if (!body.queued?.id) return stop("failed");
+      const queued: Ticket = { id: body.queued.id, secret: body.queued.secret };
+      keepTicket(queued);
+      setTicket(queued);
+      setPlace(body.queued as Place);
+      forgetInterview();
+      await clearTemp().catch(() => {});
+      setFiles({});
+      history.replaceState(null, "", `/analyze?lang=${lang}#q=${queued.id}.${queued.secret}`);
+      setView("queued");
+      window.scrollTo(0, 0);
+      return;
     }
     if (!response.ok || !response.body) {
       const body = await response.json().catch(() => ({}));
@@ -344,17 +502,9 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
         for (const line of lines.filter(Boolean)) {
           const event = JSON.parse(line);
           if (event.step) setStep(event.step);
-          if (event.log?.id) localStorage.setItem(LOGS_KEY, JSON.stringify([...readShared(LOGS_KEY), event.log]));
+          saveLog(event.log);
           if (event.error) return stop(known(event.error));
-          if (event.report) {
-            setReport(event.report);
-            setBase(event.report);
-            setView("result");
-            window.scrollTo(0, 0);
-            // A photo added while waiting: draw the caricature straight away.
-            if (photoRef.current) void draw(event.report, photoRef.current);
-            return;
-          }
+          if (event.report) return showReport(event.report);
         }
         if (done) break;
       }
@@ -459,6 +609,68 @@ export function AnalyzeForm({ lang, codeRequired, autoStart }: Props) {
             <p className="muted">{text.caricature.privacy}</p>
           </div>
         </section>
+      )}
+
+      {view === "queued" && (
+        <section className="card queued" role="status" aria-live="polite">
+          <h1>{text.queue.title}</h1>
+          {!place ? (
+            <p className="muted">{text.queue.checking}</p>
+          ) : place.status === "running" ? (
+            <p className="place">{text.queue.running}</p>
+          ) : (
+            <>
+              <p className="place">{text.queue.place(place.position)}</p>
+              {place.minutes > 0 ? (
+                <p>
+                  {text.queue.wait(text.queue.minutes(place.minutes))}
+                  <br />
+                  {text.queue.readyBy(
+                    new Date(place.readyAt).toLocaleString(lang === "ko" ? "ko-KR" : "en-US", {
+                      month: "long",
+                      day: "numeric",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    }),
+                  )}
+                </p>
+              ) : (
+                <p>{text.queue.unknown}</p>
+              )}
+              <p className="muted">{text.queue.why(place.cap)}</p>
+              <p className="muted">{text.queue.later}</p>
+            </>
+          )}
+          <div className="ticket">
+            <h2>{text.queue.linkTitle}</h2>
+            <p className="link">
+              <a href={queueLink} data-stay>
+                {queueLink}
+              </a>
+            </p>
+            <p className="muted">{text.queue.linkNote}</p>
+            <button type="button" className="quiet" onClick={() => navigator.clipboard.writeText(queueLink).then(() => setLinkCopied(true))}>
+              {linkCopied ? text.queue.copied : text.queue.copy}
+            </button>
+          </div>
+          <div className="pins-invite">
+            <p>{text.queue.pins}</p>
+            <a className="button" href={`/map?lang=${lang}`}>
+              {text.queue.pinsButton}
+            </a>
+          </div>
+          {place?.status !== "running" && (
+            <button type="button" className="quiet" onClick={leaveQueue}>
+              {text.queue.cancel}
+            </button>
+          )}
+        </section>
+      )}
+
+      {queueNote && (view === "form" || view === "result") && (
+        <div className="card notice" role="status">
+          <p>{text.queue[queueNote]}</p>
+        </div>
       )}
 
       {view === "form" && error && (

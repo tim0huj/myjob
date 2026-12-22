@@ -1,12 +1,12 @@
+import { after } from "next/server";
 import { z } from "zod";
 import { allowed, configured, fail, overLimit } from "@/lib/access";
-import { analyse, METHOD_VERSION, type InputDocument, type Trace } from "@/lib/analyze";
-import { ClaudeLlm } from "@/lib/claude";
-import { contribute } from "@/lib/contribution";
+import type { InputDocument } from "@/lib/analyze";
 import { KINDS, toDocument, UnsupportedFile } from "@/lib/files";
-import { reasonFor } from "@/lib/reasons";
+import { Queue } from "@/lib/queue";
+import { kick } from "@/lib/queueWorker";
+import { runAnalysis } from "@/lib/runAnalysis";
 import { PostgresStore } from "@/lib/store";
-import { withKo } from "@/lib/koNames";
 
 export const maxDuration = 300;
 
@@ -16,6 +16,7 @@ const MAX_CHARACTERS = 50000; // text documents together
 const Body = z.object({
   code: z.string(),
   improve: z.boolean().optional(), // agreed to the wording being recorded for improving the analysis
+  lang: z.enum(["en", "ko"]).optional(), // the page's language, kept with a queued request
   files: z
     .array(
       z.object({
@@ -48,64 +49,35 @@ export async function POST(request: Request) {
   // A job description alone says what the job asks for, not what the person did.
   if (documents.every((doc) => doc.kind === "job_description")) return fail(400, "invalid");
 
+  // Once people are waiting, or today's analyses are used up, a new request joins the
+  // line (lib/queue.ts) and the person is told their place and the expected wait.
+  let queued = false;
   try {
-    const over = await overLimit(request, "analyze");
-    if (over) return fail(429, over);
+    const queue = new Queue();
+    try {
+      queued = (await queue.waiting()) > 0;
+    } finally {
+      await queue.close();
+    }
+    if (!queued) {
+      const over = await overLimit(request, "analyze");
+      if (over === "visitor_limit") return fail(429, over);
+      queued = over === "site_limit";
+    }
   } catch (error) {
     console.error("usage check failed", error);
     return fail(503, "database");
   }
+  if (queued) return joinQueue(request, documents, body.data.improve === true, body.data.lang ?? "en");
 
   // One JSON object per line: {"step": ...} while working, then {"report": ...} or {"error": ...}.
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
       const send = (value: unknown) => controller.enqueue(encoder.encode(JSON.stringify(value) + "\n"));
-      const store = new PostgresStore(process.env.DATABASE_URL!);
-      const llm = new ClaudeLlm();
-      const trace: Trace = { method: METHOD_VERSION };
-      const started = Date.now();
-      const keepText = body.data.improve === true;
-      // The record of how this run went, for improving the method. A failure to save it
-      // never blocks the answer. With consent it holds the wording too, and the browser
-      // gets what it needs to delete it again.
-      const record = (outcome: string) => {
-        trace.usage = llm.usage; // tokens and time per skill
-        return store
-          .saveLog({
-            method: METHOD_VERSION,
-            outcome,
-            ms: Date.now() - started,
-            inputTokens: llm.inputTokens,
-            outputTokens: llm.outputTokens,
-            trace,
-            hasText: trace.text !== undefined,
-          })
-          .catch((error) => {
-            console.error("analysis log not saved", error);
-            return null;
-          });
-      };
       try {
-        send({ step: "extract" });
-        await store.ping();
-        const report = await analyse(documents, llm, store, { onStep: (step) => send({ step }), trace, keepText });
-        if (report.statements === 0) send({ error: "nothing_found", log: await record("nothing_found") });
-        else {
-          // What this analysis adds to the data. The report is complete without it,
-          // so a failure here only leaves that part out.
-          const contribution = await contribute(trace, store).catch((error) => {
-            console.error("contribution not counted", error);
-            return null;
-          });
-          send({ report: withKo(contribution ? { ...report, contribution } : report), log: await record("ok") });
-        }
-      } catch (error) {
-        console.error("analysis failed", error);
-        const reason = reasonFor(error);
-        send({ error: reason, log: await record(reason) });
+        send(await runAnalysis(documents, { improve: body.data.improve === true, onStep: (step) => send({ step }) }));
       } finally {
-        await store.close().catch(() => {});
         controller.close();
       }
     },
@@ -113,6 +85,27 @@ export async function POST(request: Request) {
   return new Response(stream, {
     headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" },
   });
+}
+
+// Answers 202 with the ticket and the expected wait, and starts a worker in case
+// there is room today (the line may only be there because it was busy a moment ago).
+async function joinQueue(request: Request, documents: InputDocument[], improve: boolean, lang: string) {
+  const queue = new Queue();
+  try {
+    const over = await overLimit(request, "queue");
+    if (over) return fail(429, over === "visitor_limit" ? "visitor_limit" : "queue_full");
+    const ticket = await queue.join(documents, { improve, lang });
+    if (!ticket) return fail(503, "queue_full");
+    const status = await queue.status(ticket);
+    const origin = new URL(request.url).origin;
+    after(() => kick(origin));
+    return Response.json({ queued: { ...ticket, ...status } }, { status: 202, headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    console.error("joining the queue failed", error);
+    return fail(503, "database");
+  } finally {
+    await queue.close();
+  }
 }
 
 const Removal = z.object({ id: z.uuid(), token: z.string().min(1).max(100) });
