@@ -706,3 +706,10 @@ button.fit .track, button.fit .bar { display: block; }
 .grow li { flex-wrap: wrap; }
 .grow li > .course-links { flex-basis: 100%; font-size: 0.8rem; }
 .paths .adds > span { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 4px; }
+
+/* "Send the link by email" (queued result, shared report) */
+.mail { display: grid; gap: 8px; margin-top: 12px; }
+.mail label { display: grid; gap: 6px; }
+.mail input { max-width: 360px; padding: 12px 14px; font: inherit; color: var(--text-primary); background: var(--page); border: 1px solid var(--line); border-radius: 10px; }
+.mail button { justify-self: start; }
+.ticket .mail { margin-top: 0; }

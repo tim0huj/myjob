@@ -2,6 +2,7 @@ import { ModeSwitch } from "@/components/ModeSwitch";
 import Link from "next/link";
 import { Suspense } from "react";
 import { codeRequired } from "@/lib/access";
+import { emailConfigured } from "@/lib/email";
 import { t, type Lang } from "../text";
 import { AnalyzeForm } from "./AnalyzeForm";
 
@@ -30,7 +31,7 @@ async function AnalyzePage({ searchParams }: Pick<PageProps<"/analyze">, "search
           <Link href="/analyze?lang=ko" aria-current={lang === "ko"}>한국어</Link>
         </nav>
       </header>
-      <AnalyzeForm lang={lang} codeRequired={codeRequired()} autoStart={params.start === "1"} />
+      <AnalyzeForm lang={lang} codeRequired={codeRequired()} autoStart={params.start === "1"} emailOn={emailConfigured()} />
     </main>
   );
 }

@@ -19,7 +19,7 @@ export const configured = () =>
 
 export const fail = (status: number, error: string) => Response.json({ error }, { status });
 
-type Kind = "analyze" | "share" | "survey" | "caricature" | "pin" | "find" | "insight" | "lookup" | "queue";
+type Kind = "analyze" | "share" | "survey" | "caricature" | "pin" | "find" | "insight" | "lookup" | "queue" | "notify" | "email";
 
 const limit = (name: string, fallback: number) => {
   const value = Number(process.env[name]);
@@ -32,6 +32,10 @@ const LIMITS: Record<Kind, () => { visitor: number; site: number }> = {
   // Joining the waiting line once the site's daily analyses are used up (lib/queue.ts).
   // The line has its own size limit, so the site figure here is only a backstop.
   queue: () => ({ visitor: limit("QUEUED_PER_VISITOR_PER_DAY", 5), site: limit("QUEUED_PER_DAY", 100000) }),
+  // Emails (lib/email.ts). The free Brevo plan sends 300 a day: at most 200 go to
+  // people waiting in line (one per analysis), so report links get the rest.
+  notify: () => ({ visitor: limit("QUEUE_EMAILS_PER_VISITOR_PER_DAY", 5), site: limit("QUEUE_EMAILS_PER_DAY", 100000) }),
+  email: () => ({ visitor: limit("EMAILS_PER_VISITOR_PER_DAY", 5), site: limit("EMAILS_PER_DAY", 90) }),
   share: () => ({ visitor: limit("SHARES_PER_VISITOR_PER_DAY", 20), site: limit("SHARES_PER_DAY", 1000) }),
   survey: () => ({ visitor: limit("SURVEYS_PER_VISITOR_PER_DAY", 10), site: limit("SURVEYS_PER_DAY", 400) }),
   pin: () => ({ visitor: limit("PINS_PER_VISITOR_PER_DAY", 10), site: limit("PINS_PER_DAY", 2000) }),

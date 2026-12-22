@@ -441,3 +441,7 @@ CREATE TABLE IF NOT EXISTS paid_order (
     created_at  TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE paid_order ENABLE ROW LEVEL SECURITY;
+
+-- Asked to be emailed when the result is ready: the address and the ticket's secret,
+-- encrypted like the documents and deleted as soon as the email is sent.
+ALTER TABLE analysis_queue ADD COLUMN IF NOT EXISTS notify BYTEA;
