@@ -4,6 +4,8 @@ import type { Avatar } from "@/lib/avatar";
 export type Share = {
   id: string;
   name: string;
+  ko?: string; // Korean name, added on the server where MYJOB has one (lib/koNames.ts)
+  group_ko?: string; // occupations: Korean name of `group`
   share: number;
   evidence: string[];
   years?: number; // occupations: career years spent on it; skills: years over which it was used
@@ -31,7 +33,7 @@ export type Report = {
   skills: Share[];
   // Every skill the documents showed (ids and weights only, at most 60), not just the top
   // ones. Job fit and skill growth are worked out from it (lib/insights.ts).
-  skill_profile?: { id: string; name?: string; share: number }[];
+  skill_profile?: { id: string; name?: string; ko?: string; share: number }[];
   // Present when the person's survey answers were applied: how many questions they answered.
   survey?: { version: string; answered: number };
   avatar?: Avatar; // the caricature, once the person has made one
@@ -47,7 +49,7 @@ export type Contribution = {
   statements: number;
   total_statements: number;
   // Per occupation of this analysis: the person's years, everyone's years, and how many analyses showed it.
-  occupations: { id: string; name: string; years: number; total_years: number; analyses: number }[];
+  occupations: { id: string; name: string; ko?: string; years: number; total_years: number; analyses: number }[];
   first_occupations: number; // of those, occupations nobody had shown before
   skills: number; // skills this analysis showed
   first_skills: number; // of those, skills nobody had shown before
@@ -59,6 +61,9 @@ export type Contribution = {
   seen: { occupations: number; skills: number; links: number };
   map: { occupations: number; skills: number };
 };
+
+// The name to show: the Korean one on Korean pages, where there is one.
+export const label = (item: { name: string; ko?: string }, lang: string) => (lang === "ko" && item.ko ? item.ko : item.name);
 
 export const percent = (value: number) => `${(value * 100).toFixed(1)}%`;
 

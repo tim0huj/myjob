@@ -19,7 +19,7 @@ export type TitleCheck = {
   covered: number; // 0..1 of the career that the titles account for
   titles: string[];
   matched: { id: string; name: string; share: number }[];
-  outside: { id: string; name: string; share: number } | null; // the largest occupation the titles do not cover
+  outside: { id: string; name: string; ko?: string; share: number } | null; // the largest occupation the titles do not cover
 };
 
 // Words that say rank, seniority or team rather than the work.
@@ -79,6 +79,6 @@ export function titleCheck(report: Pick<Report, "job_titles" | "occupations" | "
     covered,
     titles,
     matched,
-    outside: rest ? { id: rest.id, name: rest.name, share: rest.share / total } : null,
+    outside: rest ? { id: rest.id, name: rest.name, ...(rest.ko ? { ko: rest.ko } : {}), share: rest.share / total } : null,
   };
 }

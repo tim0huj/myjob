@@ -6,6 +6,7 @@ import { contribute } from "@/lib/contribution";
 import { KINDS, toDocument, UnsupportedFile } from "@/lib/files";
 import { reasonFor } from "@/lib/reasons";
 import { PostgresStore } from "@/lib/store";
+import { withKo } from "@/lib/koNames";
 
 export const maxDuration = 300;
 
@@ -97,7 +98,7 @@ export async function POST(request: Request) {
             console.error("contribution not counted", error);
             return null;
           });
-          send({ report: contribution ? { ...report, contribution } : report, log: await record("ok") });
+          send({ report: withKo(contribution ? { ...report, contribution } : report), log: await record("ok") });
         }
       } catch (error) {
         console.error("analysis failed", error);

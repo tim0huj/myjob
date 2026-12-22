@@ -1,3 +1,4 @@
+import { label } from "@/app/report";
 import { t, type Lang } from "@/app/text";
 import { SKILL_AI_KINDS, type SkillAiKind } from "@/lib/aiImpact";
 import { aiWeek, WEEK_HOURS } from "@/lib/aiWeek";
@@ -66,7 +67,7 @@ export function AiWeekCard({ report, lang, className = "", note }: Props) {
             {week.tasks.map((task) => (
               <li key={task.id}>
                 <span className={`swatch week-part ${task.kind}`} title={kinds[task.kind].name} />
-                <span className="name">{task.name}</span>
+                <span className="name">{label(task, lang)}</span>
                 <span className="muted">{hours(task.now)}</span>
                 <span className={task.after < task.now ? "less" : task.after > task.now ? "more" : undefined}>→ {hours(task.after)}</span>
               </li>

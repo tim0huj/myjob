@@ -6,7 +6,7 @@ import type { AiPaths as PathsData } from "@/lib/insightsStore";
 import { Caricature, CaricatureKey } from "@/components/Caricature";
 import { ContributionCard } from "@/components/ContributionCard";
 import { Donut } from "@/components/Donut";
-import { percent, type Report } from "@/app/report";
+import { label, percent, type Report } from "@/app/report";
 import { t, type Lang } from "@/app/text";
 
 // One colour per occupation in the ring, in this fixed order (lib/analyze.ts shows at most eight).
@@ -29,9 +29,11 @@ export function ReportView({
   paths?: PathsData | null;
 }) {
   const text = t(lang);
+  // The caricature keeps skills by English name; this shows them in the page's language.
+  const shown = new Map(report.skills.map((skill) => [skill.name, label(skill, lang)]));
   const slices = report.occupations.map((item, i) => ({
     key: item.id,
-    label: item.name,
+    label: label(item, lang),
     value: item.share,
     color: SERIES[i],
   }));
@@ -41,11 +43,11 @@ export function ReportView({
   const minor = report.minor_occupations ?? [];
   const unplaced = minor.length > 0 ? report.other_occupations - minor.reduce((sum, item) => sum + item.share, 0) : 0;
   // "35.5% · about 3.4 years · Science and engineering professionals"
-  const facts = (item: { share: number; years?: number; group?: string; survey?: { document?: number } }) =>
+  const facts = (item: { share: number; years?: number; group?: string; group_ko?: string; survey?: { document?: number } }) =>
     [
       percent(item.share),
       item.years ? text.careerYears(item.years) : null,
-      item.group ?? null,
+      (lang === "ko" && item.group_ko) || item.group || null,
       // After the survey: what the documents alone gave, when the share moved.
       item.survey?.document !== undefined && Math.abs(item.survey.document - item.share) >= 0.001
         ? text.survey.documentShare(percent(item.survey.document))
@@ -71,7 +73,7 @@ export function ReportView({
         {report.avatar && (
           <Caricature
             avatar={report.avatar}
-            title={text.caricatureAlt(report.occupations[0]?.name ?? report.job_titles[0] ?? "")}
+            title={text.caricatureAlt((report.occupations[0] && label(report.occupations[0], lang)) ?? report.job_titles[0] ?? "")}
           />
         )}
         <div>
@@ -85,7 +87,9 @@ export function ReportView({
           <p className="muted">{text.statements(report.statements, report.matched_statements)}</p>
           {note && <p className="note">{note}</p>}
           {report.survey && <p className="note">{text.survey.reportNote(report.survey.answered)}</p>}
-          {report.avatar && <CaricatureKey avatar={report.avatar} traitsLabel={text.caricatureTraits} />}
+          {report.avatar && (
+            <CaricatureKey avatar={{ ...report.avatar, skills: report.avatar.skills.map((name) => shown.get(name) ?? name) }} traitsLabel={text.caricatureTraits} />
+          )}
         </div>
       </section>
 
@@ -106,7 +110,7 @@ export function ReportView({
                 <li key={item.id}>
                   <span className="swatch" style={{ background: SERIES[i] }} />
                   <div>
-                    <strong>{item.name}</strong>{" "}
+                    <strong>{label(item, lang)}</strong>{" "}
                     <span className="muted">{facts(item)}</span>
                     <p>{item.evidence[0]}</p>
                   </div>
@@ -121,14 +125,14 @@ export function ReportView({
                       <details className="minor">
                         <summary>
                           {[
-                            ...minor.map((item) => `${item.name} ${percent(item.share)}`),
+                            ...minor.map((item) => `${label(item, lang)} ${percent(item.share)}`),
                             ...(unplaced > 0.0005 ? [`${text.unplaced} ${percent(unplaced)}`] : []),
                           ].join(" · ")}
                         </summary>
                         <ul>
                           {minor.map((item) => (
                             <li key={item.id}>
-                              <strong>{item.name}</strong> <span className="muted">{facts(item)}</span>
+                              <strong>{label(item, lang)}</strong> <span className="muted">{facts(item)}</span>
                               {item.evidence?.[0] && <p>{item.evidence[0]}</p>}
                             </li>
                           ))}
@@ -162,7 +166,7 @@ export function ReportView({
         {report.skills.some((skill) => skill.level) && (
           <p className="expertise">
             <strong>{text.expertise}</strong>{" "}
-            {expert.length > 0 ? expert.map((skill) => skill.name).join(" · ") : text.noExpertise}
+            {expert.length > 0 ? expert.map((skill) => label(skill, lang)).join(" · ") : text.noExpertise}
           </p>
         )}
         <ol className="bars">
@@ -171,7 +175,7 @@ export function ReportView({
               {skill.level ? (
                 <>
                   <div className="bar-head">
-                    <span>{skill.name}</span>
+                    <span>{label(skill, lang)}</span>
                     <span className="value">
                       {text.level(skill.level)} · {text.levels[skill.level - 1].name}
                     </span>
@@ -190,7 +194,7 @@ export function ReportView({
               ) : (
                 <>
                   <div className="bar-head">
-                    <span>{skill.name}</span>
+                    <span>{label(skill, lang)}</span>
                     <span className="value">{percent(skill.share)}</span>
                   </div>
                   <div className="track">

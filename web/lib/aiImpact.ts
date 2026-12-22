@@ -232,7 +232,7 @@ export function skillAiKind(name: string): SkillAiKind {
 }
 
 // --- A person's report ------------------------------------------------------------------
-export type AiOccupation = { id: string; name: string; share: number; impact: AiImpact };
+export type AiOccupation = { id: string; name: string; ko?: string; share: number; impact: AiImpact };
 export type AiIndicator = {
   // 0 to 100, weighted by the share of each occupation in the career.
   exposure: number;
@@ -243,13 +243,13 @@ export type AiIndicator = {
   type: AiType;
   covered: number; // the part of the career whose occupations could be read (0 to 1)
   occupations: AiOccupation[];
-  skills: { id: string; name: string; kind: SkillAiKind }[];
+  skills: { id: string; name: string; ko?: string; kind: SkillAiKind }[];
 };
 
 type ReportLike = {
-  occupations: { id: string; name: string; share: number; isco?: string; group?: string }[];
-  minor_occupations?: { id: string; name: string; share: number; isco?: string; group?: string }[];
-  skills: { id: string; name: string }[];
+  occupations: { id: string; name: string; ko?: string; share: number; isco?: string; group?: string }[];
+  minor_occupations?: { id: string; name: string; ko?: string; share: number; isco?: string; group?: string }[];
+  skills: { id: string; name: string; ko?: string }[];
 };
 
 // The AI indicator of a report. Null when none of its occupations has a known group.
@@ -257,7 +257,7 @@ export function aiIndicator(report: ReportLike): AiIndicator | null {
   const occupations: AiOccupation[] = [];
   for (const item of [...report.occupations, ...(report.minor_occupations ?? [])]) {
     const impact = impactOfOccupation(item);
-    if (impact && item.share > 0) occupations.push({ id: item.id, name: item.name, share: item.share, impact });
+    if (impact && item.share > 0) occupations.push({ id: item.id, name: item.name, ...(item.ko ? { ko: item.ko } : {}), share: item.share, impact });
   }
   const covered = occupations.reduce((sum, item) => sum + item.share, 0);
   if (covered <= 0) return null;
@@ -275,6 +275,6 @@ export function aiIndicator(report: ReportLike): AiIndicator | null {
     type,
     covered: Math.min(1, covered),
     occupations,
-    skills: report.skills.map((skill) => ({ id: skill.id, name: skill.name, kind: skillAiKind(skill.name) })),
+    skills: report.skills.map((skill) => ({ id: skill.id, name: skill.name, ...(skill.ko ? { ko: skill.ko } : {}), kind: skillAiKind(skill.name) })),
   };
 }

@@ -24,6 +24,7 @@ export const MAX_TASKS = 8;
 export type WeekTask = {
   id: string;
   name: string;
+  ko?: string;
   kind: SkillAiKind;
   now: number; // hours a week today
   after: number; // hours a week once AI takes its part (and freed time comes back)
@@ -40,7 +41,7 @@ export type AiWeek = {
   added: number; // of the freed hours, how many become new work with AI
 };
 
-type SkillLike = { id: string; name?: string; share: number };
+type SkillLike = { id: string; name?: string; ko?: string; share: number };
 
 const round1 = (value: number) => Math.round(value * 10) / 10;
 
@@ -67,8 +68,12 @@ function halves(values: number[], total: number): number[] {
 // (skill_profile), else the top skills. Null without any skill.
 export function aiWeek(report: { skills: SkillLike[]; skill_profile?: SkillLike[] }, other = "Other work"): AiWeek | null {
   const names = new Map(report.skills.map((skill) => [skill.id, skill.name]));
+  const kos = new Map(report.skills.map((skill) => [skill.id, skill.ko]));
   const source = (report.skill_profile?.length ? report.skill_profile : report.skills)
-    .map((skill) => ({ id: skill.id, name: skill.name ?? names.get(skill.id) ?? "", share: skill.share }))
+    .map((skill) => {
+      const ko = skill.ko ?? kos.get(skill.id);
+      return { id: skill.id, name: skill.name ?? names.get(skill.id) ?? "", ...(ko ? { ko } : {}), share: skill.share };
+    })
     .filter((skill) => skill.share > 0 && skill.name);
   if (source.length === 0) return null;
   source.sort((a, b) => b.share - a.share || a.name.localeCompare(b.name));
@@ -76,7 +81,10 @@ export function aiWeek(report: { skills: SkillLike[]; skill_profile?: SkillLike[
   // The largest skills one by one, the rest together (read as "stronger with AI").
   const listed = source.slice(0, MAX_TASKS);
   const rest = source.slice(MAX_TASKS).reduce((sum, skill) => sum + skill.share, 0);
-  const parts = [...listed.map((skill) => ({ ...skill, kind: skillAiKind(skill.name) })), ...(rest > 0 ? [{ id: "other", name: other, share: rest, kind: "with" as SkillAiKind }] : [])];
+  const parts: { id: string; name: string; ko?: string; share: number; kind: SkillAiKind }[] = [
+    ...listed.map((skill) => ({ ...skill, kind: skillAiKind(skill.name) })),
+    ...(rest > 0 ? [{ id: "other", name: other, share: rest, kind: "with" as SkillAiKind }] : []),
+  ];
   const hours = halves(
     parts.map((part) => part.share),
     WEEK_HOURS,
@@ -85,7 +93,7 @@ export function aiWeek(report: { skills: SkillLike[]; skill_profile?: SkillLike[
   const now = zero();
   const tasks: WeekTask[] = parts.map((part, index) => {
     now[part.kind] += hours[index];
-    return { id: part.id, name: part.name, kind: part.kind, now: hours[index], after: hours[index] * (1 - AI_TAKES[part.kind]) };
+    return { id: part.id, name: part.name, ...(part.ko ? { ko: part.ko } : {}), kind: part.kind, now: hours[index], after: hours[index] * (1 - AI_TAKES[part.kind]) };
   });
   const freed = tasks.reduce((sum, task) => sum + (task.now - task.after), 0);
 

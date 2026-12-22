@@ -138,11 +138,11 @@ export const carriedBy = (profile: Profile, credit: Map<string, { credit: number
 export type Wanted = { id: string; name: string; weight: number; essential: boolean; common?: number };
 export type Growth = {
   // Skills the occupation asks for that the person already shows.
-  have: { id: string; name: string; level?: number }[];
+  have: { id: string; name: string; ko?: string; level?: number }[];
   // Held, but below working level.
-  raise: { id: string; name: string; level: number }[];
+  raise: { id: string; name: string; ko?: string; level: number }[];
   // Not shown in the documents. `near` names a skill of theirs that is related, so the step is short.
-  learn: { id: string; name: string; essential: boolean; near?: string }[];
+  learn: { id: string; name: string; ko?: string; essential: boolean; near?: string }[];
   // Of the occupation's essential skills: how many there are and how many the person shows.
   essential: { total: number; held: number };
 };

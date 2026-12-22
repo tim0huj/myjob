@@ -1,4 +1,4 @@
-import { percent } from "@/app/report";
+import { label, percent } from "@/app/report";
 import { t, type Lang } from "@/app/text";
 import { AI_TYPES, aiIndicator, SKILL_AI_KINDS, type AiImpact, type AiType } from "@/lib/aiImpact";
 
@@ -94,7 +94,7 @@ export function AiImpactCard({ report, lang, className = "", single = false, tit
         {indicator.occupations.map((item) => (
           <li key={item.id}>
             <div className="bar-head">
-              <span>{item.name}</span>
+              <span>{label(item, lang)}</span>
               <span className="ai-chip" style={{ "--ai": AI_COLOR[item.impact.type] } as React.CSSProperties}>
                 {text.types[item.impact.type].name}
               </span>
@@ -119,7 +119,7 @@ export function AiImpactCard({ report, lang, className = "", single = false, tit
           <ul className="ai-skills">
             {indicator.skills.map((skill) => (
               <li key={skill.id}>
-                <span className="name">{skill.name}</span>
+                <span className="name">{label(skill, lang)}</span>
                 <span className={`ai-kind ${skill.kind}`}>{text.skillKinds[skill.kind].name}</span>
               </li>
             ))}

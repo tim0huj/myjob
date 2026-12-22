@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import type { Report } from "@/app/report";
+import { label, type Report } from "@/app/report";
 import { t, type Lang } from "@/app/text";
 import { aiIndicator } from "@/lib/aiImpact";
 import { aiWeek } from "@/lib/aiWeek";
@@ -51,7 +51,7 @@ export function DiagnosisSummary({ report, lang, paths }: { report: Report; lang
             <ul className="summary-bars">
               {top.map((item) => (
                 <li key={item.id} className={matched.has(item.id) ? "named" : undefined}>
-                  <span>{item.name}</span>
+                  <span>{label(item, lang)}</span>
                   <span>{percent(item.share)}</span>
                   <div className="track">
                     <div className="bar" style={{ width: percent(item.share) }} />
@@ -62,7 +62,7 @@ export function DiagnosisSummary({ report, lang, paths }: { report: Report; lang
             <p className={`verdict ${check.verdict}`}>
               {s.verdicts[check.verdict]} {s.covered(percent(check.covered))}
               {check.outside && (check.verdict !== "match" || check.outside.share >= 0.2) && (
-                <> {s.outside[check.verdict](check.outside.name, percent(check.outside.share))}</>
+                <> {s.outside[check.verdict](label(check.outside, lang), percent(check.outside.share))}</>
               )}
             </p>
           </div>
@@ -93,12 +93,12 @@ export function DiagnosisSummary({ report, lang, paths }: { report: Report; lang
             <ol>
               {paths.paths.map((path) => (
                 <li key={path.id} style={{ "--ai": AI_COLOR[path.type] } as CSSProperties}>
-                  <strong>{path.name}</strong>
+                  <strong>{label(path, lang)}</strong>
                   <span className="ai-chip">
                     {text.ai.types[path.type].name} · {s.pathsFit(percent(path.fit))}
                   </span>
                   {path.learn.length > 0 && (
-                    <span className="muted small">+ {path.learn.slice(0, 2).map((skill) => skill.name).join(", ")}</span>
+                    <span className="muted small">+ {path.learn.slice(0, 2).map((skill) => label(skill, lang)).join(", ")}</span>
                   )}
                 </li>
               ))}
@@ -112,8 +112,8 @@ export function DiagnosisSummary({ report, lang, paths }: { report: Report; lang
         type={indicator.type}
         exposure={indicator.exposure}
         freed={week?.freed ?? null}
-        work={top.slice(0, 2).map((item) => ({ name: item.name, share: item.share }))}
-        path={paths?.paths[0]?.name ?? null}
+        work={top.slice(0, 2).map((item) => ({ name: label(item, lang), share: item.share }))}
+        path={paths?.paths[0] ? label(paths.paths[0], lang) : null}
       />
     </section>
   );
