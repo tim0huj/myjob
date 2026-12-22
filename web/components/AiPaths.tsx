@@ -12,7 +12,7 @@ export function AiPaths({ data, lang, busy = false, onPlan, note }: { data: Data
   const meters = t(lang).ai.meters;
   const from = data.from;
   return (
-    <section className="card insights ai-paths" aria-busy={busy}>
+    <section id="ai-paths" className="card insights ai-paths" aria-busy={busy}>
       <h2>
         <span className="spark" aria-hidden="true">✦</span> {text.title}
       </h2>

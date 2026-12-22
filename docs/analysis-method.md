@@ -170,6 +170,17 @@ learning, generative, prompt, ...) and counted per 1,000 postings. Postings and 
 divided by the AI type of their (top) occupation. The summary lines are filled in from the
 largest movers. Today the only source is USAJOBS, so the radar reflects U.S. federal hiring.
 
+## Title vs actual work, the 10-second check (version 2026-12-22.1)
+
+**Title vs actual work** (`web/lib/titleMatch.ts`, shown in the report's summary). The job titles the documents give are compared with the report's occupations, without a model call:
+
+- Rank, seniority, team and company words are dropped from a title ("Senior", "Team", "과장", "at ●●●").
+- A title names an occupation when every remaining title word is in the occupation's name, or when both end in the same word (analyst, manager…) and at least half of the title's words are in the name. Words count as the same when one is the other or they share a start of 6 letters (market / marketing).
+- A title also names an occupation through the Korean title list (`web/lib/koOccupations.ts`): the listed occupation itself, or any report occupation in the same ISCO-08 unit group.
+- The share of the career in the named occupations gives the verdict: 50% or more "matches", 20–50% "partly matches", under 20% "differs". The largest occupation outside the titles is named (always for partly/differs; for matches when it is 20% or more).
+
+**10-second check** (`/jobs`, `web/lib/jobStore.ts`). One occupation is read as a whole career: share 100%, five years, and its 30 skills from the map (essential first, then by weight; optional skills count 0.6). Its top 7 skills stand for it. The AI type, scores, week with AI and career paths then come from the same code as a report (`aiImpact.ts`, `aiWeek.ts`, `insightsFor`). Korean titles are found through a hand-made list of about 100 common occupations (ids and ISCO-08 codes checked against map release v4); English titles through the map's names and aliases. Pages are cached for a day.
+
 ## Contribution to the data
 
 After a successful analysis the report shows how much it added to what MYJOB has learned from real

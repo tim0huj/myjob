@@ -133,3 +133,16 @@ export async function jobIds(): Promise<string[]> {
     await sql.end({ timeout: 5 }).catch(() => {});
   }
 }
+
+// The AI career paths of a finished report (samples and shared reports), worked out once a day.
+export async function reportPaths(report: Report): Promise<AiPaths | null> {
+  "use cache";
+  cacheLife("days");
+  if (!process.env.DATABASE_URL) return null;
+  try {
+    return (await insightsFor(report, null, [])).ai;
+  } catch (error) {
+    console.error("report paths failed", error);
+    return null;
+  }
+}

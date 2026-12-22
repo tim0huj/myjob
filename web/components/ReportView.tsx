@@ -1,5 +1,8 @@
 import { AiImpactCard } from "@/components/AiImpactCard";
+import { AiPaths } from "@/components/AiPaths";
 import { AiWeekCard } from "@/components/AiWeekCard";
+import { DiagnosisSummary } from "@/components/DiagnosisSummary";
+import type { AiPaths as PathsData } from "@/lib/insightsStore";
 import { Caricature, CaricatureKey } from "@/components/Caricature";
 import { ContributionCard } from "@/components/ContributionCard";
 import { Donut } from "@/components/Donut";
@@ -10,7 +13,21 @@ import { t, type Lang } from "@/app/text";
 const SERIES = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `var(--series-${n})`);
 
 // The report: occupation ring with reasons, then the top skills with their evidence.
-export function ReportView({ report, lang, tag, note }: { report: Report; lang: Lang; tag: string; note?: string }) {
+// `paths`: the AI career paths when the page worked them out on the server (samples, shared
+// reports); left out on the analysis page, where the insights cards below load them.
+export function ReportView({
+  report,
+  lang,
+  tag,
+  note,
+  paths,
+}: {
+  report: Report;
+  lang: Lang;
+  tag: string;
+  note?: string;
+  paths?: PathsData | null;
+}) {
   const text = t(lang);
   const slices = report.occupations.map((item, i) => ({
     key: item.id,
@@ -72,9 +89,11 @@ export function ReportView({ report, lang, tag, note }: { report: Report; lang: 
         </div>
       </section>
 
-      {/* In AI mode the AI indicator leads the report; otherwise it follows the skills. */}
+      {/* In AI mode the diagnosis summary and the AI cards lead the report; otherwise they follow the skills. */}
+      <DiagnosisSummary report={report} lang={lang} paths={paths} />
       <AiImpactCard report={report} lang={lang} className="only-ai" />
       <AiWeekCard report={report} lang={lang} className="only-ai" />
+      {paths && <AiPaths data={paths} lang={lang} />}
 
       <section className="card">
         <h2>{text.occupations}</h2>
