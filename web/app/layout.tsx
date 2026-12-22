@@ -23,7 +23,7 @@ const notoKr = Noto_Sans_KR({
 });
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://myjob-silk.vercel.app"),
+  metadataBase: new URL("https://myjobmap.io"),
   title: "MYJOB · How will AI change my work?",
   description:
     "A free career check-up for the AI era. From the work you actually do, see how AI affects it, which job you really do and where to go next.",
