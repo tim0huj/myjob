@@ -45,10 +45,12 @@ a token so that "Delete my data" removes the row. The uploaded files are never p
 Useful questions the log can answer: how often statements find no skill; which occupations are chosen
 from which kind of candidate; how results move between method versions; cost and duration per run.
 
-## Follow-up survey (survey version 2026-12-18.1)
+## Follow-up survey (survey version 2026-12-22.1)
 
 After a report the person can answer a survey made for it (`web/lib/survey.ts`, `/api/survey`).
 One model call writes the questions from the report; applying the answers is arithmetic in the browser.
+Since 2026-12-22.1 that call runs at low effort (same instruction and checks): it took half the
+tokens and time with questions of the same kind (see `docs/skills.md`).
 
 - Skills: one question per rated skill with five answer sentences, one per NIH level, written for
   that skill, plus "I do not really use this skill". The answer becomes the level, except that a
@@ -181,8 +183,8 @@ careers (`web/lib/contribution.ts`, tables `data_total`, `data_occupation`, `dat
 - 2026-12-22.1: the analysis runs as named skills with their own settings (`web/lib/skills.ts`,
   `docs/skills.md`) to cut time and tokens: the catalogue search first narrows the map to labels that
   share a word stem with the statement (same scores, about 15 times faster, 98.9% the same candidates);
-  occupation titles are looked up during the skill search; skill matching and level rating think at
-  low effort; fixed instructions are cached. The rules for judging are unchanged. Asked by HeeJae.
+  occupation titles are looked up during the skill search; fixed instructions are cached; the
+  follow-up survey is written at low effort. The rules for judging are unchanged. Asked by HeeJae.
 
 ## Known limits
 

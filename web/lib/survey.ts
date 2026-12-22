@@ -7,7 +7,7 @@ import type { Report, Share } from "@/app/report";
 import type { Llm } from "./analyze";
 
 // Changes whenever the questions or the way answers are applied change.
-export const SURVEY_VERSION = "2026-12-18.1";
+export const SURVEY_VERSION = "2026-12-22.1";
 
 const MAX_LEVEL = 5;
 // A self-rating may lift a skill at most this far above what the documents show.

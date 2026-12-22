@@ -29,15 +29,17 @@ export const SKILLS: Record<SkillName, SkillSpec> = {
   // Quality-critical: everything after it depends on the statements, their roles and dates.
   extract: { name: "extract", effort: "medium", cache: true, maxTokens: 16000 },
   search_skills: { name: "search_skills", code: true },
-  // A matching task over a given list: little reasoning needed. Its instruction is
-  // shorter than the 512 tokens the cache needs, so it is not cached.
-  match_skills: { name: "match_skills", effort: "low", cache: false, maxTokens: 16000 },
+  // Its instruction is shorter than the 512 tokens the cache needs, so it is not cached.
+  // Low effort was measured (2026-12-22) and saved nothing: the output is the answer itself.
+  match_skills: { name: "match_skills", effort: "medium", cache: false, maxTokens: 16000 },
   find_occupations: { name: "find_occupations", code: true },
   // Judging meaning, level of responsibility and time: keeps medium.
   choose_occupations: { name: "choose_occupations", effort: "medium", cache: true, maxTokens: 16000 },
-  // A rubric (NIH scale) applied to a short list of evidence.
-  rate_levels: { name: "rate_levels", effort: "low", cache: true, maxTokens: 8000 },
-  // Writing five level descriptions per skill from a fixed rubric: the text is the work, not the reasoning.
+  // A rubric (NIH scale) applied to a short list of evidence. Low effort saved only 5% of
+  // its output when measured, so it stays at medium.
+  rate_levels: { name: "rate_levels", effort: "medium", cache: true, maxTokens: 8000 },
+  // Writing five level descriptions per skill from a fixed rubric: the text is the work, not the
+  // reasoning. Low effort halved its output tokens and time when measured.
   survey: { name: "survey", effort: "low", cache: true, maxTokens: 16000 },
 };
 
