@@ -18,6 +18,7 @@ import {
   type Evidence,
   type Period,
 } from "./scoring";
+import type { SkillName, SkillUsage } from "./skills";
 
 const SKILL_CANDIDATES = 25;
 const OCCUPATION_CANDIDATES = 20;
@@ -35,7 +36,7 @@ const SEARCHES_AT_ONCE = 4;
 const SECONDARY_PART = 0.2;
 
 // Changes whenever the way a report is worked out changes, so recorded runs can be compared.
-export const METHOD_VERSION = "2026-12-18.3";
+export const METHOD_VERSION = "2026-12-22.1";
 
 export const Extraction = z.object({
   job_titles: z.array(z.string()),
@@ -94,7 +95,8 @@ export type Part = { text: string } | { pdf: string };
 export type SkillCandidate = { skillId: string; name: string; kind: string };
 
 export interface Llm {
-  ask<S extends z.ZodType>(system: string, user: string | Part[], answer: S): Promise<z.infer<S>>;
+  // skill: which analysis skill the call runs (lib/skills.ts); sets effort and caching, and is how usage is counted.
+  ask<S extends z.ZodType>(system: string, user: string | Part[], answer: S, skill?: SkillName): Promise<z.infer<S>>;
 }
 
 export interface Store {
@@ -111,6 +113,10 @@ export interface Store {
 // person agreed to their analysis being used for improvement (Options.keepText).
 export type Trace = {
   method: string;
+  // Wall time of each step in milliseconds, model skills and code skills alike.
+  ms?: Partial<Record<SkillName, number>>;
+  // Tokens and time per model skill (filled in by whoever owns the Llm, from ClaudeLlm.usage).
+  usage?: Partial<Record<SkillName, SkillUsage>>;
   documents?: { kind: string; format: "pdf" | "text" }[];
   roles?: { years: number | null; ongoing: boolean }[];
   occupation_terms?: string[];
@@ -226,6 +232,16 @@ const label = (p: Period | null) => {
 
 const round = (value: number) => Math.round(value * 10) / 10;
 
+// Runs one step and adds its wall time to the trace.
+async function clocked<T>(trace: Trace | undefined, skill: SkillName, run: () => Promise<T>): Promise<T> {
+  const started = Date.now();
+  try {
+    return await run();
+  } finally {
+    if (trace) (trace.ms ??= {})[skill] = ((trace.ms ??= {})[skill] ?? 0) + Date.now() - started;
+  }
+}
+
 export async function analyse(
   documents: InputDocument[],
   llm: Llm,
@@ -240,7 +256,7 @@ export async function analyse(
       ? [{ text: `${open}\n(the PDF that follows)` }, { pdf: doc.pdf }, { text: "</document>" }]
       : [{ text: `${open}\n${doc.text.trim()}\n</document>` }];
   });
-  const extraction = await llm.ask(EXTRACT_SYSTEM, numbered, Extraction);
+  const extraction = await clocked(trace, "extract", () => llm.ask(EXTRACT_SYSTEM, numbered, Extraction, "extract"));
   const statements = extraction.statements.filter((s) => s.document >= 1 && s.document <= documents.length);
 
   // How long each statement's work lasted, and when.
@@ -282,8 +298,20 @@ export async function analyse(
   }
 
   onStep("search");
-  const candidates = await inBatches(statements, SEARCHES_AT_ONCE, (statement) =>
-    store.searchSkills([statement.text, ...statement.search_terms].join("; "), SKILL_CANDIDATES),
+  // Occupations named by the job titles and by the extraction need nothing but the
+  // extraction, so they are looked up now, while the skills are searched.
+  const lookups = [
+    ...extraction.job_titles.slice(0, 6).map((text) => ({ text, from: "titles" as const })),
+    ...extraction.occupation_terms.slice(0, OCCUPATION_TERMS).map((text) => ({ text, from: "terms" as const })),
+  ];
+  const titleSearch = clocked(trace, "find_occupations", () =>
+    inBatches(lookups, SEARCHES_AT_ONCE, (lookup) => store.searchOccupations(lookup.text, 3)),
+  );
+  titleSearch.catch(() => {}); // awaited below; a failure there must not also surface here
+  const candidates = await clocked(trace, "search_skills", () =>
+    inBatches(statements, SEARCHES_AT_ONCE, (statement) =>
+      store.searchSkills([statement.text, ...statement.search_terms].join("; "), SKILL_CANDIDATES),
+    ),
   );
 
   trace?.statements?.forEach((entry, i) => (entry.candidates = candidates[i].length));
@@ -305,7 +333,9 @@ export async function analyse(
   const matched = new Set<number>();
   if (blocks.length > 0) {
     onStep("skills");
-    const judgement = await llm.ask(JUDGE_SYSTEM, blocks.join("\n\n"), SkillJudgement);
+    const judgement = await clocked(trace, "match_skills", () =>
+      llm.ask(JUDGE_SYSTEM, blocks.join("\n\n"), SkillJudgement, "match_skills"),
+    );
     for (const result of judgement.results) {
       const index = result.statement - 1;
       const statement = statements[index];
@@ -350,10 +380,11 @@ export async function analyse(
         ].join("\n"),
       )
       .join("\n\n");
-    const rating = llm.ask(LEVEL_SYSTEM, levelPrompt, LevelJudgement);
+    const rating = clocked(trace, "rate_levels", () => llm.ask(LEVEL_SYSTEM, levelPrompt, LevelJudgement, "rate_levels"));
     rating.catch(() => {}); // awaited below; a failure there must not also surface here
 
-    const linked = await store.occupationsForSkills([...skills.keys()]);
+    const occupationsStarted = Date.now();
+    const [linked, found] = await Promise.all([store.occupationsForSkills([...skills.keys()]), titleSearch]);
     const scores = [...linked].map(([occupationId, weights]) => {
       let score = 0;
       for (const [skillId, weight] of weights) score += (skills.get(skillId) ?? 0) * weight;
@@ -364,11 +395,6 @@ export async function analyse(
     // names the extraction proposed from the meaning of the work.
     const candidateIds = scores.slice(0, OCCUPATION_CANDIDATES).map(([id]) => id);
     const origin = new Map<string, "skills" | "titles" | "terms">(candidateIds.map((id) => [id, "skills"]));
-    const lookups = [
-      ...extraction.job_titles.slice(0, 6).map((text) => ({ text, from: "titles" as const })),
-      ...extraction.occupation_terms.slice(0, OCCUPATION_TERMS).map((text) => ({ text, from: "terms" as const })),
-    ];
-    const found = await inBatches(lookups, SEARCHES_AT_ONCE, (lookup) => store.searchOccupations(lookup.text, 3));
     found.forEach((ids, i) => {
       for (const id of ids) {
         if (origin.has(id)) continue;
@@ -378,6 +404,8 @@ export async function analyse(
     });
     if (trace) trace.occupation_candidates = candidateIds.map((id) => ({ id, from: origin.get(id)! }));
     const names = await store.occupationNames(candidateIds);
+    // Added to the time of the title lookups above (which mostly ran during the skill search).
+    if (trace) (trace.ms ??= {}).find_occupations = (trace.ms.find_occupations ?? 0) + Date.now() - occupationsStarted;
     const known = candidateIds.filter((id) => names.has(id));
 
     if (known.length > 0) {
@@ -390,7 +418,9 @@ export async function analyse(
         "Candidate occupations:",
         ...known.map((id) => `  ${id} | ${names.get(id)}`),
       ].join("\n");
-      const choice = await llm.ask(OCCUPATION_SYSTEM, prompt, OccupationJudgement);
+      const choice = await clocked(trace, "choose_occupations", () =>
+        llm.ask(OCCUPATION_SYSTEM, prompt, OccupationJudgement, "choose_occupations"),
+      );
       const reasons = new Map(
         choice.occupations.filter((p) => names.has(p.occupation_id)).map((p) => [p.occupation_id, p.reason]),
       );

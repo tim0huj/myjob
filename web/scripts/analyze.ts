@@ -1,18 +1,26 @@
 // Runs one analysis from the command line, with the same code as the web page:
 //   npx tsx scripts/analyze.ts resume=cv.txt job_description=jd.txt
 // Add survey=en or survey=ko to also print the follow-up survey made for the report.
+// Add "baseline" to run every model skill with the settings used before they were tuned
+// (medium effort, no caching), to compare tokens and time. Prints a USAGE line per skill.
 // Needs DATABASE_URL and ANTHROPIC_API_KEY. Prints a summary, then the report as JSON.
 import { readFile } from "node:fs/promises";
 import { analyse, METHOD_VERSION, type InputDocument, type Trace } from "../lib/analyze";
 import { ClaudeLlm } from "../lib/claude";
 import { DOCUMENT_WEIGHT, type DocumentKind } from "../lib/scoring";
 import { PostgresStore } from "../lib/store";
+import { dollars, type SkillName } from "../lib/skills";
 import { makeQuestions } from "../lib/survey";
 
 async function main() {
   const documents: InputDocument[] = [];
   let survey: "en" | "ko" | null = null;
+  let baseline = false;
   for (const arg of process.argv.slice(2)) {
+    if (arg === "baseline") {
+      baseline = true;
+      continue;
+    }
     const [kind, path] = arg.split("=");
     if (kind === "survey" && (path === "en" || path === "ko")) {
       survey = path;
@@ -28,7 +36,8 @@ async function main() {
   }
   if (documents.length === 0) throw new Error("Give at least one document as KIND=PATH.");
 
-  const llm = new ClaudeLlm();
+  const llm = new ClaudeLlm({ baseline });
+  const started = Date.now();
   const store = new PostgresStore(process.env.DATABASE_URL!);
   try {
     const trace: Trace = { method: METHOD_VERSION };
@@ -46,6 +55,16 @@ async function main() {
       console.log(`  L${skill.level ?? "?"}  ${skill.name}${skill.years ? `  (${skill.years} years)` : ""}: ${skill.reason ?? ""}`);
     }
     console.log(`Tokens: ${llm.inputTokens} in, ${llm.outputTokens} out`);
+    const totalMs = Date.now() - started;
+    trace.usage = llm.usage;
+    for (const [skill, ms] of Object.entries(trace.ms ?? {})) {
+      const u = llm.usage[skill as SkillName];
+      console.log(
+        `USAGE ${skill.padEnd(18)} ${String(ms).padStart(6)} ms` +
+          (u ? `  in ${u.input}  cache_read ${u.cacheRead}  cache_write ${u.cacheWrite}  out ${u.output}` : "  (code)"),
+      );
+    }
+    console.log(`USAGE total ${totalMs} ms, $${dollars(llm.usage).toFixed(4)}${baseline ? " (baseline settings)" : ""}`);
     console.log(JSON.stringify(report));
     console.log(`TRACE ${JSON.stringify(trace)}`);
     if (survey) {
@@ -59,7 +78,9 @@ async function main() {
           }
         }
       }
-      console.log(`Tokens with survey: ${llm.inputTokens} in, ${llm.outputTokens} out`);
+      const u = llm.usage.survey;
+      if (u) console.log(`USAGE survey ${u.ms} ms  in ${u.input}  cache_read ${u.cacheRead}  cache_write ${u.cacheWrite}  out ${u.output}`);
+      console.log(`Tokens with survey: ${llm.inputTokens} in, ${llm.outputTokens} out, $${dollars(llm.usage).toFixed(4)}`);
     }
   } finally {
     await store.close();

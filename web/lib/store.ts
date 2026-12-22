@@ -3,13 +3,16 @@ import postgres from "postgres";
 import type { SkillCandidate, Store } from "./analyze";
 import type { Counted, Given } from "./contribution";
 
+export const SEARCH_CONNECTIONS = 4;
+
 // Reads the unified map through the functions in db/search.sql.
 export class PostgresStore implements Store {
   private sql: postgres.Sql;
 
-  constructor(url: string) {
+  // connections: how many queries may run at once (the catalogue searches run in parallel).
+  constructor(url: string, connections = SEARCH_CONNECTIONS) {
     // prepare: false keeps it working behind a transaction-mode pooler too.
-    this.sql = postgres(url, { max: 4, prepare: false, idle_timeout: 5, connect_timeout: 15 });
+    this.sql = postgres(url, { max: connections, prepare: false, idle_timeout: 5, connect_timeout: 15 });
   }
 
   // Fails fast when the connection settings are wrong, before any paid work starts.
@@ -21,16 +24,41 @@ export class PostgresStore implements Store {
     return this.sql.end({ timeout: 5 });
   }
 
+  // The fast search (search_*_v2 in db/search.sql) until the database turns out not to
+  // have it yet; then the original one, so the site keeps working before the SQL is applied.
+  private fast = true;
+
+  private async withFallback<T>(run: (fast: boolean) => Promise<T>): Promise<T> {
+    if (!this.fast) return run(false);
+    try {
+      return await run(true);
+    } catch (error) {
+      if ((error as { code?: string }).code !== "42883") throw error; // 42883: no such function
+      this.fast = false;
+      return run(false);
+    }
+  }
+
   async searchSkills(text: string, n: number): Promise<SkillCandidate[]> {
-    const rows = await this.sql`SELECT skill_id, name_en, kind FROM search_skills(${text}, ${n})`;
+    const rows = await this.withFallback((fast) =>
+      fast
+        ? this.sql`SELECT skill_id, name_en, kind FROM search_skills_v2(${text}, ${n})`
+        : this.sql`SELECT skill_id, name_en, kind FROM search_skills(${text}, ${n})`,
+    );
     return rows.map((row) => ({ skillId: row.skill_id, name: row.name_en, kind: row.kind }));
   }
 
   async searchOccupations(text: string, n: number): Promise<string[]> {
     // ISCO groups are in the same table (ids "isco_..."); only real occupations are candidates.
-    const rows = await this.sql`
-      SELECT occupation_id FROM search_occupations(${text}, ${n + 5})
-      WHERE occupation_id NOT LIKE 'isco\_%' LIMIT ${n}`;
+    const rows = await this.withFallback((fast) =>
+      fast
+        ? this.sql`
+            SELECT occupation_id FROM search_occupations_v2(${text}, ${n + 5})
+            WHERE occupation_id NOT LIKE 'isco\_%' LIMIT ${n}`
+        : this.sql`
+            SELECT occupation_id FROM search_occupations(${text}, ${n + 5})
+            WHERE occupation_id NOT LIKE 'isco\_%' LIMIT ${n}`,
+    );
     return rows.map((row) => row.occupation_id);
   }
 

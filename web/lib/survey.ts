@@ -7,7 +7,7 @@ import type { Report, Share } from "@/app/report";
 import type { Llm } from "./analyze";
 
 // Changes whenever the questions or the way answers are applied change.
-export const SURVEY_VERSION = "2026-12-18.1";
+export const SURVEY_VERSION = "2026-12-22.1";
 
 const MAX_LEVEL = 5;
 // A self-rating may lift a skill at most this far above what the documents show.
@@ -84,7 +84,7 @@ export async function makeQuestions(report: Report, lang: keyof typeof LANGUAGE,
       (item) => `${item.id} | ${item.name} | ${(item.share * 100).toFixed(1)}%${item.evidence?.[0] ? ` | ${item.evidence[0]}` : ""}`,
     ),
   ].join("\n");
-  const draft = await llm.ask(system(lang), prompt, Draft);
+  const draft = await llm.ask(system(lang), prompt, Draft, "survey");
 
   const questions: Question[] = [];
   const drafted = new Map(draft.skills.map((item) => [item.skill_id, item]));

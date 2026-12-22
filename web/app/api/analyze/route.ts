@@ -68,8 +68,9 @@ export async function POST(request: Request) {
       // The record of how this run went, for improving the method. A failure to save it
       // never blocks the answer. With consent it holds the wording too, and the browser
       // gets what it needs to delete it again.
-      const record = (outcome: string) =>
-        store
+      const record = (outcome: string) => {
+        trace.usage = llm.usage; // tokens and time per skill
+        return store
           .saveLog({
             method: METHOD_VERSION,
             outcome,
@@ -83,6 +84,7 @@ export async function POST(request: Request) {
             console.error("analysis log not saved", error);
             return null;
           });
+      };
       try {
         send({ step: "extract" });
         await store.ping();
