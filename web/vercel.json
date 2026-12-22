@@ -1,4 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "crons": [{ "path": "/api/queue/work", "schedule": "5 0 * * *" }]
+  "crons": [{ "path": "/api/queue/work", "schedule": "5 0 * * *" }],
+  "redirects": [
+    {
+      "source": "/((?!api/).*)",
+      "has": [{ "type": "host", "value": "myjob-silk.vercel.app" }],
+      "destination": "https://myjobmap.io/$1",
+      "permanent": true
+    }
+  ]
 }
