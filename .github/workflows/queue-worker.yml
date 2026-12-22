@@ -1,0 +1,21 @@
+# Restarts the site's analysis queue workers (web/lib/queue.ts) in case their chain
+# stopped. The call returns at once and costs nothing when nobody is waiting.
+name: Queue worker
+
+on:
+  schedule:
+    - cron: "17 */2 * * *"
+  workflow_dispatch:
+
+jobs:
+  kick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Start a worker
+        env:
+          SITE_URL: ${{ vars.SITE_URL || 'https://myjob-silk.vercel.app' }}
+        run: |
+          curl -fsS -X POST "$SITE_URL/api/queue/work"
+          echo
+          curl -fsS "$SITE_URL/api/queue" || true

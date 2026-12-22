@@ -33,7 +33,7 @@ The access code is paused. To bring it back, set `ACCESS_CODE_REQUIRED=1` and `A
 Each analysis costs money, so use is counted per day (UTC) in the `usage_count` table, per visitor (a hash of the network address) and for the whole site. Defaults, each changeable with an environment variable:
 
 - `ANALYSES_PER_VISITOR_PER_DAY`: 5
-- `ANALYSES_PER_DAY`: 200
+- `ANALYSES_PER_DAY`: 200 (beyond it, requests wait in line; see below)
 - `SHARES_PER_VISITOR_PER_DAY`: 20
 - `SHARES_PER_DAY`: 1000
 - `SURVEYS_PER_VISITOR_PER_DAY`: 10
@@ -42,6 +42,23 @@ Each analysis costs money, so use is counted per day (UTC) in the `usage_count` 
 - `PINS_PER_DAY`: 2000
 - `PIN_SEARCHES_PER_VISITOR_PER_DAY`: 30
 - `PIN_SEARCHES_PER_DAY`: 5000
+
+## The waiting line (analyses over the daily limit)
+
+When `ANALYSES_PER_DAY` is used up, or people are already waiting, a new analysis joins a line instead of being refused
+(`lib/queue.ts`). The person sees their place, the expected wait and a private link (`/analyze#q=<id>.<secret>`; the
+browser also keeps it under `myjob-queue`), plus an invitation to look at the pin map meanwhile. The page checks by itself and
+shows the full report when it is ready.
+
+- Each day (UTC) the line is worked through in order up to the daily limit, `QUEUE_WORKERS` (default 2) at a time.
+  `POST /api/queue/work` runs one and then calls itself for the next. The chain is restarted by a Vercel cron at 00:05 UTC
+  (`vercel.json`), by the `Queue worker` GitHub workflow every two hours, by every new request in line and by waiting pages.
+- Documents wait encrypted (key from `QUEUE_KEY`, or from `DATABASE_URL` if unset) and are deleted once the analysis ran.
+  Results not picked up are deleted after 30 days. "Delete my data" and "Leave the line" delete the ticket's row.
+- Limits: `QUEUE_MAX` (default 3000 waiting) and `QUEUE_MAX_MB` (default 150 MB of waiting documents); past them a request is
+  turned away with "the line is full". `QUEUED_PER_VISITOR_PER_DAY` (default 5).
+- How long the line gets: table `queue_day` (joined, peak waiting, run, failed, turned away, total wait minutes per day),
+  printed by the workflow task `usage`. `GET /api/queue` answers the line as it stands now.
 
 ## The full map and pins
 

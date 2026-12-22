@@ -52,3 +52,16 @@ SELECT method_version, key AS skill, count(*) AS runs,
 FROM analysis_log, jsonb_each(trace -> 'usage')
 WHERE outcome = 'ok'
 GROUP BY 1, 2 ORDER BY 1, 2;
+
+\echo 'Waiting line per day (UTC): joined, longest line, run, failed, turned away, average wait'
+SELECT day, joined, peak_waiting, processed, failed, turned_away,
+       round(wait_minutes::numeric / nullif(processed, 0) / 60, 1) AS avg_wait_hours
+FROM queue_day
+ORDER BY day DESC
+LIMIT 60;
+
+\echo 'Waiting line now'
+SELECT count(*) FILTER (WHERE status = 'waiting') AS waiting,
+       count(*) FILTER (WHERE status = 'running') AS running,
+       min(created_at) FILTER (WHERE status = 'waiting') AS oldest_waiting_since
+FROM analysis_queue;
