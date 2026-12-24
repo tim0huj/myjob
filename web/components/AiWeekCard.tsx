@@ -40,6 +40,7 @@ export function AiWeekCard({ report, lang, className = "", note }: Props) {
         <span className="spark" aria-hidden="true">✦</span> {text.title}
       </h2>
       <p className="muted">{note ?? text.note}</p>
+      {week.even && <p className="muted small">{text.even}</p>}
       <p className="week-headline">{text.headline(String(week.freed))}</p>
 
       <div className="bar-head week-label">

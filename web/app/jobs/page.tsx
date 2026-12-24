@@ -12,7 +12,8 @@ import { t, type Lang } from "../text";
 export async function generateMetadata({ searchParams }: PageProps<"/jobs">): Promise<Metadata> {
   const lang: Lang = (await searchParams).lang === "ko" ? "ko" : "en";
   const text = t(lang).jobs;
-  return { title: `${text.pageTitle} · MYJOB`, description: text.pageLead("3,000+") };
+  const stats = await mapStats();
+  return { title: `${text.pageTitle} · MYJOB`, description: text.pageLead(stats.occupations.toLocaleString("en-US")) };
 }
 
 export default function JobsPage({ searchParams }: PageProps<"/jobs">) {

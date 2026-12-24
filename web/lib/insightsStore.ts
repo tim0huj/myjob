@@ -223,7 +223,8 @@ async function aiPaths(
     return impact ? [{ id: row.id, name: row.name, fit: row.fit, skills: row.skills, impact }] : [];
   });
   const from = { exposure: indicator.exposure / 100, human: indicator.human / 100, demand: indicator.demand / 100 };
-  const chosen = choosePaths(from, candidates, isco);
+  const main = [...report.occupations].sort((a, b) => b.share - a.share)[0];
+  const chosen = choosePaths(from, candidates, isco, undefined, main?.isco ?? (main ? isco.get(main.id) : undefined));
   const ids = chosen.map((item) => item.id);
   const rows = ids.length
     ? await sql`

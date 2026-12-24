@@ -97,7 +97,7 @@ const text = {
     map: {
       title: "The full map of occupations",
       lead: (occupations: string, pins: string) =>
-        `${occupations} occupations, placed so that those with similar skills are neighbours. ${pins} pins so far. Point at a pin to see who works there.`,
+        `${occupations} occupations with enough skills to place, set so that those with similar skills are neighbours. ${pins} pins so far. Point at a pin to see who works there.`,
       loading: "Drawing the map…",
       notReady: "The map has no coordinates yet. They are added with the next rebuild of the map.",
       failed: "The map could not be loaded. Please try again in a moment.",
@@ -302,7 +302,7 @@ const text = {
       title: "Where your skills can take you",
       note: (from: string) =>
         `Occupations that use the skills you already have and where AI weighs less on the work than in yours ("${from}"). Ranked by job fit; one per occupational group.`,
-      none: "No occupation of a better AI type fits your skills well enough yet. Try the job fit list above.",
+      none: "No occupation of a better AI type fits these skills well enough yet. A resume shows your own mix of skills and can open more paths.",
       overlap: "skills in common",
       fit: (value: string) => `job fit ${value}`,
       postings: (n: number) => `${n.toLocaleString("en")} job postings collected`,
@@ -326,11 +326,12 @@ const text = {
       freedTitle: "Time freed",
       yearly: (n: number) => `a week · about ${n.toLocaleString("en")} hours a year`,
       spendTitle: "Where the time goes",
-      back: "Back into work that stays with people",
+      back: "Back into the work that stays yours: judgement, people",
       added: "New work: setting tasks for AI and checking its output",
       summary: (back: string, added: string) =>
         `Hand the routine part to AI, put ${back} hours more into judgement and people, and ${added} hours into directing AI.`,
       other: "Other work",
+      even: "This occupation's skills are weighed equally, so the hours per skill are an even split. Upload a resume to weigh them by your own work.",
       basis:
         "Hours follow the share of each skill in your documents, not a timesheet. AI is assumed to take 70% of work it can do much of and 25% of work it makes stronger; half of the time freed goes back into work with people. MYJOB's estimate.",
     },
@@ -870,7 +871,7 @@ const text = {
     map: {
       title: "직업 전체 지도",
       lead: (occupations: string, pins: string) =>
-        `직업 ${occupations}개를 필요한 스킬이 비슷할수록 가깝게 놓았습니다. 지금까지 꽂힌 Pin은 ${pins}개입니다. Pin에 마우스를 올리면 그 자리에서 일하는 사람을 볼 수 있습니다.`,
+        `스킬 정보가 충분한 직업 ${occupations}개를 필요한 스킬이 비슷할수록 가깝게 놓았습니다. 지금까지 꽂힌 Pin은 ${pins}개입니다. Pin에 마우스를 올리면 그 자리에서 일하는 사람을 볼 수 있습니다.`,
       loading: "지도를 그리는 중…",
       notReady: "지도에 아직 좌표가 없습니다. 다음 지도 갱신 때 들어갑니다.",
       failed: "지도를 불러오지 못했습니다. 잠시 뒤 다시 시도해 주세요.",
@@ -1075,7 +1076,7 @@ const text = {
       title: "지금 스킬로 갈 수 있는 곳",
       note: (from: string) =>
         `이미 가진 스킬을 그대로 쓰면서, 지금 직업("${from}")보다 AI 영향이 덜 불리한 직업입니다. 직업 적합도 순이며 직업군마다 하나씩 보여 줍니다.`,
-      none: "아직 스킬이 충분히 맞는 더 유리한 유형의 직업이 없습니다. 위의 직업 적합도 목록을 참고해 주세요.",
+      none: "아직 이 스킬로 충분히 맞는 더 유리한 유형의 직업이 없습니다. 이력서를 넣으면 내 실제 스킬 조합으로 더 많은 경로를 찾을 수 있습니다.",
       overlap: "스킬 겹침",
       fit: (value: string) => `직업 적합도 ${value}`,
       postings: (n: number) => `수집한 채용 공고 ${n.toLocaleString("ko")}건`,
@@ -1098,10 +1099,11 @@ const text = {
       freedTitle: "되찾는 시간",
       yearly: (n: number) => `/ 주 · 1년에 약 ${n.toLocaleString("ko")}시간`,
       spendTitle: "이렇게 쓰게 됩니다",
-      back: "사람이 중심인 일에 더 쓰기",
+      back: "판단·협업처럼 내게 남는 일에 더 쓰기",
       added: "새 일: AI에게 일을 맡기고 결과 검수하기",
       summary: (back: string, added: string) => `반복되는 일은 AI에게 맡기고, 판단과 사람 사이의 일에 ${back}시간, AI를 지휘하는 일에 ${added}시간을 더 씁니다.`,
       other: "그 밖의 일",
+      even: "직업 페이지는 스킬별 실제 비중을 알 수 없어 같은 비중으로 나눈 추정입니다. 이력서를 넣으면 내 일의 실제 비중으로 계산합니다.",
       basis:
         "시간은 근무 기록이 아니라 문서 속 스킬 비중을 따릅니다. AI가 많은 부분을 해내는 일은 70%, AI와 함께 강해지는 일은 25%를 AI가 맡는다고 보고, 되찾은 시간의 절반은 사람 중심의 일로 돌아간다고 계산했습니다. MYJOB 추정치입니다.",
     },

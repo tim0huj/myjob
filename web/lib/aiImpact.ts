@@ -217,7 +217,11 @@ const PEOPLE = word(
 );
 // Words that point to people or responsibility only when the skill is not itself digital work
 // ("customer service" is people work; "customer segmentation" and "patient record software" are not).
-const PEOPLE_WEAK = word("patient|customer|client|stakeholder|complian|legal|law |regulat|audit|safety|quality assurance|decision");
+const PEOPLE_WEAK = word("patient|customer|client|stakeholder|complian|audit|safety|quality assurance|decision");
+// Knowledge of rules (regulations, law, standards): AI looks them up well, a person still
+// answers for applying them, so it reads as "stronger with AI", ahead of the AI words
+// ("bookkeeping regulations", "customs law").
+const RULES = word("regulation|legislation|law(?![a-z])|laws|legal|statut|standards|guidelines|policies|policy(?![a-z])");
 // Work done on screens: never hands-on, and the weak people words above do not count for it.
 // "physical" keeps things like "build a product's physical model" hands-on.
 const DIGITAL = word(
@@ -227,12 +231,12 @@ const DIGITAL = word(
 );
 const PHYSICAL = word("physical|by hand|manual");
 const AI = word(
-  "writ(?:e|ing)|draft|translat|summar|transcri|proofread|typ(?:e|ing) |data entry|record|bookkeep|calculat|schedul|" +
+  "writ(?:e|ing)|draft|translat(?!(?:e|ing) (?:requirements|needs|ideas|concepts|business|customer|client|user)|ion strateg)|summar|transcri|proofread|typing(?![a-z])|touch typ|data entry|record|bookkeep|calculat|schedul|" +
     "document|report|filing|invoice|spreadsheet|sql|python|java|javascript|typescript|c\\+\\+|c#|html|css|php|programming|scripting|" +
     "coding|query language|compile|correspondence|clerical|reading comprehension|search(?:ing)? (?:for|databases)|gather data",
 );
 
-// Read from the skill's name alone, in this order: people, hands, ai, otherwise "with".
+// Read from the skill's name alone, in this order: people, hands, rules, ai, otherwise "with".
 // Digital work is never hands-on ("build predictive models", "install software").
 export function skillAiKind(name: string): SkillAiKind {
   const text = ` ${name.toLowerCase()} `;
@@ -240,6 +244,7 @@ export function skillAiKind(name: string): SkillAiKind {
   if (PEOPLE.test(text)) return "people";
   if (!digital && HANDS.test(text)) return "hands";
   if (!digital && PEOPLE_WEAK.test(text)) return "people";
+  if (RULES.test(text)) return "with";
   if (AI.test(text)) return "ai";
   return "with";
 }

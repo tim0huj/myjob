@@ -135,6 +135,11 @@ occupations and no thresholds. So the scores are MYJOB's own estimates:
   not itself digital work: "build predictive models" and "customer segmentation" are now
   "stronger with AI", not hands-on or people work. Of the 3,000 most listed skills, 235 come out
   hands-on, 361 people, 167 AI-heavy and 2,237 stronger with AI.
+- Since version 2026-12-24 (after the multi-AI site review): knowledge of rules
+  ("bookkeeping regulations", "customs law", standards, policies) reads as stronger with AI, not
+  people work, since AI looks rules up well and a person answers for applying them; "translate"
+  counts as AI work only for language ("translate requirements into visual design" does not), and
+  "type" no longer matches ("adapt to type of media"); only "typing" does.
 
 Limits: the scores are judgement, not measurement, and were not checked against OpenAI's own
 classification (not public). Of the 436 ISCO unit groups 9% come out as high risk, 25% as
@@ -155,15 +160,21 @@ three skills to add come from the same skill growth list as above, and the numbe
 collected for it is shown when there are any. Reasons for the weights: fit comes first so that
 paths stay realistic (with a larger gain weight, low-fit jobs such as nanny came up for a
 purchasing manager); demand counts most in the outlook because it decides whether a job grows.
+Since 2026-12-24 three paths are left out however they score: one with higher AI exposure than
+the person's own career, one two or more ISCO skill levels below the person's main occupation
+(nurse to nurse assistant, graphic designer to set builder), and a top executive role ("chief ...")
+for someone whose main occupation is not a manager (data analyst to CMO).
 
 **My week with AI** (`web/lib/aiWeek.ts`, a card after the AI indicator). A 40-hour week is
 divided between the person's skills by their share of the evidence (all matched skills when the
 report has them; the eight largest one by one, the rest as "other work", in half hours). Each skill
 is read with the skill kinds above. AI is assumed to take 70% of "AI can do much of it", 25% of
 "stronger with AI" and none of people or hands-on work. Half of the freed hours go back into the
-people work (in proportion to its hours; into "with AI" work when there is none), the other half
-becomes new work: setting tasks for AI and checking its output. The year has 46 working weeks.
-The hours are a reading of the documents, not a timesheet.
+work that stays with the person, people work and "with AI" work together, in proportion to the
+hours each keeps (since 2026-12-24; before, all went to people work, so one ethics or regulations
+skill could jump from 1.5 to 7 hours), the other half becomes new work: setting tasks for AI and checking its output. The year has 46 working weeks.
+The hours are a reading of the documents, not a timesheet. An occupation page has no documents,
+so its skills weigh the same; the card then says the hours per skill are an even split.
 
 **AI change radar** (`web/lib/radar.ts`, page `/radar`). From the monthly posting counts
 (`posting_batch`, `posting_occupation`, `posting_skill`) the two newest months are compared. The
