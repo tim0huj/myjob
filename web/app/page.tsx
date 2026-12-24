@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
 import { AI_COLOR } from "@/components/AiImpactCard";
 import { JobCheck } from "@/components/JobCheck";
+import { LegalLinks } from "@/components/LegalPage";
 import { MapStatsRow } from "@/components/MapStatsRow";
 import { ResumeDrop } from "@/components/ResumeDrop";
 import { AI_TYPES } from "@/lib/aiImpact";
@@ -199,6 +200,7 @@ async function HomePage({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
           {count(stats.links)} {home.stats.links}
         </p>
         <p>{home.trust}</p>
+        <LegalLinks lang={lang} />
       </footer>
     </main>
   );

@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { io } from "next/cache";
 import { Suspense } from "react";
+import { AdSlot } from "@/components/AdSlot";
 import { JobCheck } from "@/components/JobCheck";
+import { LegalLinks } from "@/components/LegalPage";
 import { searchJobs } from "@/lib/jobStore";
 import { mapStats } from "@/lib/stats";
 import { t, type Lang } from "../text";
@@ -70,6 +72,8 @@ async function Jobs({ searchParams }: Pick<PageProps<"/jobs">, "searchParams">) 
           </div>
         )}
       </section>
+      <AdSlot label={text.money.ad} />
+      <LegalLinks lang={lang} />
     </main>
   );
 }

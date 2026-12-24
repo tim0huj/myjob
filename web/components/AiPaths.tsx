@@ -1,7 +1,9 @@
 import { label } from "@/app/report";
 import { t, type Lang } from "@/app/text";
 import type { AiPaths as Data } from "@/lib/insightsStore";
+import { affiliateOn } from "@/lib/monetize";
 import { AI_COLOR } from "./AiImpactCard";
+import { CourseLinks } from "./CourseLinks";
 
 const whole = (value: number) => `${Math.round(value * 100)}%`;
 
@@ -12,6 +14,8 @@ export function AiPaths({ data, lang, busy = false, onPlan, note }: { data: Data
   const types = t(lang).ai.types;
   const meters = t(lang).ai.meters;
   const from = data.from;
+  const money = t(lang).money.courses;
+  const affiliate = affiliateOn();
   return (
     <section id="ai-paths" className="card insights ai-paths" aria-busy={busy}>
       <h2>
@@ -64,6 +68,7 @@ export function AiPaths({ data, lang, busy = false, onPlan, note }: { data: Data
                     <span key={skill.id}>
                       + {label(skill, lang)}
                       {skill.near && <em>{text.near(skill.near)}</em>}
+                      <CourseLinks skill={skill.name} label={money.label} />
                     </span>
                   ))}
                 </div>
@@ -80,6 +85,7 @@ export function AiPaths({ data, lang, busy = false, onPlan, note }: { data: Data
         </ol>
       )}
       <p className="muted small">{text.basis}</p>
+      {affiliate && <p className="muted small">{money.disclosure}</p>}
     </section>
   );
 }

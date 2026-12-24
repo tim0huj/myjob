@@ -3,6 +3,7 @@ import { z } from "zod";
 import { fail, overLimit } from "@/lib/access";
 import { emailConfigured } from "@/lib/email";
 import { Queue } from "@/lib/queue";
+import { payConfig } from "@/lib/pay";
 import { kick, tell } from "@/lib/queueWorker";
 
 const Id = z.uuid();
@@ -28,7 +29,9 @@ export async function GET(request: Request, { params }: RouteContext<"/api/queue
       const origin = new URL(request.url).origin;
       if (await queue.hasWork()) after(() => kick(origin));
     }
-    return Response.json(status, { headers: { "Cache-Control": "no-store" } });
+    // pay: the price of skipping the line, when payments are set up (lib/pay.ts).
+    const pay = status.status === "waiting" && !status.priority ? (payConfig()?.price ?? null) : null;
+    return Response.json({ ...status, pay }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("queue status failed", error);
     return fail(503, "database");

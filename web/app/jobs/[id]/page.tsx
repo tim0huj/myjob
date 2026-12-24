@@ -5,7 +5,9 @@ import { Suspense } from "react";
 import { AiImpactCard } from "@/components/AiImpactCard";
 import { AiPaths } from "@/components/AiPaths";
 import { AiWeekCard } from "@/components/AiWeekCard";
+import { AdSlot } from "@/components/AdSlot";
 import { JobCheck } from "@/components/JobCheck";
+import { LegalLinks } from "@/components/LegalPage";
 import { aiIndicator } from "@/lib/aiImpact";
 import { job, jobPaths, type Job } from "@/lib/jobStore";
 import { t, type Lang } from "../../text";
@@ -90,6 +92,8 @@ async function JobView({ params, searchParams }: Pick<PageProps<"/jobs/[id]">, "
         <Paths id={id} name={name} lang={lang} />
       </Suspense>
 
+      <AdSlot label={text.money.ad} />
+
       {found.description && (
         <section className="card">
           <h2>{text.jobs.about}</h2>
@@ -101,6 +105,7 @@ async function JobView({ params, searchParams }: Pick<PageProps<"/jobs/[id]">, "
         <h2>{text.jobs.title}</h2>
         <JobCheck lang={lang} />
       </section>
+      <LegalLinks lang={lang} />
     </main>
   );
 }
