@@ -395,6 +395,12 @@ main.map-page { max-width: 1040px; }
 .pin-card { transform: translate(-50%, -100%); width: 248px; padding: 14px; font-size: 0.9rem; }
 .pin-card.below { transform: translate(-50%, 0); }
 .pin-card.locked { pointer-events: auto; }
+.pin-close { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-1); color: var(--text-primary); font-size: 1.1rem; line-height: 1; cursor: pointer; z-index: 2; }
+.pin-close:hover { border-color: var(--text-primary); }
+.pin-card .swatches.small { margin-top: 10px; gap: 4px; flex-wrap: nowrap; justify-content: center; }
+.pin-card .swatches.small legend { width: 100%; text-align: center; margin-bottom: 6px; font-size: 0.8rem; }
+.pin-card .swatches.small .dot { width: 19px; height: 19px; }
+.pin-card .swatches.small input[type="color"] { width: 23px; height: 23px; border-radius: 6px; }
 .pin-head { display: flex; gap: 12px; align-items: center; }
 .pin-head .portrait { width: 48px; height: 48px; flex: none; }
 .pin-head strong { font-size: 1rem; overflow-wrap: anywhere; }
@@ -713,3 +719,24 @@ button.fit .track, button.fit .bar { display: block; }
 .mail input { max-width: 360px; padding: 12px 14px; font: inherit; color: var(--text-primary); background: var(--page); border: 1px solid var(--line); border-radius: 10px; }
 .mail button { justify-self: start; }
 .ticket .mail { margin-top: 0; }
+
+/* The map's counts at the top of the front page, each with a ring by AI impact (components/MapStatsRow.tsx). */
+.map-stats { margin: 22px 0 6px; }
+.map-stats > ul:first-child { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.map-stats li.card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px; margin: 0; text-align: left; }
+.map-stats li.card > div { display: grid; gap: 2px; min-width: 0; }
+.map-stats strong { font-size: clamp(1.35rem, 2.6vw, 1.9rem); font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.map-stats li.card span { font-size: 0.85rem; color: var(--text-secondary); word-break: keep-all; }
+.stat-donut { flex: none; width: 58px; height: 58px; }
+.stat-donut path { transition: stroke-width 0.15s; }
+.stat-donut path:hover { stroke-width: 12; }
+.map-stats-legend { list-style: none; margin: 12px 0 4px; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; font-size: 0.82rem; }
+.map-stats-legend li { display: inline-flex; align-items: center; gap: 6px; }
+.map-stats-legend li::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--ai); }
+.map-stats > .small { margin: 0; text-align: center; font-size: 0.78rem; }
+@media (max-width: 760px) {
+  .map-stats > ul:first-child { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .map-stats li.card { flex-direction: column-reverse; align-items: flex-start; padding: 12px 14px; }
+  .map-stats strong { font-size: 1.3rem; }
+  .stat-donut { width: 44px; height: 44px; }
+}

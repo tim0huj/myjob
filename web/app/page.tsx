@@ -4,6 +4,7 @@ import { Suspense, type CSSProperties } from "react";
 import { AI_COLOR } from "@/components/AiImpactCard";
 import { JobCheck } from "@/components/JobCheck";
 import { LegalLinks } from "@/components/LegalPage";
+import { MapStatsRow } from "@/components/MapStatsRow";
 import { ResumeDrop } from "@/components/ResumeDrop";
 import { AI_TYPES } from "@/lib/aiImpact";
 import { mapStats } from "@/lib/stats";
@@ -82,6 +83,8 @@ async function HomePage({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
         <h1>{home.title}</h1>
         <p className="lead">{home.lead(count(stats.occupations), count(stats.skills))}</p>
       </section>
+
+      <MapStatsRow stats={stats} lang={lang} />
 
       <section className="card quick">
         <div>
