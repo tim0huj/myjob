@@ -6,7 +6,9 @@
 // examples OpenAI names (data entry clerks, lawyers, tutors, electricians, ...) were used
 // as anchors.
 
-export const AI_IMPACT_VERSION = "2026-12-22.1";
+import OBSERVED from "./aiObserved.json";
+
+export const AI_IMPACT_VERSION = "2026-12-24.1";
 
 export const AI_TYPES = ["risk", "reorganize", "grow", "steady"] as const;
 // risk: high automation risk · reorganize: the job stays, the work changes ·
@@ -23,7 +25,9 @@ export type AiFactors = {
   demand: number; // If AI makes the service cheaper, do people buy enough more of it?
 };
 
-export type AiImpact = AiFactors & { type: AiType; human: number };
+// observed: the share of the occupation's tasks seen in real AI use (Anthropic Economic
+// Index, 0 to 1), null where the index has no matching occupation.
+export type AiImpact = AiFactors & { type: AiType; human: number; observed: number | null };
 
 export const HIGH_EXPOSURE = 0.5;
 export const ENOUGH_DEMAND = 0.6;
@@ -178,6 +182,29 @@ const GROUP_CODES: Record<string, string> = {
   "refuse workers and other elementary workers": "96",
 };
 
+// --- Observed AI use ---------------------------------------------------------------------
+// Anthropic Economic Index, labor_market_impacts 2026_12 job_exposure.csv (MIT licence,
+// huggingface.co/datasets/Anthropic/EconomicIndex): per U.S. occupation (SOC), the share of its
+// tasks seen in real Claude conversations. Carried to ISCO-08 unit groups through the official
+// ESCO–O*NET crosswalk (sources/onet-esco-crosswalk-2022-09.csv.gz) and ESCO's ISCO codes, as the
+// mean of the matching SOC codes (lib/aiObserved.json, 413 unit groups).
+//
+// It measures use already seen, not what AI could do, so it never lowers MYJOB's estimate: it
+// raises exposure where real use is ahead of it. Half of the tasks seen in use counts as full
+// exposure.
+export const OBSERVED_FULL = 0.5;
+const observed: Record<string, number> = OBSERVED;
+
+// Observed use for an ISCO code: the unit group's value, or for a shorter code the mean of its
+// unit groups. Null when none is known.
+export function observedOfIsco(code: string | null | undefined): number | null {
+  const digits = (code ?? "").trim();
+  if (!/^\d{1,4}$/.test(digits)) return null;
+  if (digits.length === 4) return observed[digits] ?? null;
+  const values = Object.entries(observed).filter(([unit]) => unit.startsWith(digits)).map(([, value]) => value);
+  return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
+}
+
 // The impact of an occupation from its ISCO-08 code (any length). Null when the code is unknown.
 export function impactOfIsco(code: string | null | undefined): AiImpact | null {
   const digits = (code ?? "").trim();
@@ -185,9 +212,11 @@ export function impactOfIsco(code: string | null | undefined): AiImpact | null {
   for (let length = digits.length; length >= 1; length -= 1) {
     const row = SCORES[digits.slice(0, length)];
     if (!row) continue;
-    const [exposure, accountable, relational, physical, demand] = row;
+    const [estimate, accountable, relational, physical, demand] = row;
+    const seen = observedOfIsco(digits);
+    const exposure = seen === null ? estimate : Math.max(estimate, Math.round(Math.min(1, seen / OBSERVED_FULL) * 100) / 100);
     const factors = { exposure, accountable, relational, physical, demand };
-    return { ...factors, type: aiType(factors), human: Math.max(accountable, relational, physical) };
+    return { ...factors, type: aiType(factors), human: Math.max(accountable, relational, physical), observed: seen };
   }
   return null;
 }

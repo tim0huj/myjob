@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { aiIndicator, aiType, impactOfIsco, impactOfOccupation, skillAiKind } from "./aiImpact";
+import { aiIndicator, aiType, impactOfIsco, impactOfOccupation, observedOfIsco, OBSERVED_FULL, skillAiKind } from "./aiImpact";
 
 test("the occupations OpenAI names fall into the type it gives them", () => {
   const type = (code: string) => impactOfIsco(code)?.type;
@@ -70,8 +70,26 @@ test("the indicator weights each occupation by its share of the career", () => {
   assert.ok(Math.abs(indicator.mix.reorganize - 0.6 / 0.9) < 1e-9);
   assert.ok(Math.abs(indicator.mix.risk - 0.2 / 0.9) < 1e-9);
   assert.ok(Math.abs(indicator.mix.steady - 0.1 / 0.9) < 1e-9);
-  // (0.6 x 0.85 + 0.2 x 0.9 + 0.1 x 0.15) / 0.9 = 0.783
-  assert.equal(indicator.exposure, 78);
+  // Observed use lifts developers to 0.99 and data entry clerks to 1:
+  // (0.6 x 0.99 + 0.2 x 1 + 0.1 x 0.15) / 0.9 = 0.899
+  assert.equal(indicator.exposure, 90);
   assert.deepEqual(indicator.skills.map((skill) => skill.kind), ["ai", "people"]);
   assert.equal(aiIndicator({ occupations: [{ id: "odd", name: "no group", share: 1 }], skills: [] }), null);
+});
+
+test("observed AI use can raise exposure but never lowers it", () => {
+  // Software developers: estimate 0.85, about half of their tasks seen in real use.
+  const developer = impactOfIsco("2512")!;
+  assert.ok(developer.observed !== null && developer.observed > 0.4);
+  assert.equal(developer.exposure, Math.round(Math.min(1, developer.observed! / OBSERVED_FULL) * 100) / 100);
+  // Chief executives: estimate 0.6, almost no observed use, so the estimate stays.
+  const chief = impactOfIsco("1112")!;
+  assert.ok(chief.observed !== null && chief.observed < 0.1);
+  assert.equal(chief.exposure, 0.6);
+  assert.equal(chief.type, "reorganize");
+  // A shorter code averages its unit groups; an unknown one has no observed value.
+  const clerks = observedOfIsco("41");
+  assert.ok(clerks !== null && clerks > 0 && clerks < 1);
+  assert.equal(observedOfIsco("0000"), null);
+  assert.equal(observedOfIsco("abc"), null);
 });
