@@ -766,7 +766,7 @@ const text = {
           ["Ads", "Pages about occupations (/jobs) may show ads from Google AdSense. Google may use cookies to show and measure ads. In the EEA, the UK and Switzerland you are asked for consent first. Reports, analyses and shared results never show ads. See how Google uses data: https://policies.google.com/technologies/partner-sites"],
           ["Affiliate links", "Some course links are affiliate links. The course site learns that you came from MYJOB; we receive no personal data about you from them."],
           ["Payments", "Paid options are sold by Polar Software Inc. (polar.sh) as merchant of record. Polar collects your payment details and email under its own privacy policy; we only store the checkout id, amount and currency, linked to your queued request."],
-          ["Your choices", "You can delete a stored result, your files or a pin from the site at any time. For anything else, contact the site owner."],
+          ["Your choices", "You can delete a stored result, your files or a pin from the site at any time. For anything else, write to support@myjobmap.io."],
         ] as [string, string][],
         termsTitle: "Terms of use",
         termsBody: [
@@ -1537,7 +1537,7 @@ const text = {
           ["광고", "직업 소개 페이지(/jobs)에는 Google AdSense 광고가 나올 수 있어요. Google은 광고 표시와 측정에 쿠키를 쓸 수 있고, 유럽(EEA)·영국·스위스 방문자에게는 먼저 동의를 받아요. 리포트, 분석, 공유된 결과에는 광고를 넣지 않아요. Google의 데이터 사용 방식: https://policies.google.com/technologies/partner-sites"],
           ["제휴 링크", "일부 강의 링크는 제휴 링크예요. 강의 사이트는 MYJOB에서 왔다는 것만 알고, 저희는 그 사이트에서 개인정보를 받지 않아요."],
           ["결제", "유료 옵션은 Polar Software Inc.(polar.sh)가 판매자로서 판매해요. 결제 정보와 이메일은 Polar가 자체 방침에 따라 수집하고, 저희는 결제 번호·금액·통화만 대기열 요청과 함께 보관해요."],
-          ["선택할 수 있는 것", "보관된 결과, 파일, 핀은 언제든 사이트에서 지울 수 있어요. 그 밖의 요청은 사이트 운영자에게 연락해 주세요."],
+          ["선택할 수 있는 것", "보관된 결과, 파일, 핀은 언제든 사이트에서 지울 수 있어요. 그 밖의 요청은 support@myjobmap.io로 보내 주세요."],
         ] as [string, string][],
         termsTitle: "이용약관",
         termsBody: [
