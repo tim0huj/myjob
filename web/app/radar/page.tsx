@@ -6,6 +6,11 @@ import { AI_TYPES } from "@/lib/aiImpact";
 import type { Mover, Radar } from "@/lib/radar";
 import { radarData } from "@/lib/radarStore";
 import { t, type Lang } from "../text";
+import { pageMeta } from "../meta";
+
+export function generateMetadata({ searchParams }: PageProps<"/radar">) {
+  return pageMeta(searchParams, (lang) => t(lang).radar.title);
+}
 
 export default function RadarPage({ searchParams }: PageProps<"/radar">) {
   return (

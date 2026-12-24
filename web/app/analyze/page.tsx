@@ -5,6 +5,11 @@ import { codeRequired } from "@/lib/access";
 import { emailConfigured } from "@/lib/email";
 import { t, type Lang } from "../text";
 import { AnalyzeForm } from "./AnalyzeForm";
+import { pageMeta } from "../meta";
+
+export function generateMetadata({ searchParams }: PageProps<"/analyze">) {
+  return pageMeta(searchParams, (lang) => t(lang).form.title);
+}
 
 export default function Analyze({ searchParams }: PageProps<"/analyze">) {
   return (

@@ -9,9 +9,14 @@ import type { Report } from "../report";
 import en from "./en.json";
 import ko from "./ko.json";
 import { t, type Lang } from "../text";
+import { pageMeta } from "../meta";
 
 // JSON gives the caricature's parts as plain strings; the files hold valid part names.
 const samples = { en, ko } as Record<string, Report>;
+
+export function generateMetadata({ searchParams }: PageProps<"/samples">) {
+  return pageMeta(searchParams, (lang) => (lang === "ko" ? "예시 리포트" : "Sample report"));
+}
 
 export default function Samples({ searchParams }: PageProps<"/samples">) {
   return (

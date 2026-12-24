@@ -325,7 +325,9 @@ main.home { max-width: 1040px; }
 .trust { margin: 28px 0 8px; text-align: center; font-size: 0.8rem; color: var(--text-secondary); display: grid; gap: 4px; word-break: keep-all; }
 .trust p { margin: 0; }
 @media (max-width: 820px) {
-  .entry, .quick { grid-template-columns: 1fr; padding: 22px 20px; }
+  .entry, .quick { grid-template-columns: minmax(0, 1fr); padding: 22px 20px; }
+  .job-check form { flex-direction: column; }
+  .job-check button { width: 100%; }
   .entry .orbit { margin: 0 -10px; width: calc(100% + 20px); }
   .gets { grid-template-columns: 1fr; }
 }

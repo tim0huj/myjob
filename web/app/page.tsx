@@ -84,8 +84,6 @@ async function HomePage({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
         <p className="lead">{home.lead(count(stats.occupations), count(stats.skills))}</p>
       </section>
 
-      <MapStatsRow stats={stats} lang={lang} />
-
       <section className="card quick">
         <div>
           <p className="entry-tag">{text.jobs.tag}</p>
@@ -116,6 +114,8 @@ async function HomePage({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
           <ResumeDrop lang={lang} />
         </div>
       </section>
+
+      <MapStatsRow stats={stats} lang={lang} />
 
       <section aria-labelledby="gets-title">
         <h2 id="gets-title" className="section-title">{home.getsTitle}</h2>

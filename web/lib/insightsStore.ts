@@ -282,10 +282,21 @@ export async function similarToPin(id: string): Promise<SimilarPin[] | null> {
 
 // Occupations whose name (or another label of theirs) holds the typed words.
 export async function findOccupations(query: string, limit = 8): Promise<{ id: string; name: string }[]> {
-  const pattern = `%${query.trim().toLowerCase().replace(/[\\%_]/g, "\\$&")}%`;
+  const q = query.trim().toLowerCase();
+  // Short letter codes (PM, HR, QA, MD) match whole words only, so "PM" does not find "equipment".
+  const short = /^[a-z0-9]{1,3}$/.test(q);
+  const pattern = short ? `\\m${q}\\M` : `%${q.replace(/[\\%_]/g, "\\$&")}%`;
   const sql = connect();
   try {
-    const rows = await sql`
+    const rows = short
+      ? await sql`
+      SELECT id, name_en FROM (
+        SELECT DISTINCT ON (o.id) o.id, o.name_en, (o.name_en ~* ${pattern}) AS by_name
+        FROM occupation o LEFT JOIN alias a ON a.target_type = 'occupation' AND a.target_id = o.id AND a.label ~* ${pattern}
+        WHERE o.id NOT LIKE 'isco\_%' AND (o.name_en ~* ${pattern} OR a.id IS NOT NULL)
+        ORDER BY o.id
+      ) found ORDER BY by_name DESC, length(name_en), name_en LIMIT ${limit}`
+      : await sql`
       SELECT id, name_en FROM (
         SELECT DISTINCT ON (o.id) o.id, o.name_en, (lower(o.name_en) LIKE ${pattern}) AS by_name
         FROM occupation o LEFT JOIN alias a ON a.target_type = 'occupation' AND a.target_id = o.id AND lower(a.label) LIKE ${pattern}

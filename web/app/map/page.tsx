@@ -3,6 +3,11 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { MapView } from "@/components/MapView";
 import { t, type Lang } from "../text";
+import { pageMeta } from "../meta";
+
+export function generateMetadata({ searchParams }: PageProps<"/map">) {
+  return pageMeta(searchParams, (lang) => t(lang).map.title);
+}
 
 export default function FullMap({ searchParams }: PageProps<"/map">) {
   return (
