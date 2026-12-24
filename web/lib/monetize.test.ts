@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { adConfig, adsTxt, affiliateOn, courseLinks } from "./monetize";
+import { adClient, adConfig, adsTxt, affiliateOn, courseLinks } from "./monetize";
 import { paidFor, payConfig } from "./pay";
 
 test("ads stay off until a valid publisher id and slot are set", () => {
@@ -10,6 +10,8 @@ test("ads stay off until a valid publisher id and slot are set", () => {
     client: "ca-pub-1234567890123456",
     slot: "9876543210",
   });
+  assert.equal(adClient({ NEXT_PUBLIC_ADSENSE_CLIENT: "ca-pub-1234567890123456" }), "ca-pub-1234567890123456");
+  assert.equal(adClient({ NEXT_PUBLIC_ADSENSE_CLIENT: "pub-123" }), null);
   assert.equal(adsTxt("ca-pub-1234567890123456"), "google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0\n");
 });
 
