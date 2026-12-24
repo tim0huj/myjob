@@ -13,6 +13,7 @@ import { aiIndicator, SKILL_AI_KINDS } from "@/lib/aiImpact";
 import { aiWeek } from "@/lib/aiWeek";
 import { job, jobPaths, type Job } from "@/lib/jobStore";
 import { t, type Lang } from "../../text";
+import { SiteHeader } from "@/components/SiteHeader";
 
 const display = (found: Job, lang: Lang) => (lang === "ko" && found.ko ? found.ko : found.name);
 
@@ -49,19 +50,7 @@ async function JobView({ params, searchParams }: Pick<PageProps<"/jobs/[id]">, "
 
   return (
     <main className="viz-root jobs">
-      <header>
-        <p className="brand">MYJOB</p>
-        <nav>
-          <Link href={`/?lang=${lang}`}>{text.homeLink}</Link>
-          <Link href={`/jobs?lang=${lang}`}>{text.jobs.back}</Link>
-          <Link href={`/analyze?lang=${lang}`} className="primary">
-            {text.analyzeLink}
-          </Link>
-          <span className="spacer" />
-          <Link href={`/jobs/${id}?lang=en`} aria-current={lang === "en"}>English</Link>
-          <Link href={`/jobs/${id}?lang=ko`} aria-current={lang === "ko"}>한국어</Link>
-        </nav>
-      </header>
+      <SiteHeader lang={lang} current="jobs" langHref={{ en: `/jobs/${id}?lang=en`, ko: `/jobs/${id}?lang=ko` }} />
 
       <section className="intro job-head">
         <p className="tag">

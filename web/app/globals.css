@@ -742,3 +742,21 @@ button.fit .track, button.fit .bar { display: block; }
   .map-stats strong { font-size: 1.3rem; }
   .stat-donut { width: 44px; height: 44px; }
 }
+
+/* Shared site header (components/SiteHeader.tsx) */
+.site-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.site-top .brand { color: var(--text-primary); text-decoration: none; }
+.site-top .langs { display: flex; gap: 6px; font-size: 0.85rem; }
+.site-top .langs a { padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; text-decoration: none; color: var(--text-secondary); }
+.site-top .langs a[aria-current="true"] { background: var(--text-primary); border-color: var(--text-primary); color: var(--page); }
+.site-nav a[aria-current="page"] { border-color: var(--text-primary); color: var(--text-primary); }
+@media (max-width: 720px) {
+  /* One scrolling row on phones instead of three or four wrapped ones. */
+  .site-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 2px 0; }
+  .site-nav::-webkit-scrollbar { display: none; }
+  .site-nav a, .site-nav > * { flex: none; white-space: nowrap; }
+  .site-nav .spacer { display: none; }
+}
+.legal .card p, .legal .card h2 { overflow-wrap: anywhere; }
+.map-tip.tapped { pointer-events: auto; gap: 2px; }
+.map-tip.tapped a { margin-top: 4px; color: var(--ai-accent); font-weight: 600; text-decoration: none; }

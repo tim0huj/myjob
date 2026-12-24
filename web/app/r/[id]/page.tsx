@@ -1,5 +1,4 @@
 import { io } from "next/cache";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ModeSwitch } from "@/components/ModeSwitch";
@@ -9,6 +8,7 @@ import { reportPaths } from "@/lib/jobStore";
 import { withKo } from "@/lib/koNames";
 import { loadShared } from "@/lib/shared";
 import { t, type Lang } from "../../text";
+import { SiteHeader } from "@/components/SiteHeader";
 
 export default function Shared({ params }: PageProps<"/r/[id]">) {
   return (
@@ -29,16 +29,7 @@ async function SharedPage({ params }: Pick<PageProps<"/r/[id]">, "params">) {
   const paths = await reportPaths(saved.report);
   return (
     <main className="viz-root">
-      <header>
-        <p className="brand">MYJOB</p>
-        <nav>
-          <Link href={`/analyze?lang=${lang}`} className="primary">
-            {text.analyzeLink}
-          </Link>
-          <span className="spacer" />
-          <ModeSwitch lang={lang} compact />
-        </nav>
-      </header>
+      <SiteHeader lang={lang} extra={<ModeSwitch lang={lang} compact />} />
       <ReportView report={report} lang={lang} tag={text.shared} paths={paths} />
       <PrintButton label={text.pdf.button} note={text.pdf.note} title={text.pdf.title(saved.report.job_titles[0] ?? "")} />
     </main>
