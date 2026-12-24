@@ -494,6 +494,12 @@ const text = {
         aliases: "Names they go by",
         links: "Occupation to skill links",
       },
+      statsAi: {
+        note: "Each ring splits the number by AI impact. Occupations, their names and their skill links take the occupation's type; skills take what AI does to the skill itself, in the same four colours.",
+        skillTypes: { risk: "AI can do much of it", reorganize: "Stronger with AI", grow: "Stays with people", steady: "Hands-on" },
+        none: "not classified",
+        ring: (label: string, parts: string) => `${label} by AI impact: ${parts}`,
+      },
       sourcesTitle: "Built from official classifications",
       sources: [
         { name: "ESCO 1.2.1", by: "European Commission" },
@@ -1215,6 +1221,12 @@ const text = {
         skills: "스킬, 지식, 도구",
         aliases: "직업과 스킬의 이름과 별칭",
         links: "직업과 스킬의 연결",
+      },
+      statsAi: {
+        note: "각 링은 숫자를 AI 영향별로 나눈 것입니다. 직업, 이름, 연결은 직업의 유형으로, 스킬은 AI가 그 스킬에 하는 일로 같은 네 가지 색에 나눴습니다.",
+        skillTypes: { risk: "AI가 많은 부분을 해냄", reorganize: "AI와 함께 쓰면 강해짐", grow: "사람이 중심", steady: "현장·손기술" },
+        none: "분류 안 됨",
+        ring: (label: string, parts: string) => `${label}의 AI 영향별 구성: ${parts}`,
       },
       sourcesTitle: "공식 분류 체계로 만들었습니다",
       sources: [
