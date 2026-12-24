@@ -133,6 +133,10 @@ occupations and no thresholds. So the scores are MYJOB's own estimates:
   23 of the 413 unit groups (software developers 0.85 → 0.99, data entry clerks 0.9 → 1, shop
   supervisors 0.4 → 0.49) and changed the type of one: transport conductors (5112) from less immediate change to
   reorganize. Each occupation in a report shows the share seen in real use next to its exposure.
+- "Could do" against "already does" (`web/lib/aiGap.ts`, `AiGapChart` on `/radar`): for 15 ISCO-08
+  sub-major groups, the mean exposure estimate (before the lift from real use) next to the mean
+  observed share, both over the unit groups that have an observed value. Reports show the observed
+  share as a second bar under each occupation's exposure bar.
 - Rule: exposure under 0.5 is "less immediate change"; otherwise demand of 0.6 or more is "grows
   with AI"; otherwise a need for a person of 0.6 or more (the strongest of the three) is
   "reorganize"; otherwise "high automation risk".

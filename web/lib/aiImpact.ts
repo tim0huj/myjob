@@ -27,7 +27,8 @@ export type AiFactors = {
 
 // observed: the share of the occupation's tasks seen in real AI use (Anthropic Economic
 // Index, 0 to 1), null where the index has no matching occupation.
-export type AiImpact = AiFactors & { type: AiType; human: number; observed: number | null };
+// estimate: MYJOB's own exposure score before real use is taken into account.
+export type AiImpact = AiFactors & { type: AiType; human: number; observed: number | null; estimate: number };
 
 export const HIGH_EXPOSURE = 0.5;
 export const ENOUGH_DEMAND = 0.6;
@@ -205,6 +206,9 @@ export function observedOfIsco(code: string | null | undefined): number | null {
   return values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : null;
 }
 
+// The ISCO-08 unit groups that have an observed value, for charts over groups.
+export const observedUnits = (prefix: string): string[] => Object.keys(observed).filter((unit) => unit.startsWith(prefix));
+
 // The impact of an occupation from its ISCO-08 code (any length). Null when the code is unknown.
 export function impactOfIsco(code: string | null | undefined): AiImpact | null {
   const digits = (code ?? "").trim();
@@ -216,7 +220,7 @@ export function impactOfIsco(code: string | null | undefined): AiImpact | null {
     const seen = observedOfIsco(digits);
     const exposure = seen === null ? estimate : Math.max(estimate, Math.round(Math.min(1, seen / OBSERVED_FULL) * 100) / 100);
     const factors = { exposure, accountable, relational, physical, demand };
-    return { ...factors, type: aiType(factors), human: Math.max(accountable, relational, physical), observed: seen };
+    return { ...factors, type: aiType(factors), human: Math.max(accountable, relational, physical), observed: seen, estimate };
   }
   return null;
 }

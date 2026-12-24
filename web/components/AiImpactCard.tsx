@@ -102,9 +102,21 @@ export function AiImpactCard({ report, lang, className = "", single = false, tit
             <div className="track">
               <div className="bar" style={{ width: `${item.impact.exposure * 100}%`, background: AI_COLOR[item.impact.type] }} />
             </div>
+            {item.impact.observed !== null && (
+              <div
+                className="gap-row"
+                role="img"
+                aria-label={`${text.gap.youCould} ${Math.round(item.impact.exposure * 100)}%, ${text.gap.youObserved} ${Math.round(item.impact.observed * 100)}%`}
+              >
+                <span>{text.gap.youObserved}</span>
+                <div className="track">
+                  <div className="bar observed" style={{ width: `${item.impact.observed * 100}%` }} />
+                </div>
+                <span>{Math.round(item.impact.observed * 100)}%</span>
+              </div>
+            )}
             <p className="why">
               {text.occupationFacts(percent(item.share), Math.round(item.impact.exposure * 100))}
-              {item.impact.observed !== null && item.impact.observed > 0 ? ` · ${text.observedUse(Math.round(item.impact.observed * 100))}` : ""}
               {item.impact.type === "reorganize" ? ` · ${text.staysHuman(text.humanReasons[humanReason(item.impact)])}` : ""}
             </p>
           </li>
