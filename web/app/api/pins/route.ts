@@ -1,7 +1,7 @@
 import { connection } from "next/server";
 import { z } from "zod";
 import { fail, overLimit } from "@/lib/access";
-import { BirthDate, Color, deletePin, GENDERS, listPins, savePin } from "@/lib/pins";
+import { BirthDate, Color, deletePin, GENDERS, listPins, recolorPin, savePin } from "@/lib/pins";
 import { ReportShape } from "@/lib/shared";
 
 // Every pin on the map. Anyone may read them.
@@ -19,7 +19,8 @@ export async function GET() {
 const Body = z.object({
   lang: z.enum(["en", "ko"]),
   report: ReportShape,
-  color: Color,
+  // Every new pin starts blue; the owner can change it on the map afterwards.
+  color: Color.default("#257de0"),
   // Hidden details, present only when the person chose to store them.
   birth_date: BirthDate.nullable(),
   gender: z.enum(GENDERS),
@@ -62,6 +63,21 @@ export async function DELETE(request: Request) {
     return Response.json({ deleted: await deletePin(body.data.id, body.data.token) });
   } catch (error) {
     console.error("pin delete failed", error);
+    return fail(500, "database");
+  }
+}
+
+// The owner changes the colour of their pin. The code proves it is theirs.
+const Recolor = z.object({ id: z.string(), token: z.string().min(1).max(40), color: Color });
+
+export async function PATCH(request: Request) {
+  const body = Recolor.safeParse(await request.json().catch(() => null));
+  if (!body.success) return fail(400, "invalid");
+  if (!process.env.DATABASE_URL) return fail(503, "not_configured");
+  try {
+    return Response.json({ updated: await recolorPin(body.data.id, body.data.token, body.data.color) });
+  } catch (error) {
+    console.error("pin recolor failed", error);
     return fail(500, "database");
   }
 }

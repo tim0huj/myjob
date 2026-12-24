@@ -17,17 +17,37 @@ export const readOwnPins = (): OwnPin[] => {
   }
 };
 
-// Named in text.pin.colors, in this order.
+// Named in text.pin.colors, in this order. The first, blue, is every new pin's colour.
 export const PIN_COLORS = ["#257de0", "#f47230", "#00a884", "#8e5bd0", "#d9434e", "#d9a400", "#1697a6", "#6b7280"];
+export const DEFAULT_PIN_COLOR = PIN_COLORS[0];
 const GENDERS = ["NO_INFO", "MALE", "FEMALE"] as const;
 
 type PinText = ReturnType<typeof t>["pin"];
 type ErrorKey = keyof PinText["errors"];
 
-// "Pin me": the person picks a colour and puts their report on the full map.
+// The colours an owner can give their pin, on the map once it is saved.
+export function PinColors({ value, lang, busy, onPick }: { value: string; lang: Lang; busy?: boolean; onPick: (color: string) => void }) {
+  const text = t(lang).pin;
+  return (
+    <fieldset className="swatches small" disabled={busy}>
+      <legend className="label">{text.color}</legend>
+      {PIN_COLORS.map((color, index) => (
+        <label key={color} title={text.colors[index]}>
+          <input type="radio" name="pin-color" checked={value === color} onChange={() => onPick(color)} />
+          <span className="dot" style={{ background: color }} />
+          <span className="sr-only">{text.colors[index]}</span>
+        </label>
+      ))}
+      <label className="custom" title={text.custom}>
+        <input type="color" value={value} aria-label={text.custom} onChange={(event) => onPick(event.target.value.toLowerCase())} />
+      </label>
+    </fieldset>
+  );
+}
+
+// "Pin me": puts the report on the full map as a blue pin; the colour can be changed on the map later.
 export function PinMe({ report, lang }: { report: Report; lang: Lang }) {
   const text = t(lang).pin;
-  const [color, setColor] = useState(PIN_COLORS[0]);
   const [hidden, setHidden] = useState(false);
   const [birth, setBirth] = useState("");
   const [gender, setGender] = useState<(typeof GENDERS)[number]>("NO_INFO");
@@ -44,7 +64,7 @@ export function PinMe({ report, lang }: { report: Report; lang: Lang }) {
       const response = await fetch("/api/pins", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ lang, report, color, birth_date: hidden ? birth : null, gender: hidden ? gender : "NO_INFO" }),
+        body: JSON.stringify({ lang, report, color: DEFAULT_PIN_COLOR, birth_date: hidden ? birth : null, gender: hidden ? gender : "NO_INFO" }),
       });
       const body = await response.json().catch(() => ({}));
       if (!response.ok) return setError(body.error in text.errors ? body.error : "failed");
@@ -81,20 +101,7 @@ export function PinMe({ report, lang }: { report: Report; lang: Lang }) {
     <section className="card form pin-me">
       <h2>{text.title}</h2>
       <p className="muted">{text.intro}</p>
-      <fieldset className="swatches">
-        <legend className="label">{text.color}</legend>
-        {PIN_COLORS.map((value, index) => (
-          <label key={value} title={text.colors[index]}>
-            <input type="radio" name="pin-color" checked={color === value} onChange={() => setColor(value)} />
-            <span className="dot" style={{ background: value }} />
-            <span className="sr-only">{text.colors[index]}</span>
-          </label>
-        ))}
-        <label className="custom" title={text.custom}>
-          <input type="color" value={color} aria-label={text.custom} onChange={(event) => setColor(event.target.value.toLowerCase())} />
-          <span className="muted">{text.custom}</span>
-        </label>
-      </fieldset>
+      <p className="muted">{text.colorLater}</p>
       <label className="check">
         <input type="checkbox" checked={hidden} onChange={(event) => setHidden(event.target.checked)} />
         <span>{text.hidden}</span>
@@ -128,7 +135,7 @@ export function PinMe({ report, lang }: { report: Report; lang: Lang }) {
       )}
       <button type="button" disabled={saving} onClick={save}>
         <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" className="pin-icon">
-          <path d="M12 22s7-7.1 7-12.5a7 7 0 1 0-14 0C5 14.9 12 22 12 22Z" fill={color} stroke="currentColor" strokeWidth="1.5" />
+          <path d="M12 22s7-7.1 7-12.5a7 7 0 1 0-14 0C5 14.9 12 22 12 22Z" fill={DEFAULT_PIN_COLOR} stroke="currentColor" strokeWidth="1.5" />
         </svg>
         {saving ? text.saving : text.button}
       </button>
