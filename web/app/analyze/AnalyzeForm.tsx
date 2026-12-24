@@ -684,12 +684,15 @@ export function AnalyzeForm({ lang, codeRequired, autoStart, emailOn }: Props) {
 
   return (
     <>
-      <div className="erase">
-        <p className="muted">{erased ? text.erase[erased] : text.erase.note}</p>
-        <button type="button" className="quiet" disabled={busy || sharing} onClick={eraseAll}>
-          {text.erase.button}
-        </button>
-      </div>
+      {/* Shown once there is something of the person's to delete, so the empty form does not open with a warning. */}
+      {(erased || restored || view !== "form" || Object.keys(files).length > 0 || interview.trim() !== "" || photo || ticket || shared) && (
+        <div className="erase">
+          <p className="muted">{erased ? text.erase[erased] : text.erase.note}</p>
+          <button type="button" className="quiet" disabled={busy || sharing} onClick={eraseAll}>
+            {text.erase.button}
+          </button>
+        </div>
+      )}
 
       {view === "form" && (
         <section className="intro">

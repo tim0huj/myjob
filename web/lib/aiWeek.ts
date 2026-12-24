@@ -8,7 +8,7 @@
 // with people, part to new work that AI brings: setting tasks for it and checking its output.
 import { skillAiKind, SKILL_AI_KINDS, type SkillAiKind } from "./aiImpact";
 
-export const AI_WEEK_VERSION = "2026-12-22.1";
+export const AI_WEEK_VERSION = "2026-12-24.1";
 
 export const WEEK_HOURS = 40;
 // Working weeks in a year, for the yearly figure.
@@ -37,8 +37,11 @@ export type AiWeek = {
   after: Record<SkillAiKind, number> & { new: number };
   freed: number; // hours a week AI takes on
   yearly: number; // freed hours over a working year
-  back: number; // of the freed hours, how many go back into people work
+  back: number; // of the freed hours, how many go back into the work that stays with the person
   added: number; // of the freed hours, how many become new work with AI
+  // True when the skills were weighed equally (an occupation page has no documents to
+  // weigh them by), so the hours per skill are an even split, not a measurement.
+  even: boolean;
 };
 
 type SkillLike = { id: string; name?: string; ko?: string; share: number };
@@ -97,12 +100,13 @@ export function aiWeek(report: { skills: SkillLike[]; skill_profile?: SkillLike[
   });
   const freed = tasks.reduce((sum, task) => sum + (task.now - task.after), 0);
 
-  // Freed time goes back into people work in proportion to its hours; without any, into "with" work.
-  const receivers = tasks.filter((task) => task.kind === "people").length > 0 ? "people" : "with";
-  const receiving = tasks.filter((task) => task.kind === receivers);
-  const base = receiving.reduce((sum, task) => sum + task.now, 0);
-  const back = receiving.length > 0 && base > 0 ? freed * BACK_TO_PEOPLE : 0;
-  for (const task of receiving) task.after += base > 0 ? back * (task.now / base) : 0;
+  // Freed time goes back into the work that stays with the person (people work and work
+  // done together with AI), in proportion to the hours each keeps, so no single skill swells.
+  const receiving = tasks.filter((task) => task.kind === "people" || task.kind === "with");
+  const base = receiving.reduce((sum, task) => sum + task.after, 0);
+  const back = base > 0 ? freed * BACK_TO_PEOPLE : 0;
+  const kept = receiving.map((task) => task.after);
+  receiving.forEach((task, index) => (task.after += base > 0 ? back * (kept[index] / base) : 0));
 
   // Rounded so that the two parts add up to the shown total.
   const after = { ...zero(), new: round1(round1(freed) - round1(back)) };
@@ -123,5 +127,6 @@ export function aiWeek(report: { skills: SkillLike[]; skill_profile?: SkillLike[
     yearly: Math.round(freed * WORK_WEEKS),
     back: round1(back),
     added: after.new,
+    even: listed.length > 1 && listed[0].share - listed[listed.length - 1].share < 1e-6,
   };
 }

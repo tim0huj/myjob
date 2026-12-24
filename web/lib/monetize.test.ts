@@ -65,3 +65,9 @@ test("only a succeeded checkout for this product and ticket counts", () => {
   assert.equal(paidFor(base, "p", "q2"), false);
   assert.equal(paidFor({ ...base, product_id: null, products: [{ id: "p" }] }, "p", "q1"), true);
 });
+
+test("DataCamp is offered only for data and tech skills", () => {
+  assert.deepEqual(courseLinks("implement nursing care", {}).map((link) => link.id), ["coursera", "edx"]);
+  assert.deepEqual(courseLinks("perform data analysis", {}).map((link) => link.id), ["coursera", "edx", "datacamp"]);
+  assert.equal(affiliateOn({ NEXT_PUBLIC_AFFILIATE_DATACAMP: "utm_source=myjob" }), true);
+});

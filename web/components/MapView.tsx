@@ -146,6 +146,8 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
   const [box, setBox] = useState({ width: 800, height: 600 });
   const [view, setView] = useState<View>({ x: 0, y: 0, w: SIZE });
   const [hover, setHover] = useState<MapPoint | null>(null);
+  // On a touch screen there is no pointing, so a tap on an occupation shows its tip, with a link.
+  const [tapped, setTapped] = useState(false);
   const [active, setActive] = useState<string | null>(null); // the pin whose card shows
   const [locked, setLocked] = useState(false); // opened by a click, so it stays
   const [own, setOwn] = useState<Record<string, string>>({}); // pin id -> its code, where this browser knows it
@@ -275,10 +277,19 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
       return;
     }
     if (!data || event.pointerType === "touch") return;
-    // The occupation nearest to the pointer, if it is within reach.
+    const best = nearestPoint(event, 9);
+    if (best?.id !== hover?.id) {
+      setHover(best);
+      setTapped(false);
+    }
+  }
+
+  // The occupation nearest to the pointer, if it is within `reach` screen pixels.
+  function nearestPoint(event: { clientX: number; clientY: number }, reach: number): MapPoint | null {
+    if (!data) return null;
     const at = toMap(event);
     let best: MapPoint | null = null;
-    let nearest = (9 * k) ** 2;
+    let nearest = (reach * k) ** 2;
     for (const point of data.points) {
       const distance = (point.x - at.x) ** 2 + (point.y - at.y) ** 2;
       if (distance < nearest) {
@@ -286,7 +297,7 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
         best = point;
       }
     }
-    if (best?.id !== hover?.id) setHover(best);
+    return best;
   }
 
   function onPointerUp(event: React.PointerEvent<SVGSVGElement>) {
@@ -298,6 +309,12 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
       setActive(pressed.current);
       setLocked(true);
     } else if (!locked) setActive(null);
+    // A tap (no pin under it) shows the nearest occupation, a finger's width around.
+    if (event.pointerType === "touch" && !pressed.current) {
+      const best = nearestPoint(event, 16);
+      setHover(best);
+      setTapped(best !== null);
+    }
   }
 
   function close() {
@@ -466,10 +483,11 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
         </svg>
 
         {hover && !shown && (
-          <div className="map-tip" style={{ left: (hover.x - view.x) / k, top: (hover.y - view.y) / k }}>
+          <div className={`map-tip${tapped ? " tapped" : ""}`} style={{ left: (hover.x - view.x) / k, top: (hover.y - view.y) / k }}>
             <strong>{hover.name}</strong>
             <span className="muted">{groupNames.get(hover.code.slice(0, 2)) ?? text.unclassified}</span>
             <span className="muted only-ai">✦ {impactOfIsco(hover.code) ? aiText.types[impactOfIsco(hover.code)!.type].name : aiText.unknown}</span>
+            {tapped && <a href={`/jobs/${hover.id}?lang=${lang}`}>{text.openJob}</a>}
           </div>
         )}
 

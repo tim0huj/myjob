@@ -8,9 +8,12 @@ import { AiWeekCard } from "@/components/AiWeekCard";
 import { AdSlot } from "@/components/AdSlot";
 import { JobCheck } from "@/components/JobCheck";
 import { LegalLinks } from "@/components/LegalPage";
-import { aiIndicator } from "@/lib/aiImpact";
+import { ShareCardButton } from "@/components/ShareCardButton";
+import { aiIndicator, SKILL_AI_KINDS } from "@/lib/aiImpact";
+import { aiWeek } from "@/lib/aiWeek";
 import { job, jobPaths, type Job } from "@/lib/jobStore";
 import { t, type Lang } from "../../text";
+import { SiteHeader } from "@/components/SiteHeader";
 
 const display = (found: Job, lang: Lang) => (lang === "ko" && found.ko ? found.ko : found.name);
 
@@ -47,19 +50,7 @@ async function JobView({ params, searchParams }: Pick<PageProps<"/jobs/[id]">, "
 
   return (
     <main className="viz-root jobs">
-      <header>
-        <p className="brand">MYJOB</p>
-        <nav>
-          <Link href={`/?lang=${lang}`}>{text.homeLink}</Link>
-          <Link href={`/jobs?lang=${lang}`}>{text.jobs.back}</Link>
-          <Link href={`/analyze?lang=${lang}`} className="primary">
-            {text.analyzeLink}
-          </Link>
-          <span className="spacer" />
-          <Link href={`/jobs/${id}?lang=en`} aria-current={lang === "en"}>English</Link>
-          <Link href={`/jobs/${id}?lang=ko`} aria-current={lang === "ko"}>한국어</Link>
-        </nav>
-      </header>
+      <SiteHeader lang={lang} current="jobs" langHref={{ en: `/jobs/${id}?lang=en`, ko: `/jobs/${id}?lang=ko` }} />
 
       <section className="intro job-head">
         <p className="tag">
@@ -77,6 +68,10 @@ async function JobView({ params, searchParams }: Pick<PageProps<"/jobs/[id]">, "
       </section>
 
       <AiImpactCard report={found.report} lang={lang} single title={text.jobs.impactTitle} skillsTitle={text.jobs.skillsTitle} />
+
+      <Suspense>
+        <JobShare found={found} name={name} lang={lang} />
+      </Suspense>
 
       <section className="card job-mine">
         <h2>{text.jobs.mineTitle}</h2>
@@ -107,6 +102,34 @@ async function JobView({ params, searchParams }: Pick<PageProps<"/jobs/[id]">, "
       </section>
       <LegalLinks lang={lang} />
     </main>
+  );
+}
+
+// The 10-second check's own result card, so a job page can be shared like a full report.
+async function JobShare({ found, name, lang }: { found: Job; name: string; lang: Lang }) {
+  const indicator = aiIndicator(found.report);
+  if (!indicator) return null;
+  const text = t(lang);
+  const paths = await jobPaths(found.id).catch(() => null);
+  const week = aiWeek(found.report);
+  const counts = SKILL_AI_KINDS.map((kind) => ({ kind, n: indicator.skills.filter((skill) => skill.kind === kind).length }))
+    .filter((item) => item.n > 0)
+    .sort((a, b) => b.n - a.n)
+    .slice(0, 2);
+  const total = indicator.skills.length || 1;
+  const first = paths?.paths[0];
+  return (
+    <ShareCardButton
+      lang={lang}
+      type={indicator.type}
+      exposure={indicator.exposure}
+      freed={week?.freed ?? null}
+      work={counts.map((item) => ({ name: text.ai.skillKinds[item.kind].name, share: item.n / total }))}
+      path={first ? (lang === "ko" && first.ko) || first.name : null}
+      heading={name}
+      workLabel={text.summary.card.jobWork}
+      url={`https://myjobmap.io/jobs/${found.id}?lang=${lang}`}
+    />
   );
 }
 

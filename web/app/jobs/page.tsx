@@ -8,11 +8,13 @@ import { LegalLinks } from "@/components/LegalPage";
 import { searchJobs } from "@/lib/jobStore";
 import { mapStats } from "@/lib/stats";
 import { t, type Lang } from "../text";
+import { SiteHeader } from "@/components/SiteHeader";
 
 export async function generateMetadata({ searchParams }: PageProps<"/jobs">): Promise<Metadata> {
   const lang: Lang = (await searchParams).lang === "ko" ? "ko" : "en";
   const text = t(lang).jobs;
-  return { title: `${text.pageTitle} · MYJOB`, description: text.pageLead("3,000+") };
+  const stats = await mapStats();
+  return { title: `${text.pageTitle} · MYJOB`, description: text.pageLead(stats.occupations.toLocaleString("en-US")) };
 }
 
 export default function JobsPage({ searchParams }: PageProps<"/jobs">) {
@@ -33,18 +35,14 @@ async function Jobs({ searchParams }: Pick<PageProps<"/jobs">, "searchParams">) 
 
   return (
     <main className="viz-root jobs">
-      <header>
-        <p className="brand">MYJOB</p>
-        <nav>
-          <Link href={`/?lang=${lang}`}>{text.homeLink}</Link>
-          <Link href={`/analyze?lang=${lang}`} className="primary">
-            {text.analyzeLink}
-          </Link>
-          <span className="spacer" />
-          <Link href={`/jobs?lang=en${query ? `&q=${encodeURIComponent(query)}` : ""}`} aria-current={lang === "en"}>English</Link>
-          <Link href={`/jobs?lang=ko${query ? `&q=${encodeURIComponent(query)}` : ""}`} aria-current={lang === "ko"}>한국어</Link>
-        </nav>
-      </header>
+      <SiteHeader
+        lang={lang}
+        current="jobs"
+        langHref={{
+          en: `/jobs?lang=en${query ? `&q=${encodeURIComponent(query)}` : ""}`,
+          ko: `/jobs?lang=ko${query ? `&q=${encodeURIComponent(query)}` : ""}`,
+        }}
+      />
       <section className="hero">
         <p className="tag">{text.jobs.tag}</p>
         <h1>{text.jobs.pageTitle}</h1>

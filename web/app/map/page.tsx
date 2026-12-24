@@ -1,8 +1,13 @@
 import { ModeSwitch } from "@/components/ModeSwitch";
-import Link from "next/link";
 import { Suspense } from "react";
 import { MapView } from "@/components/MapView";
 import { t, type Lang } from "../text";
+import { pageMeta } from "../meta";
+import { SiteHeader } from "@/components/SiteHeader";
+
+export function generateMetadata({ searchParams }: PageProps<"/map">) {
+  return pageMeta(searchParams, (lang) => t(lang).map.title);
+}
 
 export default function FullMap({ searchParams }: PageProps<"/map">) {
   return (
@@ -21,20 +26,7 @@ async function MapPage({ searchParams }: Pick<PageProps<"/map">, "searchParams">
 
   return (
     <main className="viz-root map-page">
-      <header>
-        <p className="brand">MYJOB</p>
-        <nav>
-          <Link href={`/?lang=${lang}`}>{text.homeLink}</Link>
-          <Link href={`/radar?lang=${lang}`}>{text.radar.link}</Link>
-          <Link href={`/analyze?lang=${lang}`} className="primary">
-            {text.analyzeLink}
-          </Link>
-          <span className="spacer" />
-          <ModeSwitch lang={lang} compact />
-          <Link href={here("en")} aria-current={lang === "en"}>English</Link>
-          <Link href={here("ko")} aria-current={lang === "ko"}>한국어</Link>
-        </nav>
-      </header>
+      <SiteHeader lang={lang} current="map" langHref={{ en: here("en"), ko: here("ko") }} extra={<ModeSwitch lang={lang} compact />} />
       <section className="intro">
         <h1>{text.map.title}</h1>
       </section>

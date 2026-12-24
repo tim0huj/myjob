@@ -16,6 +16,12 @@ type Props = {
   freed: number | null;
   work: { name: string; share: number }[];
   path: string | null;
+  // An occupation page puts the occupation's name in place of "My AI career check-up",
+  // and its own label over the bars.
+  heading?: string;
+  workLabel?: string;
+  // The page to send people to, shared with the picture where the phone allows it.
+  url?: string;
 };
 
 function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
@@ -65,7 +71,7 @@ async function draw(props: Props): Promise<Blob | null> {
 
   font(900, 66);
   ctx.fillStyle = "#eef0f7";
-  ctx.fillText(card.title, x, 260);
+  ctx.fillText(fit(ctx, props.heading ?? card.title, W - 2 * x), x, 260);
 
   const typeName = text.ai.types[props.type].name;
   font(800, 34);
@@ -99,7 +105,7 @@ async function draw(props: Props): Promise<Blob | null> {
   tile(x, 710, W - 2 * x, 420);
   font(400, 28);
   ctx.fillStyle = "#9aa0b4";
-  ctx.fillText(card.work, x + 40, 775);
+  ctx.fillText(props.workLabel ?? card.work, x + 40, 775);
   let y = 840;
   for (const item of props.work) {
     font(500, 34);
@@ -150,7 +156,8 @@ export function ShareCardButton(props: Props) {
       if (!blob) throw new Error("no canvas");
       const file = new File([blob], "myjob-ai-check-up.png", { type: "image/png" });
       if (navigator.canShare?.({ files: [file] })) {
-        await navigator.share({ files: [file], title: card.title }).catch(() => {});
+        const url = props.url ?? location.origin;
+        await navigator.share({ files: [file], title: props.heading ?? card.title, text: url }).catch(() => {});
       } else {
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");

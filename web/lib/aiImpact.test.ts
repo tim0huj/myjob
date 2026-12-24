@@ -53,6 +53,14 @@ test("skills are read from their names", () => {
   assert.equal(skillAiKind("build community relations"), "people");
   assert.equal(skillAiKind("build a product's physical model"), "hands");
   assert.equal(skillAiKind("operate forklift"), "hands");
+  // Words that only look like AI work or people work.
+  assert.equal(skillAiKind("translate requirements into visual design"), "with");
+  assert.equal(skillAiKind("adapt to type of media"), "with");
+  assert.equal(skillAiKind("develop a translation strategy"), "with");
+  assert.equal(skillAiKind("translate texts"), "ai");
+  assert.equal(skillAiKind("bookkeeping regulations"), "with");
+  assert.equal(skillAiKind("customs law"), "with");
+  assert.equal(skillAiKind("touch typing"), "ai");
 });
 
 test("the indicator weights each occupation by its share of the career", () => {

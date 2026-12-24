@@ -9,6 +9,7 @@ import { ResumeDrop } from "@/components/ResumeDrop";
 import { AI_TYPES } from "@/lib/aiImpact";
 import { mapStats } from "@/lib/stats";
 import { t, type Lang } from "./text";
+import { SiteHeader } from "@/components/SiteHeader";
 
 // Names as they stand in the map (ESCO preferred labels).
 const OCCUPATIONS = [
@@ -65,26 +66,13 @@ async function HomePage({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
 
   return (
     <main className="viz-root home">
-      <header>
-        <p className="brand">MYJOB</p>
-        <nav>
-          <Link href={`/jobs?lang=${lang}`}>{text.jobs.link}</Link>
-          <Link href={`/samples?lang=${lang}`}>{home.sampleLink}</Link>
-          <Link href={`/radar?lang=${lang}`}>{text.radar.link}</Link>
-          <Link href={`/map?lang=${lang}`}>{text.mapLink}</Link>
-          <span className="spacer" />
-          <Link href="/?lang=en" aria-current={lang === "en"}>English</Link>
-          <Link href="/?lang=ko" aria-current={lang === "ko"}>한국어</Link>
-        </nav>
-      </header>
+      <SiteHeader lang={lang} langHref={{ en: "/?lang=en", ko: "/?lang=ko" }} />
 
       <section className="hero">
         <p className="tag">{home.kicker}</p>
         <h1>{home.title}</h1>
         <p className="lead">{home.lead(count(stats.occupations), count(stats.skills))}</p>
       </section>
-
-      <MapStatsRow stats={stats} lang={lang} />
 
       <section className="card quick">
         <div>
@@ -116,6 +104,8 @@ async function HomePage({ searchParams }: Pick<PageProps<"/">, "searchParams">) 
           <ResumeDrop lang={lang} />
         </div>
       </section>
+
+      <MapStatsRow stats={stats} lang={lang} />
 
       <section aria-labelledby="gets-title">
         <h2 id="gets-title" className="section-title">{home.getsTitle}</h2>

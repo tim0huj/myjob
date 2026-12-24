@@ -6,6 +6,12 @@ import { AI_TYPES } from "@/lib/aiImpact";
 import type { Mover, Radar } from "@/lib/radar";
 import { radarData } from "@/lib/radarStore";
 import { t, type Lang } from "../text";
+import { pageMeta } from "../meta";
+import { SiteHeader } from "@/components/SiteHeader";
+
+export function generateMetadata({ searchParams }: PageProps<"/radar">) {
+  return pageMeta(searchParams, (lang) => t(lang).radar.title);
+}
 
 export default function RadarPage({ searchParams }: PageProps<"/radar">) {
   return (
@@ -90,20 +96,7 @@ async function RadarView({ searchParams }: Pick<PageProps<"/radar">, "searchPara
 
   return (
     <main className="viz-root radar">
-      <header>
-        <p className="brand">MYJOB</p>
-        <nav>
-          <Link href={`/?lang=${lang}`}>{text.homeLink}</Link>
-          <Link href={`/map?lang=${lang}`}>{text.mapLink}</Link>
-          <Link href={`/analyze?lang=${lang}`} className="primary">
-            {text.analyzeLink}
-          </Link>
-          <span className="spacer" />
-          <ModeSwitch lang={lang} compact />
-          <Link href="/radar?lang=en" aria-current={lang === "en"}>English</Link>
-          <Link href="/radar?lang=ko" aria-current={lang === "ko"}>한국어</Link>
-        </nav>
-      </header>
+      <SiteHeader lang={lang} current="radar" langHref={{ en: "/radar?lang=en", ko: "/radar?lang=ko" }} extra={<ModeSwitch lang={lang} compact />} />
 
       <section className="intro">
         <p className="tag">
@@ -201,7 +194,7 @@ async function RadarView({ searchParams }: Pick<PageProps<"/radar">, "searchPara
               ))}
             </ul>
             <h2 style={{ marginTop: 22 }}>{r.pinsMix}</h2>
-            {data.pins.typed === 0 ? <p className="empty">{r.noPins}</p> : <MixBar mix={data.pins.mix} label={`${r.pinsTotal} · ${data.pins.typed}`} text={text} />}
+            {data.pins.typed === 0 ? <p className="empty">{r.noPins}</p> : <MixBar mix={data.pins.mix} label={`${r.pinsTyped} · ${data.pins.typed}`} text={text} />}
             <div className="actions" style={{ marginTop: 18 }}>
               <Link href={`/analyze?lang=${lang}`} className="button">
                 {r.cta}

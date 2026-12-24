@@ -77,7 +77,7 @@ export const KO_OCCUPATIONS: KoOccupation[] = [
   { id: "occ_000061", isco: "3343", en: "administrative assistant", ko: "사무 보조원", also: ["행정 보조", "총무"] },
   { id: "occ_001139", isco: "4120", en: "secretary", ko: "비서" },
   { id: "occ_001244", isco: "4132", en: "data entry clerk", ko: "자료 입력원", also: ["데이터 입력", "타이피스트"] },
-  { id: "occ_002941", isco: "4226", en: "receptionist", ko: "안내원", also: ["리셉셔니스트", "접수원"] },
+  { id: "occ_002941", isco: "4226", en: "receptionist", ko: "안내원", also: ["리셉셔니스트", "접수원", "호텔 프런트", "호텔리어"] },
   { id: "occ_002484", isco: "2422", en: "policy officer", ko: "정책 담당 공무원", also: ["공무원", "행정직 공무원"] },
   { id: "occ_001336", isco: "1120", en: "chief executive officer", ko: "최고경영자", also: ["CEO", "대표이사", "사장"] },
   { id: "occ_002619", isco: "2142", en: "civil engineer", ko: "토목 엔지니어", also: ["토목 기사"] },
@@ -109,6 +109,51 @@ export const KO_OCCUPATIONS: KoOccupation[] = [
   { id: "occ_000133", isco: "5311", en: "nanny", ko: "육아도우미", also: ["베이비시터"] },
   { id: "occ_001895", isco: "2631", en: "economist", ko: "경제학자", also: ["이코노미스트"] },
   { id: "occ_002113", isco: "2120", en: "statistician", ko: "통계학자", also: ["통계 분석가"] },
+  // Added 2026-12-24 after the site review found common Korean titles that returned nothing
+  // useful (MD, 물류 관리자, 컨설턴트 ...). Ids and ISCO codes checked against the live site.
+  { id: "occ_002877", isco: "3432", en: "merchandiser", ko: "상품기획자", also: ["MD", "머천다이저", "상품 기획", "상품기획 MD"] },
+  { id: "occ_000527", isco: "3323", en: "purchaser", ko: "바이어", also: ["구매 바이어", "소싱 담당자"] },
+  { id: "occ_002650", isco: "1221", en: "category manager", ko: "카테고리 매니저", also: ["이커머스 MD", "카테고리 MD"] },
+  { id: "occ_001620", isco: "1324", en: "logistics and distribution manager", ko: "물류 관리자", also: ["물류 매니저", "물류팀장", "유통 관리자"] },
+  { id: "occ_002048", isco: "2513", en: "web content manager", ko: "콘텐츠 매니저", also: ["콘텐츠 마케터", "콘텐츠 기획자"] },
+  { id: "occ_002510", isco: "1222", en: "communication manager", ko: "커뮤니케이션 매니저", also: ["SNS 담당자", "소셜미디어 매니저", "SNS 마케터"] },
+  { id: "occ_000251", isco: "2432", en: "online community manager", ko: "커뮤니티 매니저", also: ["커뮤니티 운영자"] },
+  { id: "occ_000979", isco: "1222", en: "advertising manager", ko: "광고 기획자", also: ["AE", "광고 AE", "광고 기획"] },
+  { id: "occ_000344", isco: "3332", en: "event manager", ko: "이벤트 기획자", also: ["행사 기획자", "이벤트 플래너"] },
+  { id: "occ_001320", isco: "2421", en: "business consultant", ko: "경영 컨설턴트", also: ["컨설턴트", "전략 컨설턴트"] },
+  { id: "occ_002241", isco: "2431", en: "business developer", ko: "사업 개발 담당자", also: ["BD", "사업개발", "신사업"] },
+  { id: "occ_001440", isco: "1223", en: "research and development manager", ko: "연구개발 관리자", also: ["R&D 매니저", "연구소장", "연구원"] },
+  { id: "occ_001301", isco: "2310", en: "higher education lecturer", ko: "대학 교수", also: ["교수", "대학 강사"] },
+  { id: "occ_001682", isco: "5321", en: "nurse assistant", ko: "간호조무사", also: ["간호 보조"] },
+  { id: "occ_002755", isco: "2261", en: "dental practitioner", ko: "치과의사", also: ["치과 의사"] },
+  { id: "occ_002819", isco: "2250", en: "general veterinarian", ko: "수의사", also: ["동물병원 의사"] },
+  { id: "occ_001717", isco: "2265", en: "dietitian", ko: "영양사", also: ["임상 영양사"] },
+  { id: "occ_002936", isco: "3423", en: "personal trainer", ko: "퍼스널 트레이너", also: ["트레이너", "헬스 트레이너"] },
+  { id: "occ_000926", isco: "7231", en: "vehicle technician", ko: "자동차 정비사", also: ["정비사", "자동차 정비"] },
+  { id: "occ_002022", isco: "8332", en: "moving truck driver", ko: "트럭 운전사", also: ["화물차 기사", "트럭 기사"] },
+  { id: "occ_002982", isco: "1323", en: "construction manager", ko: "건설 현장 관리자", also: ["현장 소장", "현장 관리자", "공사 관리"] },
+  { id: "occ_001950", isco: "2513", en: "digital games developer", ko: "게임 개발자", also: ["게임 프로그래머", "게임 기획자"] },
+  { id: "occ_000593", isco: "2514", en: "mobile application developer", ko: "모바일 앱 개발자", also: ["앱 개발자", "iOS 개발자", "안드로이드 개발자"] },
+  { id: "occ_001744", isco: "2521", en: "database administrator", ko: "데이터베이스 관리자", also: ["DBA", "DB 관리자"] },
+  { id: "occ_000167", isco: "2529", en: "cyber incident responder", ko: "보안 엔지니어", also: ["정보보안", "보안 담당자", "사이버 보안"] },
+  { id: "occ_000662", isco: "2512", en: "cloud engineer", ko: "클라우드 엔지니어", also: ["데브옵스", "DevOps", "SRE"] },
+  { id: "occ_002090", isco: "3512", en: "ICT help desk agent", ko: "IT 헬프데스크", also: ["IT 지원", "기술 지원", "헬프데스크"] },
+  { id: "occ_002279", isco: "2166", en: "3D modeller", ko: "3D 모델러", also: ["3D 디자이너"] },
+  { id: "occ_003116", isco: "2654", en: "Film and Video Editors", ko: "영상 편집자", also: ["영상 편집", "비디오 에디터", "편집 PD"] },
+  { id: "occ_000753", isco: "2654", en: "video and motion picture producer", ko: "영상 PD", also: ["PD", "프로듀서", "방송 PD"] },
+  { id: "occ_001644", isco: "2656", en: "news anchor", ko: "아나운서", also: ["앵커"] },
+  { id: "occ_002349", isco: "3313", en: "accounting assistant", ko: "회계 사무원", also: ["회계 보조", "경리 담당"] },
+  { id: "occ_002126", isco: "4313", en: "payroll clerk", ko: "급여 담당자", also: ["급여 관리", "페이롤"] },
+  { id: "occ_002439", isco: "3352", en: "tax inspector", ko: "세무 공무원", also: ["국세청 공무원", "세무 조사관"] },
+  { id: "occ_002141", isco: "3315", en: "property appraiser", ko: "감정평가사", also: ["부동산 감정평가"] },
+  { id: "occ_002264", isco: "2412", en: "investment fund manager", ko: "펀드매니저", also: ["자산운용 매니저", "운용역"] },
+  { id: "occ_002791", isco: "3315", en: "loss adjuster", ko: "손해사정사", also: ["보험 손해사정"] },
+  { id: "occ_001949", isco: "1420", en: "shop manager", ko: "매장 관리자", also: ["점장"] },
+  { id: "occ_000418", isco: "2423", en: "labour relations officer", ko: "노무 담당자", also: ["노무사", "노무 관리"] },
+  { id: "occ_002494", isco: "9111", en: "domestic cleaner", ko: "청소원", also: ["미화원"] },
+  { id: "occ_001787", isco: "7232", en: "aircraft maintenance technician", ko: "항공 정비사", also: ["항공기 정비"] },
+  { id: "occ_001907", isco: "3153", en: "aircraft pilot", ko: "조종사", also: ["파일럿", "기장", "부기장"] },
+  { id: "occ_000006", isco: "3212", en: "medical laboratory assistant", ko: "임상병리사", also: ["임상 병리"] },
 ];
 
 const BY_ID = new Map(KO_OCCUPATIONS.map((entry) => [entry.id, entry]));
@@ -121,13 +166,18 @@ const squash = (value: string) => value.toLowerCase().replace(/\s+/g, "");
 export function findKo(query: string, limit = 8): KoOccupation[] {
   const q = squash(query);
   if (!q) return [];
-  const scored = KO_OCCUPATIONS.flatMap((entry) => {
-    const names = [entry.ko, entry.en, ...(entry.also ?? [])].map(squash);
-    if (names.includes(q)) return [{ entry, score: 0 }];
+  const scored = KO_OCCUPATIONS.flatMap((entry, index) => {
+    const raw = [entry.ko, entry.en, ...(entry.also ?? [])];
+    const names = raw.map(squash);
+    if (names.includes(q)) return [{ entry, score: 0, index }];
+    // A name that starts with the words, or has a word that does, beats one that holds them
+    // inside a longer word ("마케터" in "텔레마케터").
+    if (names.some((name) => name.startsWith(q))) return [{ entry, score: 1, index }];
+    if (raw.some((name) => name.toLowerCase().split(/\s+/).some((word) => word.startsWith(q)))) return [{ entry, score: 2, index }];
     const hit = names.find((name) => name.includes(q) || (q.length >= 2 && q.includes(name)));
-    return hit ? [{ entry, score: 1 + Math.abs(hit.length - q.length) }] : [];
+    return hit ? [{ entry, score: 3 + Math.abs(hit.length - q.length), index }] : [];
   });
-  return scored.sort((a, b) => a.score - b.score).slice(0, limit).map(({ entry }) => entry);
+  return scored.sort((a, b) => a.score - b.score || a.index - b.index).slice(0, limit).map(({ entry }) => entry);
 }
 
 // The occupations offered as one-click examples on the front page and /jobs.

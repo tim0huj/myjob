@@ -46,16 +46,20 @@ const SITES: (CourseSite & { search: (q: string) => string; env: string })[] = [
   { id: "datacamp", name: "DataCamp", env: "NEXT_PUBLIC_AFFILIATE_DATACAMP", search: (q) => `https://www.datacamp.com/search?q=${encodeURIComponent(q)}` },
 ];
 
-// Course searches for one skill on Coursera, edX and DataCamp. They are plain links until
+// Course searches for one skill on Coursera, edX and (for data and tech skills) DataCamp. They are plain links until
 // the site's affiliate program gives a tracking link, which goes in that site's variable,
 // in one of three forms:
 //   - a link with "{url}" where the course address goes (any network),
 //   - a tracking link without "{url}" (Impact style): the course address is added as "u",
 //   - only parameters, e.g. "utm_source=myjob&ref=123": added to the course address.
+// DataCamp only teaches data, programming and AI, so it is offered for those skills alone.
+const DATACAMP_SKILLS =
+  /(?<![a-z])(?:data|sql|python|r programming|statistic|machine learning|deep learning|artificial intelligence|ai(?![a-z])|analytic|spreadsheet|excel|tableau|power bi|database|cloud|programming|software|algorithm|business intelligence|big data)/i;
+
 export function courseLinks(skill: string, env: Record<string, string | undefined> = publicEnv()): CourseLink[] {
   const query = skill.trim();
   if (!query) return [];
-  return SITES.map((site) => {
+  return SITES.filter((site) => site.id !== "datacamp" || DATACAMP_SKILLS.test(query)).map((site) => {
     const target = site.search(query);
     const tracking = env[site.env]?.trim() ?? "";
     const href = withTracking(target, tracking);
@@ -85,7 +89,7 @@ function withTracking(target: string, tracking: string): string | null {
 
 // Whether any course link earns a commission, which the page must then say.
 export const affiliateOn = (env: Record<string, string | undefined> = publicEnv()) =>
-  courseLinks("x", env).some((link) => link.affiliate);
+  courseLinks("data analysis", env).some((link) => link.affiliate);
 
 // Next.js only inlines NEXT_PUBLIC_* values written out in full, so they are listed here.
 function publicEnv(): Record<string, string | undefined> {

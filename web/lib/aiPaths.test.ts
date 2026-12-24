@@ -45,3 +45,22 @@ test("a person already well placed gets no path that is worse", () => {
   const from = { exposure: 0, human: 1, demand: 1 };
   assert.deepEqual(choosePaths(from, [candidate("tutor", "2359", 0.9)], new Map()), []);
 });
+
+test("no step two skill levels down, no top executive for non-managers, no higher exposure", () => {
+  const nurse = { exposure: 0.9, human: 0.5, demand: 0.2 };
+  const isco = new Map([
+    ["nurse assistant", "5321"],
+    ["chief marketing officer", "1221"],
+    ["midwife", "2222"],
+  ]);
+  const better = { exposure: 0.3, human: 0.9, demand: 0.8, type: "grow" as const };
+  const make = (id: string) => ({ id, name: id, fit: 0.8, skills: 0.8, impact: better });
+  const paths = choosePaths(nurse, [make("nurse assistant"), make("chief marketing officer"), make("midwife")], isco, 3, "2221");
+  assert.deepEqual(paths.map((item) => item.id), ["midwife"]);
+  // A manager may be pointed to an executive role.
+  const manager = choosePaths(nurse, [make("chief marketing officer")], isco, 3, "1221");
+  assert.deepEqual(manager.map((item) => item.id), ["chief marketing officer"]);
+  // More exposure than today is never a path, whatever else improves.
+  const worse = { ...better, exposure: 0.95 };
+  assert.deepEqual(choosePaths(nurse, [{ ...make("midwife"), impact: worse }], isco, 3, "2221"), []);
+});
