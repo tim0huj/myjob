@@ -279,7 +279,6 @@ const text = {
       },
       occupationsTitle: "Your occupations",
       occupationFacts: (share: string, exposure: number) => `${share} of your career · AI exposure ${exposure}`,
-      observedUse: (percent: number) => `already seen in real AI use: ${percent}% of tasks`,
       humanReasons: {
         accountable: "someone must answer for the result",
         relational: "the value is in contact with people",
@@ -299,6 +298,24 @@ const text = {
       basis:
         "The four types and three questions follow OpenAI's AI Jobs Transition Framework. OpenAI did not publish its list of occupations, so the scores for each occupation are MYJOB's own estimate per ISCO-08 occupational group, anchored on the examples OpenAI names. Skills are read from their names. Treat this as a direction, not a forecast about you or your employer.",
       sourceLink: "OpenAI: Modeling the AI jobs transition",
+      gap: {
+        title: "What AI could do, and what it already does",
+        lead: "For each group of occupations: the share of tasks AI could take on, next to the share already seen in real AI use.",
+        estimate: "could do",
+        observed: "already does",
+        estimateLong: "AI could do (MYJOB estimate)",
+        observedLong: "Already seen in real AI use (Anthropic Economic Index)",
+        reading: (group: string, estimate: number, observed: number) =>
+          `The widest gap is in ${group}: AI could do about ${estimate}% of the tasks, and ${observed}% show up in real use so far. The gap is the change still to come.`,
+        basis: "\"Could do\" is MYJOB's own estimate per ISCO-08 group, not a measurement. \"Already does\" is the share of each U.S. occupation's tasks seen in real conversations, averaged over the group.",
+        youCould: "AI could do",
+        youObserved: "already in use",
+        groups: {
+          "25": "IT", "24": "Business & finance", "33": "Business support", "41": "Office clerks", "42": "Customer service",
+          "12": "Managers", "26": "Legal, social, culture", "21": "Science & engineering", "23": "Teaching", "22": "Health",
+          "52": "Sales", "53": "Care", "51": "Personal services", "71": "Construction", "83": "Drivers",
+        } as Record<string, string>,
+      },
       observedBasis: "Real AI use per occupation comes from the Anthropic Economic Index (the share of each U.S. occupation's tasks seen in actual conversations). It can only raise MYJOB's exposure estimate, never lower it.",
       observedLink: "Anthropic Economic Index",
     },
@@ -1059,7 +1076,6 @@ const text = {
       },
       occupationsTitle: "내 직업별 영향",
       occupationFacts: (share: string, exposure: number) => `경력의 ${share} · AI 노출도 ${exposure}`,
-      observedUse: (percent: number) => `실제 AI 사용에서 이미 보인 업무 ${percent}%`,
       humanReasons: {
         accountable: "결과를 책임질 사람이 필요합니다",
         relational: "사람과의 관계에서 가치가 생깁니다",
@@ -1079,6 +1095,24 @@ const text = {
       basis:
         "네 가지 유형과 세 가지 질문은 OpenAI의 AI Jobs Transition Framework를 따릅니다. OpenAI는 직업별 분류 목록을 공개하지 않았기 때문에, 직업별 점수는 OpenAI가 예로 든 직업을 기준점으로 삼아 MYJOB이 ISCO-08 직업군별로 직접 추정한 값입니다. 스킬은 이름으로 판단합니다. 나 개인이나 회사에 대한 예측이 아니라 방향을 보여 주는 참고 지표로 봐 주세요.",
       sourceLink: "OpenAI: Modeling the AI jobs transition",
+      gap: {
+        title: "AI가 할 수 있는 일, 이미 하고 있는 일",
+        lead: "직업군마다 AI가 맡을 수 있는 업무 비율과, 실제 AI 사용에서 이미 보인 업무 비율을 나란히 놓았어요.",
+        estimate: "가능",
+        observed: "실제",
+        estimateLong: "AI가 할 수 있는 정도 (MYJOB 추정)",
+        observedLong: "실제 AI 사용에서 이미 보인 정도 (Anthropic Economic Index)",
+        reading: (group: string, estimate: number, observed: number) =>
+          `차이가 가장 큰 곳은 ${group}예요. AI가 업무의 약 ${estimate}%를 할 수 있는데, 지금까지 실제로 쓰인 건 ${observed}%예요. 이 차이가 앞으로 올 변화예요.`,
+        basis: "\"가능\"은 측정값이 아니라 ISCO-08 직업군별 MYJOB 자체 추정이에요. \"실제\"는 미국 직업별 업무 중 실제 대화에서 보인 비율을 직업군으로 평균한 값이에요.",
+        youCould: "AI가 할 수 있는 정도",
+        youObserved: "이미 쓰이는 정도",
+        groups: {
+          "25": "IT", "24": "경영·금융", "33": "사무 지원", "41": "일반 사무", "42": "고객 응대",
+          "12": "관리자", "26": "법률·사회·문화", "21": "과학·공학", "23": "교육", "22": "보건",
+          "52": "판매", "53": "돌봄", "51": "대인 서비스", "71": "건설", "83": "운전",
+        } as Record<string, string>,
+      },
       observedBasis: "직업별 실제 AI 사용 정도는 Anthropic Economic Index(미국 직업별 업무 중 실제 대화에서 보인 비율)를 썼어요. MYJOB의 노출도 추정을 올리기만 하고 낮추지는 않아요.",
       observedLink: "Anthropic Economic Index",
     },

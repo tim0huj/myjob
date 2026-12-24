@@ -101,3 +101,10 @@ test("observed AI use can raise exposure but never lowers it", () => {
   assert.equal(observedOfIsco("0000"), null);
   assert.equal(observedOfIsco("abc"), null);
 });
+
+test("the gap chart has an estimate and an observed share for every group", async () => {
+  const { gapPoints, GAP_GROUPS } = await import("./aiGap");
+  const points = gapPoints();
+  assert.equal(points.length, GAP_GROUPS.length);
+  for (const point of points) assert.ok(point.estimate > 0 && point.estimate <= 1 && point.observed >= 0 && point.observed <= point.estimate);
+});

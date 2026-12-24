@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense, type CSSProperties } from "react";
+import { AiGapChart } from "@/components/AiGapChart";
 import { AI_COLOR } from "@/components/AiImpactCard";
 import { ModeSwitch } from "@/components/ModeSwitch";
 import { AI_TYPES } from "@/lib/aiImpact";
@@ -110,6 +111,8 @@ async function RadarView({ searchParams }: Pick<PageProps<"/radar">, "searchPara
           </p>
         )}
       </section>
+
+      <AiGapChart lang={lang} />
 
       {error && (
         <section className="card">
