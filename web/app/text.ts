@@ -278,6 +278,7 @@ const text = {
       },
       occupationsTitle: "Your occupations",
       occupationFacts: (share: string, exposure: number) => `${share} of your career · AI exposure ${exposure}`,
+      observedUse: (percent: number) => `already seen in real AI use: ${percent}% of tasks`,
       humanReasons: {
         accountable: "someone must answer for the result",
         relational: "the value is in contact with people",
@@ -297,6 +298,8 @@ const text = {
       basis:
         "The four types and three questions follow OpenAI's AI Jobs Transition Framework. OpenAI did not publish its list of occupations, so the scores for each occupation are MYJOB's own estimate per ISCO-08 occupational group, anchored on the examples OpenAI names. Skills are read from their names. Treat this as a direction, not a forecast about you or your employer.",
       sourceLink: "OpenAI: Modeling the AI jobs transition",
+      observedBasis: "Real AI use per occupation comes from the Anthropic Economic Index (the share of each U.S. occupation's tasks seen in actual conversations). It can only raise MYJOB's exposure estimate, never lower it.",
+      observedLink: "Anthropic Economic Index",
     },
     aiPaths: {
       title: "Where your skills can take you",
@@ -1051,6 +1054,7 @@ const text = {
       },
       occupationsTitle: "내 직업별 영향",
       occupationFacts: (share: string, exposure: number) => `경력의 ${share} · AI 노출도 ${exposure}`,
+      observedUse: (percent: number) => `실제 AI 사용에서 이미 보인 업무 ${percent}%`,
       humanReasons: {
         accountable: "결과를 책임질 사람이 필요합니다",
         relational: "사람과의 관계에서 가치가 생깁니다",
@@ -1070,6 +1074,8 @@ const text = {
       basis:
         "네 가지 유형과 세 가지 질문은 OpenAI의 AI Jobs Transition Framework를 따릅니다. OpenAI는 직업별 분류 목록을 공개하지 않았기 때문에, 직업별 점수는 OpenAI가 예로 든 직업을 기준점으로 삼아 MYJOB이 ISCO-08 직업군별로 직접 추정한 값입니다. 스킬은 이름으로 판단합니다. 나 개인이나 회사에 대한 예측이 아니라 방향을 보여 주는 참고 지표로 봐 주세요.",
       sourceLink: "OpenAI: Modeling the AI jobs transition",
+      observedBasis: "직업별 실제 AI 사용 정도는 Anthropic Economic Index(미국 직업별 업무 중 실제 대화에서 보인 비율)를 썼어요. MYJOB의 노출도 추정을 올리기만 하고 낮추지는 않아요.",
+      observedLink: "Anthropic Economic Index",
     },
     aiPaths: {
       title: "지금 스킬로 갈 수 있는 곳",

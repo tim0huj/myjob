@@ -98,7 +98,7 @@ map's data; no model is asked, so it costs nothing and gives the same answer eve
 - Limits: a skill the person has but did not write down counts as missing; occupation and skill
   names are English only; the weights above are first choices, not yet tuned on real reports.
 
-## AI impact (AI impact version 2026-12-18.1)
+## AI impact (AI impact version 2026-12-24.1)
 
 `web/lib/aiImpact.ts`, shown by `web/components/AiImpactCard.tsx` in every report, on the front
 page and on the map. No model call and no database read: it is worked out from the report itself.
@@ -121,6 +121,18 @@ occupations and no thresholds. So the scores are MYJOB's own estimates:
   physical need for a person, and demand response. They are set per sub-major group (2 digits) and
   overridden for minor and unit groups (3 and 4 digits) where these differ; the longest code wins.
   OpenAI's examples are the anchors and are checked in `aiImpact.test.ts`.
+- Since 2026-12-24.1, exposure also uses real AI use: the Anthropic Economic Index
+  (labor_market_impacts 2026_12, `job_exposure.csv`, MIT licence,
+  https://huggingface.co/datasets/Anthropic/EconomicIndex) gives for each U.S. occupation (SOC) the
+  share of its tasks seen in real Claude conversations. It is carried to ISCO-08 unit groups through
+  the official ESCO–O*NET crosswalk and ESCO's ISCO codes, as the mean over the matching SOC codes
+  (`web/lib/aiObserved.json`, 413 unit groups; shorter codes take the mean of their unit
+  groups). Half of the tasks seen in use counts as full exposure, and the result can only raise the
+  estimate: `exposure = max(estimate, min(1, observed / 0.5))`. Use already seen is a lower bound
+  (the median occupation shows none), so a low value says nothing against the estimate. This raised
+  23 of the 413 unit groups (software developers 0.85 → 0.99, data entry clerks 0.9 → 1, shop
+  supervisors 0.4 → 0.49) and changed the type of one: transport conductors (5112) from less immediate change to
+  reorganize. Each occupation in a report shows the share seen in real use next to its exposure.
 - Rule: exposure under 0.5 is "less immediate change"; otherwise demand of 0.6 or more is "grows
   with AI"; otherwise a need for a person of 0.6 or more (the strongest of the three) is
   "reorganize"; otherwise "high automation risk".

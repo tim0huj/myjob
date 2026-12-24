@@ -104,6 +104,7 @@ export function AiImpactCard({ report, lang, className = "", single = false, tit
             </div>
             <p className="why">
               {text.occupationFacts(percent(item.share), Math.round(item.impact.exposure * 100))}
+              {item.impact.observed !== null && item.impact.observed > 0 ? ` · ${text.observedUse(Math.round(item.impact.observed * 100))}` : ""}
               {item.impact.type === "reorganize" ? ` · ${text.staysHuman(text.humanReasons[humanReason(item.impact)])}` : ""}
             </p>
           </li>
@@ -141,6 +142,10 @@ export function AiImpactCard({ report, lang, className = "", single = false, tit
         {text.basis}{" "}
         <a href="https://openai.com/index/modeling-ai-jobs-transition/" data-stay target="_blank" rel="noreferrer">
           {text.sourceLink}
+        </a>{" "}
+        {text.observedBasis}{" "}
+        <a href="https://huggingface.co/datasets/Anthropic/EconomicIndex" data-stay target="_blank" rel="noreferrer">
+          {text.observedLink}
         </a>
       </p>
       <p className="small">
