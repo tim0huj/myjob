@@ -21,6 +21,14 @@ export function adConfig(env: Record<string, string | undefined> = publicEnv()):
   return { client, slot };
 }
 
+// The publisher id alone, which is all /ads.txt and the site-check meta tag need: they
+// must be live before AdSense reviews the site, while the ad unit (slot) only exists
+// after approval.
+export function adClient(env: Record<string, string | undefined> = publicEnv()): string | null {
+  const client = env.NEXT_PUBLIC_ADSENSE_CLIENT?.trim() ?? "";
+  return /^ca-pub-\d{10,20}$/.test(client) ? client : null;
+}
+
 // The line Google asks for at /ads.txt: "google.com, pub-…, DIRECT, f08c47fec0942fa0".
 export function adsTxt(client: string) {
   return `google.com, ${client.replace(/^ca-/, "")}, DIRECT, f08c47fec0942fa0\n`;
