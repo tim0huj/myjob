@@ -140,6 +140,19 @@ export async function deletePin(id: string, code: string) {
   }
 }
 
+// The owner changes their pin's colour later, proving it is theirs with the code.
+export async function recolorPin(id: string, code: string, color: string) {
+  const tidy = tidyCode(code);
+  if (!tidy || !z.uuid().safeParse(id).success) return false;
+  const sql = connect();
+  try {
+    const rows = await sql`UPDATE map_pin SET color = ${color} WHERE id = ${id} AND code_hash = ${hashCode(tidy)} RETURNING id`;
+    return rows.length > 0;
+  } finally {
+    await sql.end({ timeout: 5 }).catch(() => {});
+  }
+}
+
 // Finds a person's own pins: by the code they were given, or by the birth date and
 // gender they chose to store. Answers with pin ids only.
 export async function findPins(by: { code: string } | { birthDate: string; gender: (typeof GENDERS)[number] }) {

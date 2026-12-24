@@ -395,6 +395,12 @@ main.map-page { max-width: 1040px; }
 .pin-card { transform: translate(-50%, -100%); width: 248px; padding: 14px; font-size: 0.9rem; }
 .pin-card.below { transform: translate(-50%, 0); }
 .pin-card.locked { pointer-events: auto; }
+.pin-close { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: var(--surface-1); color: var(--text-primary); font-size: 1.1rem; line-height: 1; cursor: pointer; z-index: 2; }
+.pin-close:hover { border-color: var(--text-primary); }
+.pin-card .swatches.small { margin-top: 10px; gap: 4px; flex-wrap: nowrap; justify-content: center; }
+.pin-card .swatches.small legend { width: 100%; text-align: center; margin-bottom: 6px; font-size: 0.8rem; }
+.pin-card .swatches.small .dot { width: 19px; height: 19px; }
+.pin-card .swatches.small input[type="color"] { width: 23px; height: 23px; border-radius: 6px; }
 .pin-head { display: flex; gap: 12px; align-items: center; }
 .pin-head .portrait { width: 48px; height: 48px; flex: none; }
 .pin-head strong { font-size: 1rem; overflow-wrap: anywhere; }

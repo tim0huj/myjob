@@ -6,7 +6,7 @@ import { AI_TYPES, impactOfIsco } from "@/lib/aiImpact";
 import type { MapData, MapGroup, MapPoint, Pin } from "@/lib/pins";
 import { AI_COLOR } from "./AiImpactCard";
 import { Caricature, ItemArt } from "./Caricature";
-import { PINS_KEY, readOwnPins } from "./PinMe";
+import { PinColors, PINS_KEY, readOwnPins } from "./PinMe";
 
 const SIZE = 1000; // the map runs from 0 to SIZE on both axes
 const MIN_WIDTH = 50; // the closest zoom, in map units across
@@ -157,6 +157,7 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
   const svg = useRef<SVGSVGElement>(null);
   const touches = useRef(new Map<number, { x: number; y: number }>());
   const moved = useRef(false);
+  const pressed = useRef<string | null>(null); // the pin a press started on
 
   const k = view.w / box.width; // map units per screen pixel
   const height = view.w * (box.height / box.width);
@@ -247,6 +248,9 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
   function onPointerDown(event: React.PointerEvent<SVGSVGElement>) {
     touches.current.set(event.pointerId, { x: event.clientX, y: event.clientY });
     moved.current = false;
+    // Captured for dragging, the press no longer reaches a pin's own click handler,
+    // so the pin under the press is remembered here and opened on release.
+    pressed.current = (event.target as Element).closest<SVGGElement>(".pin")?.dataset.id ?? null;
     event.currentTarget.setPointerCapture(event.pointerId);
   }
 
@@ -287,11 +291,48 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
 
   function onPointerUp(event: React.PointerEvent<SVGSVGElement>) {
     touches.current.delete(event.pointerId);
-    // A plain click on the map itself closes an open card.
-    if (!moved.current && !(event.target as Element).closest(".pin")) {
-      setLocked(false);
-      setActive(null);
-    }
+    if (moved.current) return;
+    // A click on a pin opens its card, and it stays open until its × is pressed (HeeJae's rule).
+    // A plain click on the map closes only a card shown by pointing.
+    if (pressed.current) {
+      setActive(pressed.current);
+      setLocked(true);
+    } else if (!locked) setActive(null);
+  }
+
+  function close() {
+    setLocked(false);
+    setActive(null);
+  }
+
+  // Esc does what × does, for people on a keyboard.
+  useEffect(() => {
+    if (!locked) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") close();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [locked]);
+
+  // The owner gives their pin another colour. Shown at once, saved a moment later,
+  // so dragging through the colour wheel sends one request, not dozens.
+  const recolorTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function recolor(pin: Pin, color: string) {
+    const before = pin.color;
+    setPins((list) => list.map((item) => (item.id === pin.id ? { ...item, color } : item)));
+    if (recolorTimer.current) clearTimeout(recolorTimer.current);
+    recolorTimer.current = setTimeout(async () => {
+      const response = await fetch("/api/pins", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: pin.id, token: own[pin.id], color }),
+      }).catch(() => null);
+      const body = response?.ok ? await response.json().catch(() => null) : null;
+      if (body?.updated) return setMessage(text.card.recolored);
+      setPins((list) => list.map((item) => (item.id === pin.id ? { ...item, color: before } : item)));
+      setMessage(text.errors.failed);
+    }, 600);
   }
 
   const groupNames = new Map((data?.groups ?? []).map((group) => [group.code, group.name]));
@@ -386,6 +427,7 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
             {ordered.map((pin) => (
               <g
                 key={pin.id}
+                data-id={pin.id}
                 className={`pin${marked.has(pin.id) ? " marked" : ""}${pin.id === active ? " active" : ""}`}
                 style={{ transform: `translate(${pin.x}px, ${pin.y}px) scale(${k})` }}
                 tabIndex={0}
@@ -402,12 +444,6 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
                 }}
                 onBlur={() => {
                   if (!locked) setActive(null);
-                }}
-                onClick={() => {
-                  if (moved.current) return;
-                  const closing = locked && active === pin.id;
-                  setActive(closing ? null : pin.id);
-                  setLocked(!closing);
                 }}
                 onKeyDown={(event) => {
                   if (event.key !== "Enter" && event.key !== " ") return;
@@ -442,7 +478,13 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
             className={`pin-card${below ? " below" : ""}${locked ? " locked" : ""}`}
             style={{ left: Math.min(Math.max(cardAt.left, 150), Math.max(box.width - 150, 150)), top: cardAt.top + (below ? 8 : -38) }}
           >
+            {locked && (
+              <button type="button" className="pin-close" aria-label={text.card.close} title={text.card.close} onClick={close}>
+                ×
+              </button>
+            )}
             <PinCardView key={shown.id} pin={shown} text={text} locked={locked} />
+            {locked && own[shown.id] && <PinColors value={shown.color} lang={lang} onPick={(color) => recolor(shown, color)} />}
             {locked && similar?.of === shown.id && similar.items.length > 0 && (
               <>
                 <p className="pin-section">{text.card.similar}</p>
@@ -479,16 +521,6 @@ export function MapView({ lang, focus }: { lang: Lang; focus: string | null }) {
                     {text.card.remove}
                   </button>
                 )}
-                <button
-                  type="button"
-                  className="quiet"
-                  onClick={() => {
-                    setLocked(false);
-                    setActive(null);
-                  }}
-                >
-                  {text.card.close}
-                </button>
               </div>
             )}
           </div>
