@@ -42,6 +42,9 @@ set, affiliate links carry `rel="sponsored"` and a disclosure line is shown.
 
 ## 3. Paid "skip the line" (Polar)
 
+Shown to people as **"On-demand analysis"** since 2026-12-25: one pay-per-use analysis run that
+starts right away. The mechanism is unchanged (a paid ticket goes before the free ones).
+
 A person waiting in the queue can pay once to move their analysis to the front. Paid
 tickets run before free ones and even when the free daily limit is used up, within
 `PAID_PER_DAY` (default 100). Paid runs are counted separately (`usage_count.visitor =
