@@ -3,7 +3,10 @@
 // sales taxes of each country, and pays the site owner out. Stripe does not take
 // sellers based in Korea, and Lemon Squeezy closed to new sellers in November 2026.
 //
-// Off until these are set (server only):
+// Off unless PAID_ENABLED is "1" and these are set (server only). Since 2026-12-25 it is
+// switched off: Polar declined the account, so the button and the legal text about payments
+// are not shown.
+//   PAID_ENABLED        "1" to offer the paid option at all
 //   POLAR_ACCESS_TOKEN  an organization access token with checkouts:read and checkouts:write
 //   POLAR_PRODUCT_ID    the one-time product "Skip the line" (its price is set in Polar)
 //   POLAR_SERVER        "sandbox" to test with Polar's test cards, otherwise production
@@ -19,7 +22,7 @@ export type PayConfig = { token: string; product: string; api: string; price: st
 export function payConfig(env: Record<string, string | undefined> = process.env): PayConfig | null {
   const token = env.POLAR_ACCESS_TOKEN?.trim();
   const product = env.POLAR_PRODUCT_ID?.trim();
-  if (!token || !product) return null;
+  if (env.PAID_ENABLED !== "1" || !token || !product) return null;
   const api = env.POLAR_SERVER === "sandbox" ? "https://sandbox-api.polar.sh" : "https://api.polar.sh";
   return { token, product, api, price: env.PAID_PRICE_LABEL?.trim() || "$5" };
 }

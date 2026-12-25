@@ -42,6 +42,10 @@ set, affiliate links carry `rel="sponsored"` and a disclosure line is shown.
 
 ## 3. Paid "skip the line" (Polar)
 
+**Switched off since 2026-12-25** (Polar declined the account). It only runs when `PAID_ENABLED=1`
+is set next to the Polar variables; without it the button, `/api/pay` and the payment sections of
+the privacy policy and terms are not shown.
+
 A person waiting in the queue can pay once to move their analysis to the front. Paid
 tickets run before free ones and even when the free daily limit is used up, within
 `PAID_PER_DAY` (default 100). Paid runs are counted separately (`usage_count.visitor =

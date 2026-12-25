@@ -52,7 +52,8 @@ test("an http or broken tracking value leaves the plain link", () => {
 test("payments stay off without a token and product", () => {
   assert.equal(payConfig({}), null);
   assert.equal(payConfig({ POLAR_ACCESS_TOKEN: "t" }), null);
-  const config = payConfig({ POLAR_ACCESS_TOKEN: "t", POLAR_PRODUCT_ID: "p", POLAR_SERVER: "sandbox" })!;
+  assert.equal(payConfig({ POLAR_ACCESS_TOKEN: "t", POLAR_PRODUCT_ID: "p" }), null);
+  const config = payConfig({ PAID_ENABLED: "1", POLAR_ACCESS_TOKEN: "t", POLAR_PRODUCT_ID: "p", POLAR_SERVER: "sandbox" })!;
   assert.equal(config.api, "https://sandbox-api.polar.sh");
   assert.equal(config.price, "$5");
 });
